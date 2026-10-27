@@ -1,0 +1,20 @@
+{
+  "name": "copiloto-digital",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Base de desarrollo del Copiloto Digital para atención y cocina",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "dev:api": "pnpm --filter @copiloto/api dev",
+    "dev:desktop": "pnpm --filter @copiloto/desktop dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "test:integration": "pnpm --filter @copiloto/api test:integration",
+    "db:migrate": "pnpm --filter @copiloto/api db:migrate",
+    "db:seed": "pnpm --filter @copiloto/api db:seed",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": { "typescript": "5.9.3" }
+}

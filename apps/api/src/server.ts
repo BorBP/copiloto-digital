@@ -1,0 +1,37 @@
+import pg from 'pg';
+import { createApp } from './app.js';
+import { readEnvironment } from './env.js';
+
+const env = readEnvironment();
+const pool = env.databaseUrl ? new pg.Pool({
+  connectionString: env.databaseUrl,
+  max: 5,
+  connectionTimeoutMillis: 3000,
+  query_timeout: 3000,
+}) : undefined;
+
+const app = createApp({
+  logger: true,
+  ...(pool ? { checkDatabase: async () => { await pool.query('SELECT 1'); } } : {}),
+});
+
+pool?.on('error', (error: Error) => { app.log.error({ err: error }, 'Idle PostgreSQL connection failed'); });
+
+app.addHook('onClose', async () => { await pool?.end(); });
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void app.close().catch((error: unknown) => {
+      app.log.error(error);
+      process.exitCode = 1;
+    });
+  });
+}
+
+try {
+  await app.listen({ host: env.host, port: env.port });
+} catch (error) {
+  app.log.error(error);
+  await app.close();
+  process.exitCode = 1;
+}

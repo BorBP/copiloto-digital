@@ -1,0 +1,27 @@
+name: Tarea de desarrollo
+description: Trabajo acotado de un módulo del Copiloto Digital
+title: "[Módulo] Tarea"
+body:
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo y responsable
+      description: Indicar módulo, responsable propuesto y rama.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos y dependencias
+    validations:
+      required: true
+  - type: textarea
+    id: aceptacion
+    attributes:
+      label: Criterios de aceptación y pruebas
+    validations:
+      required: true
+  - type: input
+    id: esfuerzo
+    attributes:
+      label: Horas estimadas y fecha prevista
