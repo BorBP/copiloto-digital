@@ -4,14 +4,16 @@ Base de una aplicación de escritorio para organizar la atención al cliente y e
 
 Repositorio privado: https://github.com/BorBP/copiloto-digital.
 
-## Estado de la base
+## Estado del desarrollo
 
 - Espacio de trabajo pnpm con Electron/React, API Fastify y contratos TypeScript/Zod.
-- API de salud y disponibilidad de PostgreSQL; migraciones y catálogo ficticio.
+- API de catálogo, pedidos, confirmación humana, estados, conversaciones y métricas.
+- Usuarios por roles, sesiones con expiración, control de versiones y operaciones idempotentes.
+- Migraciones PostgreSQL y catálogo ficticio para desarrollo.
 - Pantallas iniciales con datos demostrativos: Atención, Cocina y Catálogo.
 - Preparación para trabajo paralelo con `main`, `dev`, `test` y ramas por módulo.
 
-La recepción de pedidos reales, autenticación completa y conexión de WhatsApp, PedidosYa, Uber Eats y LLM son tareas de desarrollo posteriores. Los datos de las pantallas iniciales son ejemplos locales.
+El módulo de Boris ya permite gestionar los pedidos mediante API. La interfaz sigue mostrando ejemplos locales: su conexión corresponde a la rama de escritorio. Los adaptadores reales de WhatsApp, PedidosYa, Uber Eats y LLM se desarrollan en la rama de canales.
 
 ## Iniciar
 
@@ -27,6 +29,7 @@ docker compose up -d postgres
 pnpm db:migrate
 # Para cargar productos ficticios: ALLOW_DEMO_SEED=true en .env, luego:
 pnpm db:seed
+# Crear un usuario local siguiendo docs/API_BORIS.md (sin contraseñas predeterminadas).
 pnpm dev:api
 ```
 
@@ -37,6 +40,8 @@ pnpm dev:desktop
 ```
 
 La API usa `http://127.0.0.1:3001/health`; `/ready` solo indica disponibilidad si PostgreSQL responde. El escritorio inicial utiliza datos de demostración y no depende de que la API esté activa.
+
+Para utilizar el backend, consultar [el contrato de API y creación de usuarios](docs/API_BORIS.md). El acceso a datos requiere un token de sesión; la cocina solo recibe pedidos confirmados y su avance.
 
 ## Verificar
 
