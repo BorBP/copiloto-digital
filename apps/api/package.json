@@ -11,6 +11,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "db:migrate": "node scripts/database.mjs migrate",
     "db:seed": "node scripts/database.mjs seed",
+    "db:backup": "node scripts/backup.mjs",
+    "verify:recovery": "node scripts/verify-recovery.mjs",
     "test:integration": "node --import tsx --test integration/*.test.ts ../../tests/integration/*.test.mjs",
     "user:create": "tsx scripts/users.ts create"
   },

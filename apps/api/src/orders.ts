@@ -21,6 +21,7 @@ export async function getOrder(client: DatabaseClient, id: string) {
   const items = await client.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [id]);
   return {
     id: row.id as string, channel: row.channel as string, externalOrderId: row.external_order_id as string | null,
+    conversationId: (row.conversation_id ?? null) as string | null,
     status: row.status as OrderStatus, deliveryMode: row.delivery_mode as string,
     deliveryAddress: row.delivery_address as string | null, notes: row.notes as string,
     totalClp: Number(row.total_clp), version: row.version as number,
@@ -67,11 +68,18 @@ async function history(client: PoolClient, id: string, before: string | null, af
 
 export function createOrder(pool: Pool, actor: Actor, input: OrderDraft) {
   return command(pool, actor, input.idempotencyKey, 'create-order', input, async (client) => {
+    if (input.conversationId !== undefined) {
+      const origin = await client.query('SELECT channel FROM conversations WHERE id=$1 FOR SHARE', [input.conversationId]);
+      if (!origin.rowCount) throw new ApiError(422, 'UNKNOWN_CONVERSATION', 'La conversación de origen no existe.');
+      if (origin.rows[0].channel !== input.channel) {
+        throw new ApiError(422, 'CONVERSATION_CHANNEL_MISMATCH', 'El canal del pedido debe coincidir con su conversación de origen.');
+      }
+    }
     const priced = await pricedItems(client, input.items);
-    const result = await client.query(`INSERT INTO orders(channel,external_order_id,idempotency_key,delivery_mode,delivery_address,notes,total_clp,created_by,request_hash)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+    const result = await client.query(`INSERT INTO orders(channel,external_order_id,idempotency_key,delivery_mode,delivery_address,notes,total_clp,created_by,request_hash,conversation_id)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
     [input.channel, input.externalOrderId ?? null, input.idempotencyKey, input.deliveryMode,
-      input.deliveryMode === 'delivery' ? input.deliveryAddress : null, input.notes, priced.total, actor.id, fingerprint(input)]);
+      input.deliveryMode === 'delivery' ? input.deliveryAddress : null, input.notes, priced.total, actor.id, fingerprint(input), input.conversationId ?? null]);
     const id = result.rows[0].id as string;
     await saveLines(client, id, priced.lines);
     await history(client, id, null, 'borrador', actor);

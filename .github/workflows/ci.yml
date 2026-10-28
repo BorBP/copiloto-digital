@@ -49,3 +49,17 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test:integration
       - run: pnpm build
+      - name: Verify API restart and PostgreSQL recovery
+        run: pnpm --filter @copiloto/api verify:recovery
+        env:
+          RECOVERY_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - name: Save recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-evidence-${{ github.sha }}
+          path: |
+            tmp/recovery/recovery_*.json
+            tmp/recovery/*.manifest.json
+          if-no-files-found: ignore
+          retention-days: 14

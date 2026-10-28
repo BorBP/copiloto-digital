@@ -34,7 +34,7 @@ La rama `feature/db-orders` incorpora autenticación y sesiones, catálogo con p
 
 ## Próximo desarrollo
 
-Quedan pendientes la conexión de la interfaz con esta API, cocina conectada, adaptadores reales, asistente LLM e instalador Windows. Las vistas iniciales siguen sin recibir pedidos reales. La confirmación ya está disponible en backend y requiere integración con el botón de revisión humana.
+Fabián publicó la conexión de atención y cocina a la API en su rama (`d0ed46f`); esa integración aún debe pasar por revisión y promoción del equipo. La rama de Boris conserva su base de interfaz y agrega instrumentación y recuperación verificable. Los adaptadores reales, asistente LLM e instalador Windows siguen sujetos al avance y validación de sus módulos. Consultar el [avance de Boris](AVANCE_BORIS.md) para el estado A01-A07.
 
 Las asignaciones son provisionales: Boris en `feature/db-orders`, Fabián en `feature/desktop-kitchen` y Sebastián en `feature/channels-llm`.
 

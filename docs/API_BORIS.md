@@ -133,6 +133,8 @@ El carrito acepta entre 1 y 100 líneas. Cada cantidad es un entero de 1 a 100. 
 
 Para delivery, enviar `deliveryMode: "delivery"` y una `deliveryAddress` no vacía de hasta 500 caracteres. El modo retiro no exige dirección.
 
+La creación admite `conversationId` opcional con UUID de una conversación del mismo canal. El backend valida la relación y devuelve `conversationId` en el pedido (`null` si no existe vínculo). Omitirlo conserva la compatibilidad de los pedidos manuales anteriores. La conversación de origen no se cambia mediante la edición del borrador.
+
 Editar usando la lista completa de líneas y la versión leída:
 
 ```json
@@ -236,6 +238,10 @@ Para Sebastián: conservar el ID real de cada evento en los adaptadores. Una res
 
 ## Asistente y métricas
 
+Para evaluar una respuesta útil, atención o administración envía `POST /conversations/:id/messages/:messageId/useful-response` con `{ "responseMessageId": "<UUID>" }`. La consulta debe ser entrante y la respuesta saliente, de la misma conversación y con fecha igual o posterior. El servidor guarda el ID de la respuesta, el evaluador y la fecha de evaluación. Repetir el mismo vínculo devuelve `200` y conserva la evidencia original; cambiarlo devuelve `409`. No se aceptan fechas ni evaluadores elegidos por el cliente. En el DTO del mensaje, `usefulResponse` contiene `messageId`, `markedBy` y `markedAt`, o `null` si aún no se evaluó.
+
+El personal debe comprobar que el contenido responde a la consulta; un saludo por sí solo no alcanza. `firstUsefulResponseAt` toma el tiempo registrado del mensaje saliente, no el momento de la evaluación. Esta medición usa registros locales y no certifica entrega al proveedor o al teléfono del cliente.
+
 `GET /settings/assistant` y `PATCH /settings/assistant` permiten acceso a `admin` y `atencion`. La consulta devuelve `assistantPaused`, `estimatedMinutes`, `version` y `updatedAt`. Actualizar con:
 
 ```json
@@ -248,9 +254,11 @@ Para Sebastián: conservar el ID real de cada evento en los adaptadores. Una res
 
 El tiempo admite un entero de 0 a 1440 minutos o `null`. Omitir `estimatedMinutes` conserva el valor global anterior; enviar `null` lo borra para no ofrecer una estimación. La interfaz debe mostrar si el asistente está pausado y reflejar la respuesta guardada del servidor, no asumir éxito antes de recibirla.
 
-`GET /metrics`, para `admin` y `atencion`, devuelve `ordersTotal`, `ordersByStatus` (array de `{status,count}`), `messagesTotal`, `conversationsAwaitingHuman`, `usefulResponse` y `evaluationNote`. Son totales del entorno, sin filtro de fecha en esta versión. `conversationsAwaitingHuman` cuenta conversaciones en modo humano; no certifica por sí solo que aún estén sin atender.
+`GET /metrics`, para `admin` y `atencion`, devuelve `ordersTotal`, `ordersByStatus` (array de `{status,count}`), `messagesTotal`, `conversationsAwaitingHuman`, `usefulResponse` y `evaluationNote`. Admite filtros opcionales `?from=<ISO con zona>&to=<ISO con zona>`. Usar `URLSearchParams` para codificar los valores. La ventana incluye `from` y excluye `to`; si existen ambos se exige `from < to`. Sin filtros conserva el histórico. Los pedidos se seleccionan por creación y los mensajes por recepción local. Una respuesta posterior al fin de la ventana sigue asociada a una consulta recibida dentro de ella.
 
-`usefulResponse` incluye `samples`, `medianSeconds` y `percentUnder60`. El registro de mensajes no asigna automáticamente `firstUsefulResponseAt` ni certifica que una respuesta sea útil; si no hay muestras etiquetadas, la muestra es cero y los estadísticos son `null`. Estos datos no prueban ahorro de tiempo, retorno de inversión ni una reducción de errores sin línea base y evaluación adicional. Consultar el plan para las seis métricas de EVA 2.
+`conversationsAwaitingHuman` mantiene el estado actual de todas las conversaciones (`currentQueueScope: "all_current_conversations"`), independientemente del período. Cuenta conversaciones en modo humano; no certifica por sí solo que aún estén sin atender.
+
+`usefulResponse` mantiene `samples`, `medianSeconds` y `percentUnder60` y agrega `inboundQueries`, `unmeasuredQueries`, `measurementCoveragePercent` y `timingSource: "local_message_receipt"`. La mediana y el porcentaje bajo 60 segundos corresponden solo a consultas evaluadas; la cobertura muestra cuántas siguen sin medir. Sin muestras, la muestra es cero y los estadísticos son `null`. El registro de mensajes por sí solo no etiqueta utilidad ni resolución automática. Estos datos no prueban ahorro de tiempo, retorno de inversión ni una reducción de errores sin línea base y evaluación adicional. Consultar el plan para las seis métricas de EVA 2.
 
 ## Errores y comportamiento del cliente
 

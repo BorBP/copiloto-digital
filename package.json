@@ -14,6 +14,8 @@
     "test:integration": "pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api test:integration",
     "db:migrate": "pnpm --filter @copiloto/api db:migrate",
     "db:seed": "pnpm --filter @copiloto/api db:seed",
+    "db:backup": "pnpm --filter @copiloto/api db:backup",
+    "verify:recovery": "pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api build && pnpm --filter @copiloto/api verify:recovery",
     "user:create": "pnpm --filter @copiloto/api user:create",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },

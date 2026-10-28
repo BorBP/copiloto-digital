@@ -10,6 +10,7 @@ export const roleSchema = z.enum(['admin', 'atencion', 'cocina']);
 
 const expectedVersionSchema = z.number().int().positive();
 const estimatedMinutesSchema = z.number().int().min(0).max(1440);
+const uuidSchema = z.uuid().transform((value) => value.toLowerCase());
 
 export const loginSchema = z.object({
   username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
@@ -38,7 +39,7 @@ export const productUpdateSchema = z.object({
 });
 
 export const draftItemSchema = z.object({
-  productId: z.uuid(),
+  productId: uuidSchema,
   quantity: z.number().int().min(1).max(100),
   notes: z.string().trim().max(500).default(''),
 }).strict();
@@ -47,8 +48,9 @@ export const draftItemSchema = z.object({
 // Those values belong to the backend and the human confirmation workflow.
 export const orderDraftSchema = z.object({
   channel: channelSchema,
+  conversationId: uuidSchema.optional(),
   externalOrderId: z.string().trim().min(1).max(200).optional(),
-  idempotencyKey: z.uuid(),
+  idempotencyKey: uuidSchema,
   deliveryMode: deliveryModeSchema,
   deliveryAddress: z.string().trim().min(1).max(500).optional(),
   items: z.array(draftItemSchema).min(1).max(100),
@@ -74,7 +76,7 @@ export const orderDraftUpdateSchema = z.object({
 
 export const confirmOrderSchema = z.object({
   expectedVersion: expectedVersionSchema,
-  idempotencyKey: z.uuid(),
+  idempotencyKey: uuidSchema,
   estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
 }).strict();
 
@@ -82,7 +84,7 @@ export const orderTransitionSchema = z.object({
   // Confirmation has a dedicated human-authorized endpoint.
   status: orderStatusSchema.exclude(['confirmado']),
   expectedVersion: expectedVersionSchema,
-  idempotencyKey: z.uuid(),
+  idempotencyKey: uuidSchema,
   reason: z.string().trim().max(500).default(''),
 }).strict();
 
@@ -96,6 +98,19 @@ export const messageCreateSchema = z.object({
   body: z.string().trim().min(1).max(10000),
   direction: z.enum(['inbound', 'outbound']).default('inbound'),
 }).strict();
+
+export const usefulResponseSchema = z.object({
+  responseMessageId: uuidSchema,
+}).strict();
+
+export const metricsQuerySchema = z.object({
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
+}).strict().refine((value) => (!value.from || Number.isFinite(Date.parse(value.from))) &&
+  (!value.to || Number.isFinite(Date.parse(value.to))) &&
+  (!value.from || !value.to || Date.parse(value.from) < Date.parse(value.to)), {
+  message: 'El inicio de la ventana debe ser anterior al fin.',
+});
 
 export const assistantSettingsSchema = z.object({
   assistantPaused: z.boolean(),
@@ -116,6 +131,8 @@ export type ConfirmOrder = z.infer<typeof confirmOrderSchema>;
 export type OrderTransition = z.infer<typeof orderTransitionSchema>;
 export type ConversationCreate = z.infer<typeof conversationCreateSchema>;
 export type MessageCreate = z.infer<typeof messageCreateSchema>;
+export type UsefulResponse = z.infer<typeof usefulResponseSchema>;
+export type MetricsQuery = z.infer<typeof metricsQuerySchema>;
 export type AssistantSettingsUpdate = z.infer<typeof assistantSettingsSchema>;
 
 export interface Product {

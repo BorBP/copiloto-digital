@@ -2,13 +2,14 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
   messageCreateSchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
-  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, type Role } from '@copiloto/contracts';
+  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, type Role } from '@copiloto/contracts';
 import { createAuth, type Actor } from './auth.js';
 import { ApiError } from './errors.js';
 import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
 import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
 import { createConversation, listConversations, setConversationMode, createMessage, listMessages,
-  getSettings, updateSettings, getMetrics } from './conversations.js';
+  getSettings, updateSettings } from './conversations.js';
+import { getMetrics, markUsefulResponse } from './measurements.js';
 
 declare module 'fastify' { interface FastifyRequest { actor: Actor | null } }
 
@@ -18,12 +19,12 @@ function parse<T>(schema: { safeParse: (value: unknown) => { success: true; data
   return result.data;
 }
 
-function idParam(request: FastifyRequest): string {
-  const id = (request.params as { id?: string }).id;
+function idParam(request: FastifyRequest, name = 'id'): string {
+  const id = (request.params as Record<string, string | undefined>)[name];
   if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     throw new ApiError(422, 'INVALID_ID', 'El identificador debe ser UUID.');
   }
-  return id;
+  return id.toLowerCase();
 }
 
 function pagination(request: FastifyRequest) {
@@ -127,7 +128,9 @@ export function registerRoutes(app: FastifyInstance, database?: Pool): void {
     const result = await createMessage(pool(), idParam(request), parse(messageCreateSchema, request.body));
     return reply.code(result.replayed ? 200 : 201).header('Idempotent-Replayed', String(result.replayed)).send(result.data);
   });
+  app.post('/conversations/:id/messages/:messageId/useful-response', attention, async (request) =>
+    markUsefulResponse(pool(), request.actor!, idParam(request), idParam(request, 'messageId'), parse(usefulResponseSchema, request.body)));
   app.get('/settings/assistant', attention, async () => getSettings(pool()));
   app.patch('/settings/assistant', attention, async (request) => updateSettings(pool(), parse(assistantSettingsSchema, request.body)));
-  app.get('/metrics', attention, async () => getMetrics(pool()));
+  app.get('/metrics', attention, async (request) => getMetrics(pool(), parse(metricsQuerySchema, request.query)));
 }

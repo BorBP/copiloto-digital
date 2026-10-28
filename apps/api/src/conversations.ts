@@ -9,10 +9,13 @@ const conversation = (row: Row) => ({ id: row.id as string, channel: row.channel
   externalCustomerId: row.external_customer_id as string, mode: row.mode as 'automatic' | 'human',
   assignedTo: row.assigned_to as string | null, createdAt: row.created_at.toISOString() as string,
   updatedAt: row.updated_at.toISOString() as string });
-const message = (row: Row) => ({ id: row.id as string, conversationId: row.conversation_id as string,
+export const messageDto = (row: Row) => ({ id: row.id as string, conversationId: row.conversation_id as string,
   channel: row.channel as string, externalMessageId: row.external_message_id as string,
   direction: row.direction as string, body: row.body as string, receivedAt: row.received_at.toISOString() as string,
-  firstUsefulResponseAt: row.first_useful_response_at?.toISOString() ?? null, createdAt: row.created_at.toISOString() as string });
+  firstUsefulResponseAt: row.first_useful_response_at?.toISOString() ?? null,
+  usefulResponse: row.useful_response_message_id ? { messageId: row.useful_response_message_id as string,
+    markedBy: row.useful_response_marked_by as string, markedAt: row.useful_response_marked_at.toISOString() as string } : null,
+  createdAt: row.created_at.toISOString() as string });
 const settings = (row: Row) => ({ assistantPaused: row.assistant_paused as boolean,
   estimatedMinutes: row.estimated_minutes as number | null, version: row.version as number,
   updatedAt: row.updated_at.toISOString() as string });
@@ -44,7 +47,7 @@ export async function listMessages(pool: Pool, id: string, limit: number, offset
     const exists = await client.query('SELECT id FROM conversations WHERE id=$1', [id]);
     if (!exists.rowCount) notFound('Conversación');
     const result = await client.query('SELECT * FROM messages WHERE conversation_id=$1 ORDER BY received_at DESC,id LIMIT $2 OFFSET $3', [id, limit, offset]);
-    return result.rows.map(message);
+    return result.rows.map(messageDto);
   });
 }
 
@@ -58,14 +61,14 @@ export async function createMessage(pool: Pool, id: string, input: MessageCreate
       [id, channel, input.externalMessageId, input.direction, input.body]);
     if (result.rowCount) {
       await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1', [id]);
-      return { data: message(result.rows[0]), replayed: false };
+      return { data: messageDto(result.rows[0]), replayed: false };
     }
     const existing = await client.query('SELECT * FROM messages WHERE channel=$1 AND external_message_id=$2', [channel, input.externalMessageId]);
     const saved = existing.rows[0];
     if (saved.conversation_id !== id || saved.body !== input.body || saved.direction !== input.direction) {
       throw new ApiError(409, 'MESSAGE_ID_CONFLICT', 'El identificador del mensaje ya fue usado con otros datos.');
     }
-    return { data: message(saved), replayed: true };
+    return { data: messageDto(saved), replayed: true };
   });
 }
 
@@ -84,27 +87,5 @@ export async function updateSettings(pool: Pool, input: AssistantSettingsUpdate)
       version=version+1,updated_at=now() WHERE id=1 RETURNING *`,
       [input.assistantPaused, input.estimatedMinutes === undefined ? current.rows[0].estimated_minutes : input.estimatedMinutes]);
     return settings(updated.rows[0]);
-  });
-}
-
-export async function getMetrics(pool: Pool) {
-  return transaction(pool, async (client) => {
-    await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const orders = await client.query('SELECT status,count(*)::int AS count FROM orders GROUP BY status ORDER BY status');
-    const counts = await client.query(`SELECT (SELECT count(*)::int FROM messages) AS messages,
-      (SELECT count(*)::int FROM conversations WHERE mode='human') AS human_conversations`);
-    const response = await client.query(`SELECT count(*)::int AS samples,
-      percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_useful_response_at-received_at)) AS median_seconds,
-      100.0*count(*) FILTER(WHERE first_useful_response_at-received_at < interval '60 seconds')/nullif(count(*),0) AS percent_under_60
-      FROM messages WHERE direction='inbound' AND first_useful_response_at IS NOT NULL`);
-    return {
-      ordersTotal: orders.rows.reduce((sum: number, row: Row) => sum + row.count, 0),
-      ordersByStatus: orders.rows.map((row: Row) => ({ status: row.status, count: row.count })),
-      messagesTotal: counts.rows[0].messages as number, conversationsAwaitingHuman: counts.rows[0].human_conversations as number,
-      usefulResponse: { samples: response.rows[0].samples as number,
-        medianSeconds: response.rows[0].median_seconds === null ? null : Number(response.rows[0].median_seconds),
-        percentUnder60: response.rows[0].percent_under_60 === null ? null : Number(response.rows[0].percent_under_60) },
-      evaluationNote: 'El registro de mensajes no certifica respuesta útil. Ahorro, errores comparativos, costos y ROI requieren medición del piloto.',
-    };
   });
 }
