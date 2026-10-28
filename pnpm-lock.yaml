@@ -42,6 +42,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@copiloto/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       react:
         specifier: ^19.2.0
         version: 19.3.1

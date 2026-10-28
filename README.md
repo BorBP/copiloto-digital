@@ -10,10 +10,11 @@ Repositorio privado: https://github.com/BorBP/copiloto-digital.
 - API de catálogo, pedidos, confirmación humana, estados, conversaciones y métricas.
 - Usuarios por roles, sesiones con expiración, control de versiones y operaciones idempotentes.
 - Migraciones PostgreSQL y catálogo ficticio para desarrollo.
-- Pantallas iniciales con datos demostrativos: Atención, Cocina y Catálogo.
+- Escritorio conectado a la API: sesión, Atención, Cocina y Catálogo.
+- Borradores editables, confirmación humana, disponibilidad, toma humana y pausa del asistente.
 - Preparación para trabajo paralelo con `main`, `dev`, `test` y ramas por módulo.
 
-El módulo de Boris ya permite gestionar los pedidos mediante API. La interfaz sigue mostrando ejemplos locales: su conexión corresponde a la rama de escritorio. Los adaptadores reales de WhatsApp, PedidosYa, Uber Eats y LLM se desarrollan en la rama de canales.
+El escritorio trabaja con los datos guardados por la API y requiere usuarios creados en el backend. Los adaptadores reales de WhatsApp, PedidosYa, Uber Eats y LLM se desarrollan en la rama de canales; seleccionar un canal al registrar un pedido no conecta al proveedor. Ver [avance y verificación de Fabián](docs/AVANCE_FABIAN.md).
 
 ## Iniciar
 
@@ -39,7 +40,7 @@ En otra terminal de esta carpeta:
 pnpm dev:desktop
 ```
 
-La API usa `http://127.0.0.1:3001/health`; `/ready` solo indica disponibilidad si PostgreSQL responde. El escritorio inicial utiliza datos de demostración y no depende de que la API esté activa.
+La API usa `http://127.0.0.1:3001/health`; `/ready` solo indica disponibilidad si PostgreSQL responde. El escritorio requiere la API, PostgreSQL migrado y un usuario creado con `pnpm user:create`. Su configuración y operación se explican en [Escritorio](apps/desktop/README.md).
 
 Para utilizar el backend, consultar [el contrato de API y creación de usuarios](docs/API_BORIS.md). El acceso a datos requiere un token de sesión; la cocina solo recibe pedidos confirmados y su avance.
 
