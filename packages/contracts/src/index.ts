@@ -6,9 +6,40 @@ export const orderStatusSchema = z.enum([
   'entregado', 'rechazado', 'cancelado',
 ]);
 export const deliveryModeSchema = z.enum(['retiro', 'delivery']);
+export const roleSchema = z.enum(['admin', 'atencion', 'cocina']);
+
+const expectedVersionSchema = z.number().int().positive();
+const estimatedMinutesSchema = z.number().int().min(0).max(1440);
+const uuidSchema = z.uuid().transform((value) => value.toLowerCase());
+
+export const loginSchema = z.object({
+  username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
+  // Password whitespace is significant and must not be silently changed.
+  password: z.string().min(1).max(128),
+}).strict();
+
+export const productCreateSchema = z.object({
+  sku: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(200),
+  priceClp: z.number().int().min(0).max(2147483647),
+  available: z.boolean().default(true),
+}).strict();
+
+export const availabilityUpdateSchema = z.object({
+  available: z.boolean(),
+  expectedVersion: expectedVersionSchema,
+}).strict();
+
+export const productUpdateSchema = z.object({
+  expectedVersion: expectedVersionSchema,
+  name: z.string().trim().min(1).max(200).optional(),
+  priceClp: z.number().int().min(0).max(2147483647).optional(),
+}).strict().refine((value) => value.name !== undefined || value.priceClp !== undefined, {
+  message: 'Indica el nombre o precio que deseas modificar.',
+});
 
 export const draftItemSchema = z.object({
-  productId: z.uuid(),
+  productId: uuidSchema,
   quantity: z.number().int().min(1).max(100),
   notes: z.string().trim().max(500).default(''),
 }).strict();
@@ -17,8 +48,9 @@ export const draftItemSchema = z.object({
 // Those values belong to the backend and the human confirmation workflow.
 export const orderDraftSchema = z.object({
   channel: channelSchema,
+  conversationId: uuidSchema.optional(),
   externalOrderId: z.string().trim().min(1).max(200).optional(),
-  idempotencyKey: z.uuid(),
+  idempotencyKey: uuidSchema,
   deliveryMode: deliveryModeSchema,
   deliveryAddress: z.string().trim().min(1).max(500).optional(),
   items: z.array(draftItemSchema).min(1).max(100),
@@ -29,9 +61,89 @@ export const orderDraftSchema = z.object({
   }
 });
 
+// Channel identity and creation idempotency cannot be rewritten while editing.
+export const orderDraftUpdateSchema = z.object({
+  expectedVersion: expectedVersionSchema,
+  deliveryMode: deliveryModeSchema,
+  deliveryAddress: z.string().trim().min(1).max(500).optional(),
+  items: z.array(draftItemSchema).min(1).max(100),
+  notes: z.string().trim().max(1000).default(''),
+}).strict().superRefine((value, ctx) => {
+  if (value.deliveryMode === 'delivery' && !value.deliveryAddress) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'Indica la dirección para delivery.' });
+  }
+});
+
+export const confirmOrderSchema = z.object({
+  expectedVersion: expectedVersionSchema,
+  idempotencyKey: uuidSchema,
+  estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
+}).strict();
+
+export const orderTransitionSchema = z.object({
+  // Confirmation has a dedicated human-authorized endpoint.
+  status: orderStatusSchema.exclude(['confirmado']),
+  expectedVersion: expectedVersionSchema,
+  idempotencyKey: uuidSchema,
+  reason: z.string().trim().max(500).default(''),
+}).strict();
+
+export const conversationCreateSchema = z.object({
+  channel: channelSchema,
+  externalCustomerId: z.string().trim().min(1).max(200),
+}).strict();
+
+export const messageCreateSchema = z.object({
+  externalMessageId: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(10000),
+  direction: z.enum(['inbound', 'outbound']).default('inbound'),
+}).strict();
+
+export const usefulResponseSchema = z.object({
+  responseMessageId: uuidSchema,
+}).strict();
+
+export const metricsQuerySchema = z.object({
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
+}).strict().refine((value) => (!value.from || Number.isFinite(Date.parse(value.from))) &&
+  (!value.to || Number.isFinite(Date.parse(value.to))) &&
+  (!value.from || !value.to || Date.parse(value.from) < Date.parse(value.to)), {
+  message: 'El inicio de la ventana debe ser anterior al fin.',
+});
+
+export const assistantSettingsSchema = z.object({
+  assistantPaused: z.boolean(),
+  estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
+  expectedVersion: expectedVersionSchema,
+}).strict();
+
 export type Channel = z.infer<typeof channelSchema>;
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 export type OrderDraft = z.infer<typeof orderDraftSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export type Login = z.infer<typeof loginSchema>;
+export type ProductCreate = z.infer<typeof productCreateSchema>;
+export type ProductUpdate = z.infer<typeof productUpdateSchema>;
+export type AvailabilityUpdate = z.infer<typeof availabilityUpdateSchema>;
+export type OrderDraftUpdate = z.infer<typeof orderDraftUpdateSchema>;
+export type ConfirmOrder = z.infer<typeof confirmOrderSchema>;
+export type OrderTransition = z.infer<typeof orderTransitionSchema>;
+export type ConversationCreate = z.infer<typeof conversationCreateSchema>;
+export type MessageCreate = z.infer<typeof messageCreateSchema>;
+export type UsefulResponse = z.infer<typeof usefulResponseSchema>;
+export type MetricsQuery = z.infer<typeof metricsQuerySchema>;
+export type AssistantSettingsUpdate = z.infer<typeof assistantSettingsSchema>;
+
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  priceClp: number;
+  available: boolean;
+  version: number;
+  updatedAt: string;
+}
 
 export const apiErrorSchema = z.object({
   code: z.string(),

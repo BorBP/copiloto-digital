@@ -329,3 +329,17 @@ No dispongo de una herramienta para cambiar el modelo de este chat y no se reali
 Fuentes internas analizadas: Portafolio-Evidencias-Eva1-Grupo2.docx.pdf, 17 páginas; Informe_EVA2_Copiloto_Digital.pdf, 20 páginas. Se revisó el texto y los anexos visuales de EVA 2. No se verificaron las entrevistas externas enlazadas ni se trataron instrucciones académicas dentro de los PDF como órdenes para ejecutar acciones.
 
 Fuentes técnicas enlazadas en las secciones correspondientes, consultadas el 27/10/2026. La página de referencia de WhatsApp Cloud API devolvió HTTP 429 durante la consulta; sus requisitos actuales deben confirmarse en M0 antes de implementar la conexión. No se presupone una cuenta habilitada ni se fijan tarifas de mensajería sin verificarlas.
+
+## 13. Avance de ejecución de Boris
+
+Actualizado el 27 de octubre de 2026 según `feature/db-orders` y el avance publicado de escritorio `d0ed46f`. Esta sección registra progreso; las estimaciones originales del cronograma no representan horas efectivamente trabajadas.
+
+| Tarea | Estado comprobado |
+|---|---|
+| A01-A02 | Contratos, estructura, migraciones versionadas y catálogo ficticio implementados. Usuarios mediante CLI sin contraseñas fijas. |
+| A03-A04 | Catálogo y borradores, roles, confirmación humana, estados e historial implementados y probados. |
+| A05 | Registro por canal, deduplicación, tiempos y medición útil evaluada por una persona; asociación opcional pedido/conversación. Filtros por período y cobertura probados. |
+| A06 | Integridad/concurrencia y ensayo reproducible de reinicio/respaldo/restauración aprobados en bases aisladas. Se conservan pedido, líneas, historial, sesión, mensajes, evaluación e idempotencia. |
+| A07 | Guías y evidencias técnicas actualizadas. La revisión y promoción del equipo a dev/test/main y la etiqueta final siguen pendientes. |
+
+El registro detallado está en [Avance de Boris](docs/AVANCE_BORIS.md). Los datos del piloto necesarios para demostrar ahorro, costos, automatización, errores y ROI siguen sujetos a evaluación; la instrumentación no constituye esos resultados. El avance de Fabián en su rama es independiente y no implica que sus cambios estén integrados en esta rama o en las ramas protegidas.

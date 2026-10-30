@@ -1,0 +1,136 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Pool } from 'pg';
+import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
+  messageCreateSchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
+  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, type Role } from '@copiloto/contracts';
+import { createAuth, type Actor } from './auth.js';
+import { ApiError } from './errors.js';
+import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
+import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
+import { createConversation, listConversations, setConversationMode, createMessage, listMessages,
+  getSettings, updateSettings } from './conversations.js';
+import { getMetrics, markUsefulResponse } from './measurements.js';
+
+declare module 'fastify' { interface FastifyRequest { actor: Actor | null } }
+
+function parse<T>(schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } }, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new ApiError(422, 'VALIDATION_ERROR', 'Revisa los campos enviados y sus valores.');
+  return result.data;
+}
+
+function idParam(request: FastifyRequest, name = 'id'): string {
+  const id = (request.params as Record<string, string | undefined>)[name];
+  if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new ApiError(422, 'INVALID_ID', 'El identificador debe ser UUID.');
+  }
+  return id.toLowerCase();
+}
+
+function pagination(request: FastifyRequest) {
+  const query = request.query as Record<string, unknown>;
+  const number = (value: unknown, fallback: number, min: number, max: number) => {
+    if (value === undefined) return fallback;
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) throw new ApiError(422, 'VALIDATION_ERROR', 'Paginación no válida.');
+    const parsed = Number(value);
+    if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) throw new ApiError(422, 'VALIDATION_ERROR', 'Paginación fuera de rango.');
+    return parsed;
+  };
+  return { limit: number(query['limit'], 50, 1, 100), offset: number(query['offset'], 0, 0, 1000000) };
+}
+
+export function registerRoutes(app: FastifyInstance, database?: Pool): void {
+  app.decorateRequest('actor', null);
+  const pool = () => {
+    if (!database) throw new ApiError(503, 'DATABASE_NOT_CONFIGURED', 'Configura PostgreSQL para utilizar esta función.');
+    return database;
+  };
+  const auth = database ? createAuth(database) : undefined;
+  const bearer = (request: FastifyRequest) => {
+    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '');
+    if (!match) throw new ApiError(401, 'UNAUTHORIZED', 'Inicia sesión para continuar.');
+    return match[1]!;
+  };
+  const permit = (...roles: Role[]) => async (request: FastifyRequest) => {
+    const token = bearer(request);
+    pool();
+    const actor = await auth!.authenticate(token);
+    if (!actor) throw new ApiError(401, 'UNAUTHORIZED', 'La sesión no es válida o ha expirado.');
+    if (!roles.includes(actor.role)) throw new ApiError(403, 'FORBIDDEN', 'Tu rol no permite realizar esta acción.');
+    request.actor = actor;
+  };
+  const all = { preHandler: permit('admin', 'atencion', 'cocina') };
+  const attention = { preHandler: permit('admin', 'atencion') };
+  const admin = { preHandler: permit('admin') };
+  const loginAttempts = new Map<string, { started: number; count: number }>();
+
+  app.post('/auth/login', async (request, reply) => {
+    pool();
+    const now = Date.now();
+    for (const [key, value] of loginAttempts) if (now - value.started >= 60000) loginAttempts.delete(key);
+    const attempt = loginAttempts.get(request.ip) ?? { started: now, count: 0 };
+    if (attempt.count >= 10 || (!loginAttempts.has(request.ip) && loginAttempts.size >= 5000)) {
+      reply.header('Retry-After', '60');
+      throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera un minuto antes de volver a iniciar sesión.');
+    }
+    attempt.count++;
+    loginAttempts.set(request.ip, attempt);
+    const input = parse(loginSchema, request.body);
+    const session = await auth!.login(input.username, input.password);
+    if (!session) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Usuario o contraseña incorrectos.');
+    reply.header('Cache-Control', 'no-store');
+    return session;
+  });
+  app.get('/auth/me', all, async (request, reply) => { reply.header('Cache-Control', 'no-store'); return request.actor; });
+  app.post('/auth/logout', all, async (request, reply) => {
+    await auth!.logout(bearer(request));
+    return reply.code(204).send();
+  });
+  app.get('/products', all, async () => listProducts(pool()));
+  app.post('/products', admin, async (request, reply) => reply.code(201).send(await createProduct(pool(), parse(productCreateSchema, request.body))));
+  app.patch('/products/:id', admin, async (request) => updateProduct(pool(), idParam(request), parse(productUpdateSchema, request.body)));
+  app.patch('/products/:id/availability', all, async (request) => updateAvailability(pool(), idParam(request), parse(availabilityUpdateSchema, request.body)));
+
+  app.post('/orders', attention, async (request, reply) => {
+    const result = await createOrder(pool(), request.actor!, parse(orderDraftSchema, request.body));
+    return reply.code(result.replayed ? 200 : 201).header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+  app.get('/orders', all, async (request) => {
+    const query = request.query as Record<string, unknown>;
+    const status = query['status'] === undefined ? undefined : parse(orderStatusSchema, query['status']);
+    return listOrders(pool(), request.actor!, { ...pagination(request), ...(status ? { status } : {}) });
+  });
+  app.get('/orders/:id', all, async (request) => readOrder(pool(), request.actor!, idParam(request)));
+  app.get('/orders/:id/history', all, async (request) => orderHistory(pool(), request.actor!, idParam(request)));
+  app.patch('/orders/:id', attention, async (request) => updateDraft(pool(), request.actor!, idParam(request), parse(orderDraftUpdateSchema, request.body)));
+  app.post('/orders/:id/confirm', attention, async (request, reply) => {
+    const result = await confirmOrder(pool(), request.actor!, idParam(request), parse(confirmOrderSchema, request.body));
+    return reply.header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+  app.patch('/orders/:id/status', all, async (request, reply) => {
+    const result = await transitionOrder(pool(), request.actor!, idParam(request), parse(orderTransitionSchema, request.body));
+    return reply.header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+
+  app.get('/conversations', attention, async (request) => {
+    const { limit, offset } = pagination(request); return listConversations(pool(), limit, offset);
+  });
+  app.post('/conversations', attention, async (request, reply) => {
+    const result = await createConversation(pool(), parse(conversationCreateSchema, request.body));
+    return reply.code(result.replayed ? 200 : 201).send(result.data);
+  });
+  app.post('/conversations/:id/takeover', attention, async (request) => setConversationMode(pool(), request.actor!, idParam(request), 'human'));
+  app.post('/conversations/:id/resume', attention, async (request) => setConversationMode(pool(), request.actor!, idParam(request), 'automatic'));
+  app.get('/conversations/:id/messages', attention, async (request) => {
+    const { limit, offset } = pagination(request); return listMessages(pool(), idParam(request), limit, offset);
+  });
+  app.post('/conversations/:id/messages', attention, async (request, reply) => {
+    const result = await createMessage(pool(), idParam(request), parse(messageCreateSchema, request.body));
+    return reply.code(result.replayed ? 200 : 201).header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+  app.post('/conversations/:id/messages/:messageId/useful-response', attention, async (request) =>
+    markUsefulResponse(pool(), request.actor!, idParam(request), idParam(request, 'messageId'), parse(usefulResponseSchema, request.body)));
+  app.get('/settings/assistant', attention, async () => getSettings(pool()));
+  app.patch('/settings/assistant', attention, async (request) => updateSettings(pool(), parse(assistantSettingsSchema, request.body)));
+  app.get('/metrics', attention, async (request) => getMetrics(pool(), parse(metricsQuerySchema, request.query)));
+}
