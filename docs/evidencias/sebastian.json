@@ -1,0 +1,348 @@
+{
+  "kind": "synthetic_channels_assistant_verification",
+  "localDate": "2026-10-30",
+  "timezone": "America/Santiago",
+  "branch": "feature/channels-llm",
+  "integrationBase": "08624f0",
+  "fixturesOnly": true,
+  "checks": {
+    "typecheck": "passed",
+    "build": "passed",
+    "unitTests": {
+      "contracts": 19,
+      "api": 49,
+      "desktop": 9,
+      "total": 77,
+      "skipped": 0
+    },
+    "integrationLeafCases": 50,
+    "runnerEntriesIncludingThreeParents": 53,
+    "integrationSkipped": 0,
+    "offlineCorpus": {
+      "total": 30,
+      "passed": 30,
+      "automaticConfirmations": 0,
+      "inventedPrices": 0
+    }
+  },
+  "tenOrders": {
+    "method": "Assertions in apps/api/integration/channels-orders.test.ts; selective fixture cleanup after test.",
+    "humanTransitions": 40,
+    "uniqueOrders": 10,
+    "automaticConfirmations": 0,
+    "cases": [
+      {
+        "case": 1,
+        "channel": "whatsapp",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 2,
+        "channel": "pedidosya",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 3,
+        "channel": "uber_eats",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 4,
+        "channel": "whatsapp",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 5,
+        "channel": "pedidosya",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 6,
+        "channel": "uber_eats",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 7,
+        "channel": "whatsapp",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 8,
+        "channel": "pedidosya",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 9,
+        "channel": "uber_eats",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      },
+      {
+        "case": 10,
+        "channel": "whatsapp",
+        "mode": "simulated",
+        "expected": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "observed": {
+          "status": "entregado",
+          "totalClp": 6000,
+          "confirmation": "human"
+        },
+        "orderAndResponseRetriesWithoutDuplicates": true
+      }
+    ]
+  },
+  "recovery": {
+    "status": "passed",
+    "report": "tmp/recovery/recovery_2026-10-30T20-12-39-460Z_2e5e2b21-f126-4faa-b883-7107d3ec3147.json",
+    "checks": {
+      "httpWorkflow": true,
+      "restartPersistsSessionOrderMessagesAndHistory": true,
+      "backupArtifactChecksumVerified": true,
+      "restoreMatchesEveryTable": true,
+      "restoredApiAcceptsSessionLoginOrderAndReplay": true,
+      "channelInboxOutboxAndUsagePersist": true
+    },
+    "tables": 15,
+    "sourceSnapshot": {
+      "users": {
+        "rowCount": 2,
+        "sha256": "483e7e7b2ca2e07fe024c3f3e43baae1767e737f84fc084532a8ee7ab5336207"
+      },
+      "auth_sessions": {
+        "rowCount": 1,
+        "sha256": "b88ad98308aa6e3d5b281a1482789a7c807d130d37aa28ad80a940e9cc5ad86c"
+      },
+      "products": {
+        "rowCount": 1,
+        "sha256": "91eaad88bc321822c6475d38de3bbc60155651ff89f3610194505967255513e3"
+      },
+      "orders": {
+        "rowCount": 1,
+        "sha256": "50a0dbda77ef8c880698b84517199c03df28d6e25c5a8fe209df44398d89e340"
+      },
+      "order_items": {
+        "rowCount": 1,
+        "sha256": "98501c118403171fd47d2704a30f0d3fe5ad01ae4404528342fe3881a0fd4d4d"
+      },
+      "order_status_history": {
+        "rowCount": 2,
+        "sha256": "4a1249d6c2b8267292ecece9375bef93e43ba10c2f87997925334a8c919b5412"
+      },
+      "api_operations": {
+        "rowCount": 2,
+        "sha256": "cfebad3d645e73176a8e4a194179c6a5387cc2bf3d03303ce603f303b0e41210"
+      },
+      "conversations": {
+        "rowCount": 2,
+        "sha256": "f022f0136260962c7b7fc724dee2fce00f806ae2b44353e49c49ce4cd50e1b8b"
+      },
+      "messages": {
+        "rowCount": 3,
+        "sha256": "428adde22afe04f613a85d1b08a5616bd129b072a35aff35f571765c7cdc0c53"
+      },
+      "app_settings": {
+        "rowCount": 1,
+        "sha256": "9f2cba7fda2bcac344b5ebfe7f1dd701fe2ed42845630fe547ceab1dde5ab210"
+      },
+      "schema_migrations": {
+        "rowCount": 4,
+        "sha256": "5ca46a80b2ef6ba49256213b68e1346c3f3749b09f7b510fc3996112ee1f49c0"
+      },
+      "channel_events": {
+        "rowCount": 1,
+        "sha256": "1cad678edf45ede76691bbff387915f96101c37e5dd06270d4d911824046ec59"
+      },
+      "outbound_messages": {
+        "rowCount": 1,
+        "sha256": "621ee766016b54a61af12792a1e65c87998f291e9b9b074831b09e06be416616"
+      },
+      "llm_runs": {
+        "rowCount": 1,
+        "sha256": "9c659e51eb9edc7aae49d522e21d746caeaa81706a880ec73effac32f775f127"
+      },
+      "channel_receipts": {
+        "rowCount": 1,
+        "sha256": "025d78ea1ee073676291b6b378679fd022deb41d226e64a608d6c262fb228b21"
+      }
+    },
+    "restoredSnapshot": {
+      "users": {
+        "rowCount": 2,
+        "sha256": "483e7e7b2ca2e07fe024c3f3e43baae1767e737f84fc084532a8ee7ab5336207"
+      },
+      "auth_sessions": {
+        "rowCount": 1,
+        "sha256": "b88ad98308aa6e3d5b281a1482789a7c807d130d37aa28ad80a940e9cc5ad86c"
+      },
+      "products": {
+        "rowCount": 1,
+        "sha256": "91eaad88bc321822c6475d38de3bbc60155651ff89f3610194505967255513e3"
+      },
+      "orders": {
+        "rowCount": 1,
+        "sha256": "50a0dbda77ef8c880698b84517199c03df28d6e25c5a8fe209df44398d89e340"
+      },
+      "order_items": {
+        "rowCount": 1,
+        "sha256": "98501c118403171fd47d2704a30f0d3fe5ad01ae4404528342fe3881a0fd4d4d"
+      },
+      "order_status_history": {
+        "rowCount": 2,
+        "sha256": "4a1249d6c2b8267292ecece9375bef93e43ba10c2f87997925334a8c919b5412"
+      },
+      "api_operations": {
+        "rowCount": 2,
+        "sha256": "cfebad3d645e73176a8e4a194179c6a5387cc2bf3d03303ce603f303b0e41210"
+      },
+      "conversations": {
+        "rowCount": 2,
+        "sha256": "f022f0136260962c7b7fc724dee2fce00f806ae2b44353e49c49ce4cd50e1b8b"
+      },
+      "messages": {
+        "rowCount": 3,
+        "sha256": "428adde22afe04f613a85d1b08a5616bd129b072a35aff35f571765c7cdc0c53"
+      },
+      "app_settings": {
+        "rowCount": 1,
+        "sha256": "9f2cba7fda2bcac344b5ebfe7f1dd701fe2ed42845630fe547ceab1dde5ab210"
+      },
+      "schema_migrations": {
+        "rowCount": 4,
+        "sha256": "5ca46a80b2ef6ba49256213b68e1346c3f3749b09f7b510fc3996112ee1f49c0"
+      },
+      "channel_events": {
+        "rowCount": 1,
+        "sha256": "1cad678edf45ede76691bbff387915f96101c37e5dd06270d4d911824046ec59"
+      },
+      "outbound_messages": {
+        "rowCount": 1,
+        "sha256": "621ee766016b54a61af12792a1e65c87998f291e9b9b074831b09e06be416616"
+      },
+      "llm_runs": {
+        "rowCount": 1,
+        "sha256": "9c659e51eb9edc7aae49d522e21d746caeaa81706a880ec73effac32f775f127"
+      },
+      "channel_receipts": {
+        "rowCount": 1,
+        "sha256": "025d78ea1ee073676291b6b378679fd022deb41d226e64a608d6c262fb228b21"
+      }
+    },
+    "backup": {
+      "file": "copiloto_recovery_2026-10-30T20-12-41-842Z_8057f9d8-5380-4480-8d95-7146bfb14c2f.dump",
+      "manifest": "copiloto_recovery_2026-10-30T20-12-41-842Z_8057f9d8-5380-4480-8d95-7146bfb14c2f.dump.manifest.json",
+      "bytes": 59408,
+      "sha256": "0ba54f7839927c63e12679948e78609b35834596a3c4dd777117fa6d31f5e10a"
+    },
+    "ownedDatabasesDropped": 2,
+    "cleanupFailures": 0
+  },
+  "limits": {
+    "realLlmInvoked": false,
+    "realProviderDeliveryTested": false,
+    "manualDesktopFlowTested": false,
+    "installerTested": false,
+    "businessKpisValidated": false
+  }
+}

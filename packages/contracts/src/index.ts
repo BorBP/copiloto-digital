@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export * from './channels.js';
+
 export const channelSchema = z.enum(['whatsapp', 'pedidosya', 'uber_eats', 'manual']);
 export const orderStatusSchema = z.enum([
   'borrador', 'pendiente_revision', 'confirmado', 'preparando', 'listo',

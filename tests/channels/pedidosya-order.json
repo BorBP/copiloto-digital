@@ -1,0 +1,9 @@
+{
+  "channel": "pedidosya", "mode": "simulated",
+  "externalEventId": "sample-pedidosya-001", "externalCustomerId": "Cliente ficticio PedidosYa",
+  "occurredAt": "2026-10-30T12:00:00-03:00", "text": "Pedido estructurado de muestra.",
+  "order": {
+    "externalOrderId": "DEMO-PY-001", "externalStatus": "received", "deliveryMode": "retiro",
+    "items": [{ "productId": "10000000-0000-4000-8000-000000000007", "quantity": 2 }], "notes": ""
+  }
+}

@@ -36,10 +36,14 @@ export async function createConversation(pool: Pool, input: ConversationCreate) 
 }
 
 export async function setConversationMode(pool: Pool, actor: Actor, id: string, mode: 'automatic' | 'human') {
-  const result = await pool.query('UPDATE conversations SET mode=$2,assigned_to=$3,updated_at=now() WHERE id=$1 RETURNING *',
-    [id, mode, mode === 'human' ? actor.id : null]);
-  if (!result.rowCount) notFound('Conversación');
-  return conversation(result.rows[0]);
+  return transaction(pool, async client => {
+    await client.query('SELECT id FROM app_settings WHERE id=1 FOR SHARE');
+    const result = await client.query('UPDATE conversations SET mode=$2,assigned_to=$3,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1 RETURNING *',
+      [id, mode, mode === 'human' ? actor.id : null]);
+    if (!result.rowCount) notFound('Conversación');
+    await client.query("UPDATE outbound_messages SET status='cancelled',last_error='CONVERSATION_MODE_CHANGED',updated_at=now() WHERE conversation_id=$1 AND status IN ('pending','sending')", [id]);
+    return conversation(result.rows[0]);
+  });
 }
 
 export async function listMessages(pool: Pool, id: string, limit: number, offset: number) {
@@ -86,6 +90,7 @@ export async function updateSettings(pool: Pool, input: AssistantSettingsUpdate)
     const updated = await client.query(`UPDATE app_settings SET assistant_paused=$1,estimated_minutes=$2,
       version=version+1,updated_at=now() WHERE id=1 RETURNING *`,
       [input.assistantPaused, input.estimatedMinutes === undefined ? current.rows[0].estimated_minutes : input.estimatedMinutes]);
+    await client.query("UPDATE outbound_messages SET status='cancelled',last_error='SETTINGS_CHANGED',updated_at=now() WHERE status IN ('pending','sending')");
     return settings(updated.rows[0]);
   });
 }

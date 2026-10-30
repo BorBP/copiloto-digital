@@ -10,6 +10,8 @@ import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHis
 import { createConversation, listConversations, setConversationMode, createMessage, listMessages,
   getSettings, updateSettings } from './conversations.js';
 import { getMetrics, markUsefulResponse } from './measurements.js';
+import { ChannelService, type ChannelOptions } from './channels/service.js';
+import { registerChannelRoutes } from './channels/routes.js';
 
 declare module 'fastify' { interface FastifyRequest { actor: Actor | null } }
 
@@ -39,7 +41,7 @@ function pagination(request: FastifyRequest) {
   return { limit: number(query['limit'], 50, 1, 100), offset: number(query['offset'], 0, 0, 1000000) };
 }
 
-export function registerRoutes(app: FastifyInstance, database?: Pool): void {
+export function registerRoutes(app: FastifyInstance, database?: Pool, channelOptions?: ChannelOptions): void {
   app.decorateRequest('actor', null);
   const pool = () => {
     if (!database) throw new ApiError(503, 'DATABASE_NOT_CONFIGURED', 'Configura PostgreSQL para utilizar esta función.');
@@ -62,6 +64,20 @@ export function registerRoutes(app: FastifyInstance, database?: Pool): void {
   const all = { preHandler: permit('admin', 'atencion', 'cocina') };
   const attention = { preHandler: permit('admin', 'atencion') };
   const admin = { preHandler: permit('admin') };
+  const channels = database ? new ChannelService(database, channelOptions) : undefined;
+  registerChannelRoutes(app, channels, attention, idParam, pagination);
+  if (channels?.config.workerEnabled) {
+    let interval: ReturnType<typeof setInterval>;
+    let active: Promise<void> | undefined;
+    app.addHook('onReady', async () => {
+      interval = setInterval(() => {
+        if (active) return;
+        active = channels.tick().catch(() => { app.log.error('El trabajador de canales requiere revisión.'); }).finally(() => { active = undefined; });
+      }, 1000);
+      interval.unref();
+    });
+    app.addHook('onClose', async () => { clearInterval(interval); await active; });
+  }
   const loginAttempts = new Map<string, { started: number; count: number }>();
 
   app.post('/auth/login', async (request, reply) => {

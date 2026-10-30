@@ -49,6 +49,8 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test:integration
       - run: pnpm build
+      - name: Evaluate synthetic offline assistant corpus
+        run: pnpm --filter @copiloto/api evaluate:assistant
       - name: Verify API restart and PostgreSQL recovery
         run: pnpm --filter @copiloto/api verify:recovery
         env:
@@ -61,5 +63,6 @@ jobs:
           path: |
             tmp/recovery/recovery_*.json
             tmp/recovery/*.manifest.json
+            docs/evidencias/evaluacion-asistente.json
           if-no-files-found: ignore
           retention-days: 14

@@ -343,3 +343,19 @@ Actualizado el 27 de octubre de 2026 según `feature/db-orders` y el avance publ
 | A07 | Guías y evidencias técnicas actualizadas. La revisión y promoción del equipo a dev/test/main y la etiqueta final siguen pendientes. |
 
 El registro detallado está en [Avance de Boris](docs/AVANCE_BORIS.md). Los datos del piloto necesarios para demostrar ahorro, costos, automatización, errores y ROI siguen sujetos a evaluación; la instrumentación no constituye esos resultados. El avance de Fabián en su rama es independiente y no implica que sus cambios estén integrados en esta rama o en las ramas protegidas.
+
+## 14. Avance de ejecución de Sebastián
+
+Actualizado el 30 de octubre de 2026. `feature/channels-llm` incorpora la base conjunta de backend y escritorio, más el módulo de canales/asistente. El PR #1 de Boris ya fue integrado en `dev`; la promoción del resto conserva revisión y CI requeridos.
+
+| Tarea | Estado comprobado |
+|---|---|
+| C01 | Modos y ejemplos preparados. No se acreditan credenciales ni aprobación de proveedores reales. |
+| C02 | Normalizador y simuladores de WhatsApp, PedidosYa y Uber Eats; inbox persistente, deduplicación y conflictos probados. |
+| C03 | Catálogo vigente y borradores calculados por backend. Reglas offline verificadas y conector OpenAI opcional con esquema estricto; no se ha evaluado un modelo remoto. |
+| C04 | Derivación humana, generaciones, pausa, timeout, presupuesto, outbox y reintentos inciertos probados. Catálogo revalidado y callbacks persistidos antes de conocer el comprobante de envío. |
+| C05 | Corpus sintético de 30 mensajes aprobado con reglas offline; pruebas de adaptadores y firmas sin conectividad externa. |
+| C06 | Diez pedidos simulados en tres canales completan entrega con confirmación humana. Consumo real, costos y métricas de negocio siguen pendientes del piloto/proveedores. |
+| C07 | Guías y evidencia técnica preparadas; revisión del equipo, CI del commit publicado y promoción siguen sujetos al PR. |
+
+Evidencias y límites en [Avance de Sebastián](docs/AVANCE_SEBASTIAN.md), [Canales y LLM](docs/CANALES_LLM.md) y [verificación sintética](docs/evidencias/sebastian.json). No se declara una integración real por almacenar un evento con nombre de proveedor. La interfaz agrega sugerencias copiables y estados de respuesta; su recorrido manual completo y el instalador continúan pendientes.

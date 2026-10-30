@@ -67,7 +67,12 @@ async function history(client: PoolClient, id: string, before: string | null, af
 }
 
 export function createOrder(pool: Pool, actor: Actor, input: OrderDraft) {
-  return command(pool, actor, input.idempotencyKey, 'create-order', input, async (client) => {
+  return command(pool, actor, input.idempotencyKey, 'create-order', input, (client) => insertDraft(client, actor, input));
+}
+
+// Shared transactional insert. Channel processing supplies an inactive technical
+// identity and can only reach this draft operation; confirmation stays separate.
+export async function insertDraft(client: PoolClient, actor: Actor, input: OrderDraft) {
     if (input.conversationId !== undefined) {
       const origin = await client.query('SELECT channel FROM conversations WHERE id=$1 FOR SHARE', [input.conversationId]);
       if (!origin.rowCount) throw new ApiError(422, 'UNKNOWN_CONVERSATION', 'La conversación de origen no existe.');
@@ -84,7 +89,6 @@ export function createOrder(pool: Pool, actor: Actor, input: OrderDraft) {
     await saveLines(client, id, priced.lines);
     await history(client, id, null, 'borrador', actor);
     return getOrder(client, id);
-  });
 }
 
 export function updateDraft(pool: Pool, actor: Actor, id: string, input: OrderDraftUpdate) {

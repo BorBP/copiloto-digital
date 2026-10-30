@@ -15,5 +15,12 @@ export interface Conversation {
   assignedTo: string | null; updatedAt: string;
 }
 export interface Message { id: string; body: string; direction: 'inbound' | 'outbound'; receivedAt: string }
+export interface OutboundResponse {
+  id: string; eventId: string; conversationId: string; channel: Channel;
+  mode: 'simulated' | 'manual' | 'live'; body: string;
+  status: 'suggested' | 'pending' | 'sending' | 'simulated' | 'sent' | 'failed' | 'uncertain' | 'cancelled';
+  attempts: number; lastError: string | null;
+  providerStatus: 'sent' | 'delivered' | 'read' | 'failed' | null; createdAt: string;
+}
 export interface Settings { assistantPaused: boolean; estimatedMinutes: number | null; version: number }
 export interface Snapshot { products: Product[]; orders: Order[]; conversations: Conversation[]; settings: Settings | null }

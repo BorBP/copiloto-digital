@@ -12,7 +12,8 @@ import { assertOwnedRecoveryDatabase, createDump, databaseUrlFor, isMain,
   restoreDump, runCommand, snapshotDigest, verifyCluster, workspaceRoot } from './postgres-tools.mjs';
 
 const tables = ['users', 'auth_sessions', 'products', 'orders', 'order_items', 'order_status_history',
-  'api_operations', 'conversations', 'messages', 'app_settings', 'schema_migrations'];
+  'api_operations', 'conversations', 'messages', 'app_settings', 'schema_migrations',
+  'channel_events', 'outbound_messages', 'llm_runs', 'channel_receipts'];
 
 async function withPool(connectionString, callback) {
   const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 5_000, query_timeout: 10_000 });
@@ -46,7 +47,11 @@ async function startServer(connectionString) {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(workspaceRoot, 'apps/api/dist/server.js')], {
     cwd: workspaceRoot, windowsHide: true, shell: false,
-    env: { ...process.env, DATABASE_URL: connectionString, API_HOST: '127.0.0.1', API_PORT: String(port) },
+    env: { ...process.env, DATABASE_URL: connectionString, API_HOST: '127.0.0.1', API_PORT: String(port),
+      // Recovery is an offline rules fixture, independent of any local live setup.
+      CHANNELS_WORKER_ENABLED: 'false', LLM_PROVIDER: 'rules', LLM_TIMEOUT_MS: '15000',
+      LLM_MAX_OUTPUT_TOKENS: '800', LLM_DAILY_CALL_LIMIT: '0', LLM_DAILY_TOKEN_LIMIT: '0',
+      WHATSAPP_ENABLED: 'false', WHATSAPP_SEND_ENABLED: 'false' },
     stdio: ['ignore', 'ignore', 'ignore'],
   });
   let failedToSpawn = false;
@@ -117,6 +122,11 @@ async function verifyPersisted(server, fixture, expected) {
   requireEqual(replay.id, fixture.orderId, 'el reintento sin duplicación');
   const messages = await request(server, 'GET', `/conversations/${fixture.conversationId}/messages`, { token: fixture.token });
   requireEqual(messages, expected.messages, 'la recuperación de mensajes y respuesta útil');
+  const events = await request(server, 'GET', '/channels/events?limit=100&offset=0', { token: fixture.token });
+  const event = events.find((item) => item.id === fixture.channelEventId);
+  requireEqual(event, expected.channelEvent, 'la persistencia del evento de canal');
+  const suggestions = await request(server, 'GET', `/conversations/${fixture.channelConversationId}/outbound`, { token: fixture.token });
+  requireEqual(suggestions, expected.channelOutbound, 'la persistencia de la sugerencia manual de canal');
 }
 
 export async function verifyRecovery() {
@@ -196,9 +206,45 @@ export async function verifyRecovery() {
     }
     const history = await request(activeServer, 'GET', `/orders/${order.id}/history`, { token });
     const messages = await request(activeServer, 'GET', `/conversations/${conversation.id}/messages`, { token });
-    const fixture = { userId, token, orderId: order.id, conversationId: conversation.id, draftBody };
-    const expected = { order, history, messages };
-    report.fixtureIds = { userId, productId, orderId: order.id, conversationId: conversation.id, inboundMessageId: inbound.id, outboundMessageId: outbound.id };
+    const runId = randomUUID();
+    const ingested = await request(activeServer, 'POST', '/channels/simulate', {
+      token, status: 202, body: { channel: 'whatsapp', mode: 'manual', externalEventId: `recovery-${runId}`,
+        externalCustomerId: `recovery-customer-${runId}`, occurredAt: new Date().toISOString(),
+        text: '¿Qué productos hay disponibles?' },
+    });
+    if (ingested.replayed !== false || !ingested.event?.id || !ingested.event?.conversationId) {
+      throw new PostgresToolError('La entrada de canal de recuperación no quedó registrada como evento nuevo.');
+    }
+    const channelEvent = await request(activeServer, 'POST', `/channels/events/${ingested.event.id}/process`, {
+      token, body: {},
+    });
+    if (channelEvent.id !== ingested.event.id || channelEvent.status !== 'completed' || channelEvent.orderId !== null) {
+      throw new PostgresToolError('La consulta de catálogo de recuperación no se completó sin crear un pedido.');
+    }
+    const channelOutbound = await request(activeServer, 'GET', `/conversations/${ingested.event.conversationId}/outbound`, { token });
+    if (!Array.isArray(channelOutbound) || channelOutbound.length !== 1 ||
+      channelOutbound[0].eventId !== channelEvent.id || channelOutbound[0].status !== 'suggested' ||
+      channelOutbound[0].mode !== 'manual' || typeof channelOutbound[0].body !== 'string' || !channelOutbound[0].body.trim()) {
+      throw new PostgresToolError('La sugerencia manual del canal no conservó su estado e identidad.');
+    }
+    const channelRunId = await withPool(sourceUrl, async (pool) => {
+      const usage = await pool.query('SELECT id,provider,status,reserved_tokens FROM llm_runs WHERE event_id=$1', [channelEvent.id]);
+      if (usage.rowCount !== 1 || usage.rows[0].provider !== 'rules' || usage.rows[0].status !== 'completed' ||
+        usage.rows[0].reserved_tokens !== 0) {
+        throw new PostgresToolError('El registro de ejecución offline del canal no quedó persistido.');
+      }
+      return usage.rows[0].id;
+    });
+    const fixture = { userId, token, orderId: order.id, conversationId: conversation.id, draftBody,
+      channelEventId: channelEvent.id, channelConversationId: ingested.event.conversationId };
+    // An unmatched callback is durable too: it may arrive before its provider
+    // message ID can be associated with an outgoing message.
+    await withPool(sourceUrl, pool => pool.query(`INSERT INTO channel_receipts(channel,provider_message_id,status)
+      VALUES('whatsapp',$1,'read')`, ['recovery-fixture-' + reportId]));
+    const expected = { order, history, messages, channelEvent, channelOutbound };
+    report.fixtureIds = { userId, productId, orderId: order.id, conversationId: conversation.id,
+      inboundMessageId: inbound.id, outboundMessageId: outbound.id, channelEventId: channelEvent.id,
+      channelConversationId: ingested.event.conversationId, channelOutboundId: channelOutbound[0].id, channelRunId };
     report.checks.httpWorkflow = true;
     await stopServer(activeServer);
     activeServer = undefined;
@@ -235,6 +281,7 @@ export async function verifyRecovery() {
     const restoredActor = await request(activeServer, 'GET', '/auth/me', { token: restoredLogin.token });
     requireEqual(restoredActor.id, userId, 'el inicio de sesión después de restaurar');
     report.checks.restoredApiAcceptsSessionLoginOrderAndReplay = true;
+    report.checks.channelInboxOutboxAndUsagePersist = true;
     report.status = 'passed';
   } catch (error) {
     failure = error;

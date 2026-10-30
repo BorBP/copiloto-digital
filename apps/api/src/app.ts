@@ -2,17 +2,20 @@ import Fastify from 'fastify';
 import type { Pool } from 'pg';
 import { ApiError } from './errors.js';
 import { registerRoutes } from './routes.js';
+import type { ChannelOptions } from './channels/service.js';
 
 export interface AppOptions {
   pool?: Pool;
   checkDatabase?: () => Promise<void>;
   logger?: boolean;
   allowedOrigins?: string[];
+  channels?: ChannelOptions;
 }
 
 export function createApp(options: AppOptions = {}) {
   const app = Fastify({ logger: options.logger ? {
     redact: ['req.headers.authorization', 'req.headers.cookie', 'password', 'token'],
+    serializers: { req: (request: { method: string; url: string; ip: string }) => ({ method: request.method, url: request.url.split('?')[0], remoteAddress: request.ip }) },
   } : false, bodyLimit: 64 * 1024 });
 
   // The renderer is local (file:// -> Origin null), or Vite's fixed development origin.
@@ -82,7 +85,7 @@ export function createApp(options: AppOptions = {}) {
     }
   });
 
-  registerRoutes(app, options.pool);
+  registerRoutes(app, options.pool, options.channels);
 
   return app;
 }

@@ -1,0 +1,10 @@
+{
+  "channel": "uber_eats", "mode": "simulated",
+  "externalEventId": "sample-ubereats-001", "externalCustomerId": "Cliente ficticio Uber Eats",
+  "occurredAt": "2026-10-30T12:00:00-03:00", "text": "Pedido estructurado de muestra.",
+  "order": {
+    "externalOrderId": "DEMO-UE-001", "externalStatus": "received", "deliveryMode": "delivery",
+    "deliveryAddress": "Dirección ficticia de demostración 123",
+    "items": [{ "productId": "10000000-0000-4000-8000-000000000001", "quantity": 1 }], "notes": ""
+  }
+}

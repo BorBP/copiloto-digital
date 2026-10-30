@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Api, ApiError, WriteQueue, type Write } from './api';
-import type { Channel, Conversation, Message, Order, Settings, Snapshot, User } from './types';
+import type { Channel, Conversation, Message, Order, OutboundResponse, Settings, Snapshot, User } from './types';
 import { age, channels, editable, kitchenStatuses, money, nextStatus, shortId, statuses } from './presentation';
 import { OrderEditor } from './order-editor';
 
@@ -162,19 +162,75 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
   onWrite: (request: Write) => Promise<boolean>; onUnauthorized: () => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [outbound, setOutbound] = useState<OutboundResponse[]>([]);
   const [error, setError] = useState('');
+  const [copyError, setCopyError] = useState('');
+  const [copyNotice, setCopyNotice] = useState('');
+  const reload = useRef<() => Promise<void>>(async () => {});
   const unauthorized = useRef(onUnauthorized); unauthorized.current = onUnauthorized;
   useEffect(() => {
     let active = true;
-    setMessages([]); setError('');
+    let loading = false;
+    setMessages([]); setOutbound([]); setError(''); setCopyError(''); setCopyNotice('');
     const load = async () => {
-      try { const result = await api.list<Message>(`/conversations/${conversation.id}/messages`); if (active) { setMessages(result.reverse()); setError(''); } }
-      catch (cause) { if (active) { setError('No se pudieron actualizar los mensajes.'); if (cause instanceof ApiError && cause.status === 401) unauthorized.current(); } }
+      if (loading) return;
+      loading = true;
+      try {
+        const [result, responses] = await Promise.all([
+          api.list<Message>(`/conversations/${conversation.id}/messages`),
+          api.request<OutboundResponse[]>(`/conversations/${conversation.id}/outbound`),
+        ]);
+        if (active) { setMessages(result.reverse()); setOutbound(responses); setError(''); }
+      }
+      catch (cause) { if (active) { setError('No se pudieron actualizar los mensajes y las respuestas preparadas.'); if (cause instanceof ApiError && cause.status === 401) unauthorized.current(); } }
+      finally { loading = false; }
     };
+    reload.current = load;
     void load(); const interval = setInterval(() => void load(), 5000);
     return () => { active = false; clearInterval(interval); };
   }, [api, conversation.id]);
+
+  async function copyResponse(response: OutboundResponse) {
+    setCopyError(''); setCopyNotice('');
+    try {
+      await navigator.clipboard.writeText(response.body);
+      setCopyNotice('Respuesta copiada. Debes enviarla por el canal correspondiente; copiar no realiza un envío.');
+    } catch { setCopyError('No se pudo copiar la respuesta. Selecciona y copia el texto manualmente.'); }
+  }
+
+  async function dispatch(response: OutboundResponse) {
+    const saved = await onWrite({ path: `/channels/outbound/${response.id}/dispatch`, method: 'POST', body: {} });
+    if (saved) await reload.current();
+  }
+
+  const outboundLabel = (response: OutboundResponse) => {
+    if (response.status === 'suggested') return 'Sugerencia · no enviada';
+    if (response.status === 'uncertain') return 'Resultado incierto · revisa el proveedor';
+    if (response.status === 'sending') return 'Envío en curso · revisa el proveedor antes de repetir';
+    if (response.status === 'cancelled') return 'Respuesta cancelada';
+    if (response.mode === 'simulated') return response.status === 'simulated'
+      ? 'Simulación completada · sin envío al proveedor' : 'Simulación · sin envío al proveedor';
+    if (response.status === 'failed') return 'Falló el intento de respuesta';
+    if (response.status === 'sent') return 'Envío registrado por el proveedor';
+    return 'Respuesta pendiente';
+  };
   return <section className="panel message-panel"><div className="section-header"><div><h2>Mensajes · {conversation.externalCustomerId}</h2><p>{channels[conversation.channel]} · {conversation.mode === 'human' ? 'Atención humana' : 'Modo automático'}</p></div><div className="card-actions"><button disabled={disabled} onClick={() => void onWrite({ path: `/conversations/${conversation.id}/${conversation.mode === 'human' ? 'resume' : 'takeover'}`, method: 'POST', body: undefined })}>{conversation.mode === 'human' ? 'Reactivar conversación' : 'Tomar conversación'}</button><button onClick={onClose}>Cerrar mensajes</button></div></div>
     {error && <p className="error-message" role="alert">{error}</p>}<div className="messages">{messages.map((message) => <article className={`message ${message.direction}`} key={message.id}><span className="small-text">{message.direction === 'inbound' ? 'Cliente' : 'Registro de salida'} · {new Date(message.receivedAt).toLocaleString('es-CL')}</span><p>{message.body}</p></article>)}{!messages.length && <p className="empty-state">No hay mensajes para mostrar.</p>}</div>
+    <div className="section-header"><div><h3>Respuestas preparadas</h3><p>El estado de una respuesta es independiente del estado del pedido.</p></div></div>
+    {copyError && <p className="error-message" role="alert">{copyError}</p>}
+    {copyNotice && <p className="success-message" role="status">{copyNotice}</p>}
+    <div className="messages">{outbound.map((response) => <article className="message outbound" key={response.id}>
+      <span className={`badge ${response.status === 'suggested' || response.status === 'uncertain' || response.status === 'failed' ? 'badge-warning' : 'badge-neutral'}`}>{outboundLabel(response)}</span>
+      <p>{response.body}</p>
+      <span className="small-text">{channels[response.channel]} · {new Date(response.createdAt).toLocaleString('es-CL')} · Intentos: {response.attempts}</span>
+      {response.providerStatus && <p className="small-text">Estado informado por el proveedor: {response.providerStatus === 'delivered' ? 'entregado' : response.providerStatus === 'read' ? 'leído' : response.providerStatus === 'failed' ? 'fallido' : 'enviado'}</p>}
+      {response.lastError && <p className="error-message">Detalle: {response.lastError}</p>}
+      {(response.status === 'uncertain' || response.status === 'sending') && <p>Comprueba el resultado en el proveedor antes de intentar otra respuesta.</p>}
+      <div className="card-actions">
+        {response.status === 'suggested' && <button type="button" onClick={() => void copyResponse(response)}>Copiar respuesta</button>}
+        {((response.mode === 'simulated' && response.status === 'pending') || (response.mode !== 'manual' && response.status === 'failed')) &&
+          <button className="primary" type="button" disabled={disabled} onClick={() => void dispatch(response)}>{response.status === 'failed' ? 'Reintentar respuesta' : 'Ejecutar simulación'}</button>}
+      </div>
+    </article>)}{!outbound.length && <p className="empty-state">No hay respuestas preparadas para esta conversación.</p>}</div>
   </section>;
 }

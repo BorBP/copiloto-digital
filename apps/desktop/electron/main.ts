@@ -2,6 +2,9 @@ import { app, BrowserWindow, session } from 'electron';
 import { fileURLToPath } from 'node:url';
 
 const developmentUrl = 'http://127.0.0.1:5173';
+const rendererUrl = new URL('../dist/index.html', import.meta.url).href;
+const trustedRenderer = (url: string) => url === rendererUrl ||
+  (!app.isPackaged && process.env['COPILOTO_DESKTOP_DEV'] === '1' && url === developmentUrl + '/');
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -34,7 +37,12 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) =>
+    permission === 'clipboard-sanitized-write' && !!contents && trustedRenderer(contents.getURL()) &&
+    details.isMainFrame && !!details.requestingUrl && trustedRenderer(details.requestingUrl));
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
+    callback(permission === 'clipboard-sanitized-write' && trustedRenderer(contents.getURL()) &&
+      details.isMainFrame && trustedRenderer(details.requestingUrl)));
   createWindow();
 
   app.on('activate', () => {

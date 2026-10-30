@@ -58,6 +58,21 @@ pnpm test:integration
 
 Para respaldar el PostgreSQL configurado: `pnpm db:backup`. Para verificar reinicio, persistencia y restauración mediante dos bases temporales: definir `TEST_DATABASE_URL` del entorno de pruebas y ejecutar `pnpm verify:recovery`. Este segundo comando compila la API, crea y limpia únicamente sus bases de ensayo y genera evidencia en `tmp/recovery/`. Consultar [operación PostgreSQL](docs/POSTGRESQL_BORIS.md) y el [avance de Boris](docs/AVANCE_BORIS.md).
 
+## Canales y asistente
+
+La rama de Sebastián agrega la migración `004_channels_assistant.sql`, entrada multicanal sin duplicados, borradores calculados por el backend, derivación humana y bandeja de salida. Por defecto utiliza reglas locales: no consume una API LLM ni envía mensajes reales. No es necesario sustituir tu `.env`; las variables nuevas tienen valores seguros por defecto y están descritas en `.env.example`.
+
+Después de migrar la base de desarrollo, iniciar la API y configurar `COPILOTO_USERNAME` y `COPILOTO_PASSWORD` de un usuario de atención/admin en la terminal:
+
+```powershell
+pnpm simulate:channel tests/channels/whatsapp-message.json --dispatch-simulation
+pnpm simulate:channel tests/channels/pedidosya-order.json
+pnpm simulate:channel tests/channels/uber-eats-order.json
+pnpm evaluate:assistant
+```
+
+Los ejemplos usan el catálogo ficticio de la semilla. `--dispatch-simulation` registra una salida simulada y nunca contacta al proveedor. El modo `manual` conserva una sugerencia que puede copiarse desde la conversación. El evaluador usa 30 mensajes sintéticos y reglas offline; no certifica un LLM real. WhatsApp real y OpenAI requieren configuración explícita, accesos, presupuesto y pruebas propias. Consultar [canales y LLM](docs/CANALES_LLM.md) y [avance de Sebastián](docs/AVANCE_SEBASTIAN.md).
+
 ## Organización
 
 ```text
