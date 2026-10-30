@@ -107,7 +107,7 @@ El script guardó `system-report.json` y siete capturas en el directorio de la e
 | Salida simulada | [06-simulacion.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/06-simulacion.png) |
 | Persistencia tras reinicio | [07-reinicio-persistente.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/07-reinicio-persistente.png) |
 
-El [CI del candidato de aplicación `cb67693`](https://github.com/BorBP/copiloto-digital/actions/runs/41121812652) aprobó sus comprobaciones. El recorrido de Electron se ejecutó localmente en Windows y no se atribuye a ese workflow. La publicación y el check de la revisión que añade este harness y sus evidencias siguen pendientes; el resultado anterior no se presenta como validación de un commit posterior.
+El [CI del candidato de aplicación `cb67693`](https://github.com/BorBP/copiloto-digital/actions/runs/41121812652) aprobó sus comprobaciones. El recorrido de Electron se ejecutó localmente en Windows y no se atribuye a ese workflow. El harness y sus evidencias están publicados en el [PR #3](https://github.com/BorBP/copiloto-digital/pull/3); consultar sus [checks actuales](https://github.com/BorBP/copiloto-digital/pull/3/checks). El resultado anterior no se presenta como validación de un commit posterior y la promoción sigue requiriendo revisión del equipo.
 
 No utilizar capturas o resultados de ejecuciones distintas para aparentar un único recorrido aprobado. Las capturas solo contienen datos sintéticos. Los dumps, contraseñas y tokens permanecen fuera del repositorio.
 
