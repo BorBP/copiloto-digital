@@ -12,6 +12,7 @@
     "typecheck": "pnpm --filter @copiloto/contracts build && pnpm -r typecheck",
     "test": "pnpm --filter @copiloto/contracts build && pnpm -r --if-present test",
     "test:integration": "pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api test:integration",
+    "test:e2e": "pnpm build && node tests/e2e/system.mjs",
     "db:migrate": "pnpm --filter @copiloto/api db:migrate",
     "db:seed": "pnpm --filter @copiloto/api db:seed",
     "db:backup": "pnpm --filter @copiloto/api db:backup",

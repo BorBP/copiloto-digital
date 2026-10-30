@@ -44,9 +44,9 @@ Los recibos se conservan antes de responder al callback, incluso si llegan antes
 
 ## Escritorio y comandos
 
-La conversación agrega **Respuestas preparadas**: sugerencias para copiar, simulación explícita, errores y estados inciertos. Copiar no envía el mensaje. Ante incertidumbre se indica revisar el proveedor y no se ofrece reintento automático. Tipos y compilación aprobaron; la interacción completa de esta UI y el instalador no se acreditan aquí.
+La conversación agrega **Respuestas preparadas**: sugerencias para copiar, simulación explícita, errores y estados inciertos. Copiar no envía el mensaje. Ante incertidumbre se indica revisar el proveedor y no se ofrece reintento automático. La [prueba integral posterior](PRUEBA_INTEGRAL.md) aprobó 16 escenarios con Electron real, incluida copia exacta y simulación desde botones. El instalador y el ensayo con personal del local siguen pendientes.
 
-`pnpm simulate:channel` usa credenciales por entorno y un archivo ficticio. Su sintaxis y las rutas que utiliza están verificadas; la ejecución completa como CLI sigue pendiente. `pnpm evaluate:assistant` sí se ejecutó y generó el [reporte de 30 mensajes](evidencias/evaluacion-asistente.json), utilizando exclusivamente reglas offline.
+`pnpm simulate:channel` usa credenciales por entorno y un archivo ficticio. La prueba integral ejecutó el CLI de los tres canales y comprobó sus borradores en el escritorio. `pnpm evaluate:assistant` generó el [reporte de 30 mensajes](evidencias/evaluacion-asistente.json), utilizando exclusivamente reglas offline.
 
 La guía [Canales y LLM](CANALES_LLM.md) describe configuración, ejemplos y rutas, incluida `GET /channels/usage`. Worker, WhatsApp real y envío externo comienzan desactivados; OpenAI exige clave/modelo y límites diarios explícitos.
 
@@ -63,7 +63,7 @@ La guía [Canales y LLM](CANALES_LLM.md) describe configuración, ejemplos y rut
 | Corpus offline | **30/30**: 10 FAQ, 8 pedidos claros, 6 ambiguos/especiales, 3 de persona y 3 de inyección. Cero confirmaciones automáticas y precios inventados observados en esa muestra. |
 | Diez pedidos por API | **10/10** hasta entregado; 40 transiciones humanas y reintentos sin duplicar pedidos ni salidas simuladas. Sin llamadas de modelo para reinterpretar pedidos estructurados. |
 | Reinicio/respaldo/restauración | **15 tablas** iguales, seis controles aprobados y dos bases temporales propias eliminadas sin fallos. Incluye inbox, sugerencia y uso offline persistentes. |
-| CLI, UI completa e instalador | CLI: sintaxis y rutas verificadas; recorrido como CLI pendiente. UI completa e instalador pendientes. |
+| CLI, UI e instalador | CLI de tres canales y 16 escenarios de Electron aprobados en la [campaña integral](PRUEBA_INTEGRAL.md). Instalador y ensayo con personal real pendientes. |
 | Proveedores reales, piloto y facturación | Sin medición o entrega real acreditada. |
 | PR, revisión y CI | Comprobar el check `quality` del commit final; otro commit no valida esta revisión. |
 

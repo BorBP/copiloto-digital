@@ -56,6 +56,8 @@ pnpm test:integration
 
 `build` compila las fuentes; no genera todavía un instalador distribuible de Windows.
 
+Para recorrer la interfaz real de Electron en Windows, definir `TEST_DATABASE_URL` explícitamente con permisos para crear una base de ensayo y ejecutar `pnpm test:e2e`. El ensayo crea su propia base, usuarios, API y copia de escritorio, prueba el flujo completo y limpia únicamente sus recursos. Guarda reporte y capturas en `tmp/system/`, sin llamar a proveedores reales. Consultar [prueba integral](docs/PRUEBA_INTEGRAL.md).
+
 Para respaldar el PostgreSQL configurado: `pnpm db:backup`. Para verificar reinicio, persistencia y restauración mediante dos bases temporales: definir `TEST_DATABASE_URL` del entorno de pruebas y ejecutar `pnpm verify:recovery`. Este segundo comando compila la API, crea y limpia únicamente sus bases de ensayo y genera evidencia en `tmp/recovery/`. Consultar [operación PostgreSQL](docs/POSTGRESQL_BORIS.md) y el [avance de Boris](docs/AVANCE_BORIS.md).
 
 ## Canales y asistente

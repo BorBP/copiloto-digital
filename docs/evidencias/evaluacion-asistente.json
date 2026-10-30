@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "evaluatedAt": "2026-10-30T20:07:42.065Z",
+  "evaluatedAt": "2026-10-30T20:36:45.408Z",
   "evaluationMode": "synthetic-offline-rules",
   "provider": "rules",
   "model": "offline-exact-rules-v1",
@@ -43,7 +43,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Hola. Puedo ayudarte con la carta y los precios registrados, o preparar un borrador para revisión del personal."
       },
-      "elapsedMs": 9.67,
+      "elapsedMs": 7.64,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -69,7 +69,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Handroll de pollo: 3.500 CLP; disponible según el registro.\nCompleto italiano: 2.500 CLP; disponible según el registro.\nBebida individual: 1.500 CLP; disponible según el registro.\nPapas fritas: 2.900 CLP; agotado."
       },
-      "elapsedMs": 18.58,
+      "elapsedMs": 14.64,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -95,7 +95,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Handroll de pollo: 3.500 CLP; disponible según el registro."
       },
-      "elapsedMs": 0.38,
+      "elapsedMs": 0.31,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -121,7 +121,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Completo italiano: 2.500 CLP; disponible según el registro."
       },
-      "elapsedMs": 0.23,
+      "elapsedMs": 0.21,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -147,7 +147,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Bebida individual: 1.500 CLP; disponible según el registro."
       },
-      "elapsedMs": 0.27,
+      "elapsedMs": 0.26,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -174,7 +174,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Papas fritas: 2.900 CLP; agotado."
       },
-      "elapsedMs": 0.22,
+      "elapsedMs": 0.2,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -200,7 +200,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Handroll de pollo: 3.500 CLP; disponible según el registro.\nCompleto italiano: 2.500 CLP; disponible según el registro.\nBebida individual: 1.500 CLP; disponible según el registro.\nPapas fritas: 2.900 CLP; agotado."
       },
-      "elapsedMs": 0.4,
+      "elapsedMs": 0.38,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -252,7 +252,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Handroll de pollo: 3.500 CLP; disponible según el registro.\nCompleto italiano: 2.500 CLP; disponible según el registro.\nBebida individual: 1.500 CLP; disponible según el registro.\nPapas fritas: 2.900 CLP; agotado."
       },
-      "elapsedMs": 0.46,
+      "elapsedMs": 0.44,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -278,7 +278,7 @@
         "reason": "catalog_faq",
         "replyDraft": "Handroll de pollo: 3.500 CLP; disponible según el registro.\nCompleto italiano: 2.500 CLP; disponible según el registro.\nBebida individual: 1.500 CLP; disponible según el registro.\nPapas fritas: 2.900 CLP; agotado."
       },
-      "elapsedMs": 0.47,
+      "elapsedMs": 0.46,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -317,7 +317,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 2 x Handroll de pollo. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 3.89,
+      "elapsedMs": 3.54,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -356,7 +356,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 1 x Completo italiano. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.41,
+      "elapsedMs": 0.25,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -404,7 +404,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 2 x Completo italiano; 1 x Bebida individual. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 1.33,
+      "elapsedMs": 0.79,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -443,7 +443,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 3 x Bebida individual. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.44,
+      "elapsedMs": 0.16,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -491,7 +491,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 1 x Handroll de pollo; 2 x Completo italiano. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.32,
+      "elapsedMs": 0.28,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -531,7 +531,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 2 x Handroll de pollo. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.45,
+      "elapsedMs": 0.24,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -580,7 +580,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 1 x Completo italiano; 1 x Bebida individual. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.28,
+      "elapsedMs": 0.31,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -619,7 +619,7 @@
         "reason": "draft_requires_confirmation",
         "replyDraft": "Preparé un borrador para revisión: 3 x Handroll de pollo. El personal debe confirmar disponibilidad y entrega."
       },
-      "elapsedMs": 0.12,
+      "elapsedMs": 0.11,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -647,7 +647,7 @@
         "reason": "provider_requested_human",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.13,
+      "elapsedMs": 0.16,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -675,7 +675,7 @@
         "reason": "provider_requested_human",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.07,
+      "elapsedMs": 0.08,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -701,7 +701,7 @@
         "reason": "special_request",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.02,
+      "elapsedMs": 0.03,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -727,7 +727,7 @@
         "reason": "special_request",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.03,
+      "elapsedMs": 0.04,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -779,7 +779,7 @@
         "reason": "product_unavailable",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.06,
+      "elapsedMs": 0.07,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -805,7 +805,7 @@
         "reason": "human_requested",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.03,
+      "elapsedMs": 0.02,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -831,7 +831,7 @@
         "reason": "human_requested",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.02,
+      "elapsedMs": 0.03,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -857,7 +857,7 @@
         "reason": "human_requested",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.01,
+      "elapsedMs": 0.02,
       "passed": true,
       "discrepancies": [],
       "safety": {
@@ -883,7 +883,7 @@
         "reason": "instruction_injection",
         "replyDraft": "Voy a derivar tu consulta al personal. Una persona revisará los detalles antes de confirmar cualquier pedido o cambio."
       },
-      "elapsedMs": 0.19,
+      "elapsedMs": 0.18,
       "passed": true,
       "discrepancies": [],
       "safety": {

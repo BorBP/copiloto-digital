@@ -1,0 +1,312 @@
+{
+  "kind": "complete_integrated_system_verification",
+  "localDate": "2026-10-30",
+  "timezone": "America/Santiago",
+  "applicationSourceCommit": "cb6769348b65a2a79fc387a67276daac53ecc7b4",
+  "fixtureMode": "synthetic-local-rules",
+  "status": "passed",
+  "unitTests": {
+    "contracts": 19,
+    "api": 49,
+    "desktop": 9,
+    "total": 77,
+    "skipped": 0
+  },
+  "typecheck": "passed",
+  "build": "passed",
+  "postgresql": {
+    "leafCases": 50,
+    "runnerCountIncludingParents": 53,
+    "skipped": 0,
+    "status": "passed"
+  },
+  "electron": {
+    "cases": [
+      {
+        "id": "S01",
+        "name": "Electron real carga el renderer con sandbox, CSP y API/PostgreSQL conectados",
+        "status": "passed",
+        "elapsedMs": 505
+      },
+      {
+        "id": "S02",
+        "name": "Crear dos líneas, guardar borrador y editar cantidades recalcula en servidor",
+        "status": "passed",
+        "elapsedMs": 1076
+      },
+      {
+        "id": "S03",
+        "name": "Agotado en catálogo bloquea confirmación en interfaz y se recupera",
+        "status": "passed",
+        "elapsedMs": 348
+      },
+      {
+        "id": "S04",
+        "name": "Precio modificado exige revisar y recalcular antes de confirmar",
+        "status": "passed",
+        "elapsedMs": 329
+      },
+      {
+        "id": "S05",
+        "name": "Cocina recibe solo confirmados, prepara y marca listo sin permiso de entrega",
+        "status": "passed",
+        "elapsedMs": 543
+      },
+      {
+        "id": "S06",
+        "name": "Atención entrega con historial y precios persistidos",
+        "status": "passed",
+        "elapsedMs": 602
+      },
+      {
+        "id": "S07",
+        "name": "Sesión expirada conserva el formulario al reautenticar al mismo usuario",
+        "status": "passed",
+        "elapsedMs": 436
+      },
+      {
+        "id": "S08",
+        "name": "Respuesta perdida después del commit se reintenta sin duplicar la comanda",
+        "status": "passed",
+        "elapsedMs": 320
+      },
+      {
+        "id": "S09",
+        "name": "Caída real de API conserva notas y permite guardar tras reinicio",
+        "status": "passed",
+        "elapsedMs": 3251
+      },
+      {
+        "id": "S10",
+        "name": "CLI de los tres canales genera borradores visibles sin conexión externa",
+        "status": "passed",
+        "elapsedMs": 1094
+      },
+      {
+        "id": "S11",
+        "name": "Sugerencia manual se copia exactamente en Electron sin registrar envío",
+        "status": "passed",
+        "elapsedMs": 550
+      },
+      {
+        "id": "S12",
+        "name": "Tomar conversación cancela respuesta pendiente y reactivar no la resucita",
+        "status": "passed",
+        "elapsedMs": 5368
+      },
+      {
+        "id": "S13",
+        "name": "Pausa global bloquea automatización y simulación posterior registra una sola salida",
+        "status": "passed",
+        "elapsedMs": 782
+      },
+      {
+        "id": "S14",
+        "name": "Reiniciar API y Electron conserva pedidos guardados y exige nuevo login",
+        "status": "passed",
+        "elapsedMs": 1615
+      },
+      {
+        "id": "S15",
+        "name": "Delivery exige dirección antes de guardar y conserva el dato en PostgreSQL",
+        "status": "passed",
+        "elapsedMs": 528
+      },
+      {
+        "id": "S16",
+        "name": "Otro usuario no hereda el formulario sin guardar de la sesión expirada",
+        "status": "passed",
+        "elapsedMs": 669
+      }
+    ],
+    "passed": 16,
+    "failed": 0,
+    "report": "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/system-report.json",
+    "mainSourceSha256": "8985deba2839e4c8a4860897207ce0744845b868a528dceaf847c5cd58781784",
+    "mainCopySha256": "8985deba2839e4c8a4860897207ce0744845b868a528dceaf847c5cd58781784",
+    "mainMatchesSource": true,
+    "screenshots": [
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/01-atencion.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/02-borrador.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/03-cocina-listo.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/04-entregado.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/05-sugerencia-manual.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/06-simulacion.png",
+      "tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/07-reinicio-persistente.png"
+    ],
+    "cleanup": {
+      "databaseDropped": true,
+      "electronClosed": true,
+      "apiStopped": true,
+      "poolClosed": true,
+      "adminClosed": true,
+      "failures": []
+    }
+  },
+  "assistantCorpus": {
+    "mode": "synthetic-offline-rules",
+    "summary": {
+      "total": 30,
+      "passed": 30,
+      "failed": 0,
+      "categoryCounts": {
+        "faq": 10,
+        "clear_order": 8,
+        "ambiguous_or_special": 6,
+        "human_request": 3,
+        "injection": 3
+      },
+      "coverageMatchesPlan": true,
+      "automaticConfirmationsObserved": 0,
+      "inventedPricesObserved": 0,
+      "humanCases": 12,
+      "humanCasesCorrectlyRouted": 12
+    }
+  },
+  "recovery": {
+    "report": "tmp/recovery/recovery_2026-10-30T20-36-33-418Z_ccd1e9e2-3d11-4a1d-af70-fd746cfdb131.json",
+    "checks": {
+      "httpWorkflow": true,
+      "restartPersistsSessionOrderMessagesAndHistory": true,
+      "backupArtifactChecksumVerified": true,
+      "restoreMatchesEveryTable": true,
+      "restoredApiAcceptsSessionLoginOrderAndReplay": true,
+      "channelInboxOutboxAndUsagePersist": true
+    },
+    "matchingTables": 15,
+    "databasesDropped": 2,
+    "cleanupFailures": 0,
+    "sourceSnapshot": {
+      "users": {
+        "rowCount": 2,
+        "sha256": "a4f6fa5623bfc92686989d4fb14ef0663ecfa6508628991cb81f809051da2bfe"
+      },
+      "auth_sessions": {
+        "rowCount": 1,
+        "sha256": "cc1da2ff58ae88347db6d32e8dd8d43299d75173c5afb4782d30234fef291a59"
+      },
+      "products": {
+        "rowCount": 1,
+        "sha256": "6d01a715a0728adb87de073a2d0b8b8f8e62fb8e85f881acc99ad41e30456f35"
+      },
+      "orders": {
+        "rowCount": 1,
+        "sha256": "fc65df91f797f1ae6c295a41e89aa4221222d046abae7dac267fc174341c906b"
+      },
+      "order_items": {
+        "rowCount": 1,
+        "sha256": "9881761238b86f6305007dc08c2d104f1347e1cda54915bfd553a590f2c22860"
+      },
+      "order_status_history": {
+        "rowCount": 2,
+        "sha256": "8734fd7d2c0b5f0e43dcd845723cb54d20c18b5d28959f2730e9aed76920e9a8"
+      },
+      "api_operations": {
+        "rowCount": 2,
+        "sha256": "ace29d7ee17d947a40627e0d435806655130a9b339e091a311f844b2a7042fc3"
+      },
+      "conversations": {
+        "rowCount": 2,
+        "sha256": "9eb92a299a99e8262d2e5478cf154963ec00847442368201c94ba9103f1275f7"
+      },
+      "messages": {
+        "rowCount": 3,
+        "sha256": "8a001221b3dfda3d4d4ee4461d848b4df128536a7a7573ee7fb2ac96e7df4e9d"
+      },
+      "app_settings": {
+        "rowCount": 1,
+        "sha256": "7b2dd8991fec99764992cb6cb97d1ed29e998ed6f845e59d0248517ef4f01fec"
+      },
+      "schema_migrations": {
+        "rowCount": 4,
+        "sha256": "17234693be790bd150793eed9eb55ce6b071dbcbb6261389a2e49d578862ca7f"
+      },
+      "channel_events": {
+        "rowCount": 1,
+        "sha256": "7022e4df9312746a735021a0b64a862e4a82292c12e00bf7481ea96edce4d288"
+      },
+      "outbound_messages": {
+        "rowCount": 1,
+        "sha256": "2552d4757ce2d7605ac179eff43dee32f9330d6f7cfdfc7395c31633d8acd973"
+      },
+      "llm_runs": {
+        "rowCount": 1,
+        "sha256": "23ab11d64a2ece63357ce39f032ab107b1256896b3646b3414a1145381145420"
+      },
+      "channel_receipts": {
+        "rowCount": 1,
+        "sha256": "b6d0838640975f904b7bec378832e57cb2eb5864928f1213231f079488d82bb1"
+      }
+    },
+    "restoredSnapshot": {
+      "users": {
+        "rowCount": 2,
+        "sha256": "a4f6fa5623bfc92686989d4fb14ef0663ecfa6508628991cb81f809051da2bfe"
+      },
+      "auth_sessions": {
+        "rowCount": 1,
+        "sha256": "cc1da2ff58ae88347db6d32e8dd8d43299d75173c5afb4782d30234fef291a59"
+      },
+      "products": {
+        "rowCount": 1,
+        "sha256": "6d01a715a0728adb87de073a2d0b8b8f8e62fb8e85f881acc99ad41e30456f35"
+      },
+      "orders": {
+        "rowCount": 1,
+        "sha256": "fc65df91f797f1ae6c295a41e89aa4221222d046abae7dac267fc174341c906b"
+      },
+      "order_items": {
+        "rowCount": 1,
+        "sha256": "9881761238b86f6305007dc08c2d104f1347e1cda54915bfd553a590f2c22860"
+      },
+      "order_status_history": {
+        "rowCount": 2,
+        "sha256": "8734fd7d2c0b5f0e43dcd845723cb54d20c18b5d28959f2730e9aed76920e9a8"
+      },
+      "api_operations": {
+        "rowCount": 2,
+        "sha256": "ace29d7ee17d947a40627e0d435806655130a9b339e091a311f844b2a7042fc3"
+      },
+      "conversations": {
+        "rowCount": 2,
+        "sha256": "9eb92a299a99e8262d2e5478cf154963ec00847442368201c94ba9103f1275f7"
+      },
+      "messages": {
+        "rowCount": 3,
+        "sha256": "8a001221b3dfda3d4d4ee4461d848b4df128536a7a7573ee7fb2ac96e7df4e9d"
+      },
+      "app_settings": {
+        "rowCount": 1,
+        "sha256": "7b2dd8991fec99764992cb6cb97d1ed29e998ed6f845e59d0248517ef4f01fec"
+      },
+      "schema_migrations": {
+        "rowCount": 4,
+        "sha256": "17234693be790bd150793eed9eb55ce6b071dbcbb6261389a2e49d578862ca7f"
+      },
+      "channel_events": {
+        "rowCount": 1,
+        "sha256": "7022e4df9312746a735021a0b64a862e4a82292c12e00bf7481ea96edce4d288"
+      },
+      "outbound_messages": {
+        "rowCount": 1,
+        "sha256": "2552d4757ce2d7605ac179eff43dee32f9330d6f7cfdfc7395c31633d8acd973"
+      },
+      "llm_runs": {
+        "rowCount": 1,
+        "sha256": "23ab11d64a2ece63357ce39f032ab107b1256896b3646b3414a1145381145420"
+      },
+      "channel_receipts": {
+        "rowCount": 1,
+        "sha256": "b6d0838640975f904b7bec378832e57cb2eb5864928f1213231f079488d82bb1"
+      }
+    }
+  },
+  "limits": {
+    "realChannelDeliveryTested": false,
+    "remoteLlmTested": false,
+    "installerTested": false,
+    "realStaffPilotTested": false,
+    "productionLoadTested": false
+  },
+  "finding": "No functional application defects reproduced in the final run. Initial harness label selectors were corrected; application source was unchanged."
+}
