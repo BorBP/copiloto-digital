@@ -2,7 +2,7 @@
 
 Fecha: **30 de octubre de 2026**, America/Santiago.
 
-Se prepara una integración conjunta de los módulos de Boris y Fabián para revisar y promover a `dev`. Este registro corresponde al candidato local y sus verificaciones indicadas abajo; la promoción remota y la revisión siguen pendientes.
+La integración conjunta de Boris y Fabián está publicada en el [PR #2 hacia `dev`](https://github.com/BorBP/copiloto-digital/pull/2). Este registro describe las verificaciones locales del candidato; la revisión y la fusión remota siguen pendientes.
 
 ## Base y alcance
 
@@ -93,8 +93,8 @@ Los formularios sin guardar y las operaciones pendientes se mantienen en memoria
 | `pnpm verify:recovery` | Aprobado localmente. | Reporte `passed`: cinco controles en `true`, once tablas iguales, dos bases propias eliminadas y cero fallos de limpieza. |
 | Arranque nativo de Electron en Windows | Verificado. | La aplicación abrió y mostró la pantalla de login, observada mediante control de interfaz. Este arranque no acredita el recorrido completo de pedidos mediante botones. |
 | Interacción manual de escritorio/API | Pendiente sobre este candidato. | Comprobar los controles de UI anteriores y registrar roles, pasos, resultados y captura sin información sensible. |
-| CI remoto del candidato | Pendiente. | URL de la ejecución asociada al commit final. |
-| PR hacia `dev` | Pendiente. | URL, revisión y resultado del merge. |
+| CI remoto del candidato | Consultar el check `quality` del commit actual. | [Checks del PR #2](https://github.com/BorBP/copiloto-digital/pull/2/checks); una ejecución anterior no acredita un commit posterior. |
+| PR hacia `dev` | Publicado; revisión y fusión pendientes. | [PR #2](https://github.com/BorBP/copiloto-digital/pull/2), desde `codex/integrate-backend-desktop`. |
 
 Reporte completo de recuperación: `tmp/recovery/recovery_2026-10-30T14-13-38-405Z_3a583dd6-e530-4cf4-8e5c-0a1d10abbf9f.json`, conservado fuera de Git. El [resumen versionado de esta comprobación](evidencias/integracion-dev.json) está disponible. El reporte verifica flujo HTTP, persistencia tras reinicio, checksum del respaldo, igualdad de las once tablas restauradas y uso de la API restaurada con sesión, login y reintento. La comprobación de arranque nativo y el flujo automatizado HTTP son evidencias distintas; la interacción manual completa sigue pendiente.
 
@@ -102,7 +102,7 @@ Si una comprobación falla, registrar el fallo y la corrección, repetir lo afec
 
 ## Revisión y promoción
 
-El destino de este trabajo es `dev`. Preparar un PR desde `codex/integrate-backend-desktop`, con alcance de ambos módulos y resultados del candidato. Solicitar revisión cruzada y comprobar CI antes de promover. Esta preparación no demuestra que exista un PR nuevo, una aprobación ni un merge remoto.
+El destino de este trabajo es `dev`, mediante el PR #2 desde `codex/integrate-backend-desktop`. Las reglas remotas comprobadas exigen el check `quality` y una aprobación de otro colaborador, también para administradores. Se conserva esa protección; publicar el candidato no equivale a aprobarlo ni a fusionarlo. El PR incluye los commits del PR #1 de Boris.
 
 La promoción posterior de `dev` a `test` y `main`, y la etiqueta de entrega, requieren validar el conjunto del equipo según [el flujo de GitHub](EQUIPO_GITHUB.md). No se deducen de la fusión local ni de la autorización para preparar esta integración.
 
