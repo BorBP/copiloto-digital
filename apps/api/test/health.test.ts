@@ -7,7 +7,7 @@ test('health reports liveness without claiming database readiness', async (t) =>
   t.after(() => app.close());
   const response = await app.inject({ method: 'GET', url: '/health' });
   assert.equal(response.statusCode, 200);
-  assert.equal(response.json().scope, 'scaffold');
+  assert.equal(response.json().scope, 'orders-api');
   assert.equal(Object.hasOwn(response.json(), 'database'), false);
 });
 

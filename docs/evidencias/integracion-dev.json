@@ -1,0 +1,45 @@
+{
+  "kind": "backend_desktop_integration_verification",
+  "localDate": "2026-10-30",
+  "timezone": "America/Santiago",
+  "branch": "codex/integrate-backend-desktop",
+  "sources": {
+    "devBase": "7428bb0",
+    "boris": "088794be0e3a3457877e3282325e3881f2ba564f",
+    "fabian": "d0ed46f",
+    "combinedMerge": "27c9d6a"
+  },
+  "fixtures": "synthetic_only",
+  "localChecks": {
+    "frozenLockfileInstall": "passed",
+    "typecheck": "passed",
+    "unitTests": { "contracts": 19, "api": 28, "desktop": 9, "total": 56, "skipped": 0 },
+    "build": "passed",
+    "postgresqlCases": 31,
+    "nodeIntegrationRunnerCountIncludingParents": 33,
+    "integrationSkipped": 0,
+    "desktopClientRealHttpWorkflow": "passed",
+    "desktopClientRetryAfterSimulatedLostResponse": "passed"
+  },
+  "nativeDesktop": {
+    "platform": "Windows",
+    "electronLaunch": "passed",
+    "loginScreenRendered": true,
+    "manualWorkflowOnCombinedRevision": "pending",
+    "installerTested": false
+  },
+  "recovery": {
+    "status": "passed",
+    "report": "tmp/recovery/recovery_2026-10-30T14-13-38-405Z_3a583dd6-e530-4cf4-8e5c-0a1d10abbf9f.json",
+    "checks": {
+      "httpWorkflow": true,
+      "restartPersistsSessionOrderMessagesAndHistory": true,
+      "backupArtifactChecksumVerified": true,
+      "restoreMatchesEveryTable": true,
+      "restoredApiAcceptsSessionLoginOrderAndReplay": true
+    },
+    "matchingTables": 11,
+    "temporaryDatabasesDropped": 2,
+    "cleanupFailures": 0
+  }
+}

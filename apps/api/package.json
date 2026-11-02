@@ -11,13 +11,18 @@
     "test": "node --import tsx --test test/*.test.ts",
     "db:migrate": "node scripts/database.mjs migrate",
     "db:seed": "node scripts/database.mjs seed",
-    "test:integration": "node --test ../../tests/integration/*.test.mjs"
+    "db:backup": "node scripts/backup.mjs",
+    "verify:recovery": "node scripts/verify-recovery.mjs",
+    "test:integration": "node --import tsx --test --test-concurrency=1 integration/*.test.ts ../../tests/integration/*.test.mjs",
+    "evaluate:assistant": "node scripts/evaluate-assistant.mjs",
+    "user:create": "tsx scripts/users.ts create"
   },
   "dependencies": {
     "@copiloto/contracts": "workspace:*",
     "dotenv": "^17.2.0",
     "fastify": "^5.6.0",
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

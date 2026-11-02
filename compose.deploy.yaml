@@ -1,0 +1,102 @@
+name: copiloto-production
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: copiloto_owner
+      POSTGRES_PASSWORD: ${DEPLOY_POSTGRES_PASSWORD:?Define DEPLOY_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${DEPLOY_POSTGRES_DB:-copiloto_prod}
+    volumes:
+      - production_database:/var/lib/postgresql
+    # Loopback-only maintenance access for verified host backups; never public.
+    ports:
+      - '127.0.0.1:${DEPLOY_POSTGRES_PORT:-55433}:5432'
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U copiloto_owner -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    image: copiloto-api:${COPILOTO_RELEASE:-local}
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${APP_DATABASE_URL:?Define APP_DATABASE_URL con el rol de ejecucion}
+      API_HOST: 0.0.0.0
+      API_PORT: 3001
+      CHANNELS_WORKER_ENABLED: ${CHANNELS_WORKER_ENABLED:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-rules}
+      LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-0}
+      LLM_DAILY_TOKEN_LIMIT: ${LLM_DAILY_TOKEN_LIMIT:-0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+      WHATSAPP_SEND_ENABLED: ${WHATSAPP_SEND_ENABLED:-false}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_GRAPH_VERSION: ${WHATSAPP_GRAPH_VERSION:-}
+      MARKETPLACES_WORKER_ENABLED: ${MARKETPLACES_WORKER_ENABLED:-false}
+      UBER_EATS_ENABLED: ${UBER_EATS_ENABLED:-false}
+      UBER_EATS_ENVIRONMENT: ${UBER_EATS_ENVIRONMENT:-sandbox}
+      UBER_EATS_CLIENT_ID: ${UBER_EATS_CLIENT_ID:-}
+      UBER_EATS_CLIENT_SECRET: ${UBER_EATS_CLIENT_SECRET:-}
+      UBER_EATS_STORE_ID: ${UBER_EATS_STORE_ID:-}
+      PEDIDOSYA_ENABLED: ${PEDIDOSYA_ENABLED:-false}
+      PEDIDOSYA_API_ORIGIN: ${PEDIDOSYA_API_ORIGIN:-https://integration-middleware.stg.restaurant-partners.com}
+      PEDIDOSYA_USERNAME: ${PEDIDOSYA_USERNAME:-}
+      PEDIDOSYA_PASSWORD: ${PEDIDOSYA_PASSWORD:-}
+      PEDIDOSYA_WEBHOOK_SECRET: ${PEDIDOSYA_WEBHOOK_SECRET:-}
+      PEDIDOSYA_REMOTE_ID: ${PEDIDOSYA_REMOTE_ID:-}
+      PEDIDOSYA_CURRENCY: ${PEDIDOSYA_CURRENCY:-CLP}
+    expose:
+      - '3001'
+    security_opt:
+      - no-new-privileges:true
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      COPILOTO_DOMAIN: ${COPILOTO_DOMAIN:?Define COPILOTO_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Define ACME_EMAIL}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy_config:/config
+
+  admin:
+    image: copiloto-api:${COPILOTO_RELEASE:-local}
+    profiles: [operations]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DEPLOY_ADMIN_DATABASE_URL:?Define DEPLOY_ADMIN_DATABASE_URL}
+      ADMIN_DATABASE_URL: ${DEPLOY_ADMIN_DATABASE_URL:?Define DEPLOY_ADMIN_DATABASE_URL}
+      COPILOTO_RUNTIME_PASSWORD: ${COPILOTO_RUNTIME_PASSWORD:?Define COPILOTO_RUNTIME_PASSWORD}
+      COPILOTO_RUNTIME_ROLE: copiloto_runtime
+    entrypoint: [node]
+    command: [apps/api/scripts/database.mjs, migrate]
+
+volumes:
+  production_database:
+  certificates:
+  proxy_config:

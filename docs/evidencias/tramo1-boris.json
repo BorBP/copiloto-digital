@@ -1,0 +1,207 @@
+{
+  "kind": "boris_stage1_implementation_verification",
+  "localDate": "2026-11-02",
+  "timezone": "America/Santiago",
+  "applicationCommit": "2d6ce2674987e218b0a275026aa7329b58a64ec9",
+  "branch": "codex/boris-cierre-tecnico",
+  "mode": "synthetic_offline_provider_http_fixtures",
+  "realProviderBusinessCalls": false,
+  "unitTests": {
+    "contracts": 22,
+    "api": 67,
+    "desktop": 16,
+    "total": 105,
+    "failed": 0
+  },
+  "typecheck": "passed",
+  "build": "passed",
+  "postgresqlIntegration": {
+    "leafCases": 69,
+    "runnerEntriesIncludingParents": 73,
+    "failed": 0,
+    "skipped": 0
+  },
+  "electron": {
+    "passed": 20,
+    "failed": 0,
+    "sourceCommit": "2d6ce2674987e218b0a275026aa7329b58a64ec9",
+    "cases": [
+      {
+        "id": "S01",
+        "status": "passed"
+      },
+      {
+        "id": "S02",
+        "status": "passed"
+      },
+      {
+        "id": "S03",
+        "status": "passed"
+      },
+      {
+        "id": "S04",
+        "status": "passed"
+      },
+      {
+        "id": "S05",
+        "status": "passed"
+      },
+      {
+        "id": "S06",
+        "status": "passed"
+      },
+      {
+        "id": "S07",
+        "status": "passed"
+      },
+      {
+        "id": "S08",
+        "status": "passed"
+      },
+      {
+        "id": "S09",
+        "status": "passed"
+      },
+      {
+        "id": "S10",
+        "status": "passed"
+      },
+      {
+        "id": "S11",
+        "status": "passed"
+      },
+      {
+        "id": "S12",
+        "status": "passed"
+      },
+      {
+        "id": "S13",
+        "status": "passed"
+      },
+      {
+        "id": "S14",
+        "status": "passed"
+      },
+      {
+        "id": "S15",
+        "status": "passed"
+      },
+      {
+        "id": "S16",
+        "status": "passed"
+      },
+      {
+        "id": "S17",
+        "status": "passed"
+      },
+      {
+        "id": "S18",
+        "status": "passed"
+      },
+      {
+        "id": "S19",
+        "status": "passed"
+      },
+      {
+        "id": "S20",
+        "status": "passed"
+      }
+    ],
+    "cleanup": {
+      "databaseDropped": true,
+      "electronClosed": true,
+      "apiStopped": true,
+      "poolClosed": true,
+      "adminClosed": true,
+      "failures": []
+    },
+    "localReport": "tmp/system/22361ff1a34c49618d3a2d35f7358018/system-report.json"
+  },
+  "recovery": {
+    "checks": {
+      "httpWorkflow": true,
+      "restartPersistsSessionOrderMessagesAndHistory": true,
+      "backupArtifactChecksumVerified": true,
+      "restoreMatchesEveryTable": true,
+      "restoredApiAcceptsSessionLoginOrderAndReplay": true,
+      "channelInboxOutboxAndUsagePersist": true,
+      "marketplaceInboxSnapshotsMappingsCommandsAndAuditPersist": true
+    },
+    "tables": 20,
+    "ownedDatabasesDropped": 2,
+    "cleanupFailures": [],
+    "localReport": "tmp/recovery/recovery_2026-11-02T20-09-08-828Z_62b2cf64-47e7-4c53-a241-87e0ad09c2d2.json"
+  },
+  "docker": {
+    "built": true,
+    "tag": "copiloto-api:2d6ce26",
+    "imageId": "sha256:3efd3113015f2803d4c3862addf80deb19a316310f28dee2898963acf4a4a3fa",
+    "sourceCommit": "2d6ce2674987e218b0a275026aa7329b58a64ec9",
+    "user": "node"
+  },
+  "windowsPackage": {
+    "version": "0.1.0",
+    "electronVersion": "42.11.18",
+    "arch": "x64",
+    "platform": "win32",
+    "generatedAt": "2026-11-02T20:15:53.207Z",
+    "signed": false,
+    "apiOrigin": "http://127.0.0.1:3001",
+    "artifacts": [
+      {
+        "file": "Copiloto-Digital-0.1.0-x64-portable.exe",
+        "bytes": 101092404,
+        "sha256": "4fc24813ab65b4f9adeaf579851dea086ad251c675e6437e8329b28925aadc31"
+      },
+      {
+        "file": "Copiloto-Digital-0.1.0-x64-setup.exe",
+        "bytes": 111392533,
+        "sha256": "cab335c4f791069054758537321e6b485aa1029e7cf3881b6795994a49b4fabf"
+      }
+    ],
+    "sourceCommit": "2d6ce2674987e218b0a275026aa7329b58a64ec9",
+    "sourceWorkingTreeDirty": false,
+    "packagedFiles": [
+      {
+        "file": "dist-electron/main.js",
+        "sha256": "cebc1f7ab14ac8b0b8e685a575a44f2b812c9935209e4ea9f3d994e19aa6d7c4"
+      },
+      {
+        "file": "dist-electron/main.js.map",
+        "sha256": "babaf01f35a896658c46e1f2293744254bdab15ee5031b0d9305d1edcb9c9e9f"
+      },
+      {
+        "file": "dist-electron/preload.cjs",
+        "sha256": "d8d55c0285ab075f5d38fedc0468424232042b0c3fb7a2764fa3bf9f03baf6f1"
+      },
+      {
+        "file": "dist-electron/preload.cjs.map",
+        "sha256": "51f15c0ea90536d4d22699b2b7056550dab7517edd1da177ebbfb5f2539af81c"
+      },
+      {
+        "file": "dist/assets/index-5NBEacq9.js",
+        "sha256": "30a4655b9246e5bcd806782d4506c1ab8d76f1d8e2c301a134a7b7550ef0f888"
+      },
+      {
+        "file": "dist/assets/index-C91v8LoH.css",
+        "sha256": "fc94ffecf49d1b06d6241a7c57e9fb19905e1112e4afb968c9d550c01e62b7a7"
+      },
+      {
+        "file": "dist/index.html",
+        "sha256": "59fd6d9d74d89ee409dfc1f67c6a17a39b1d6ab5eaab7514193a42efbd021e55"
+      },
+      {
+        "file": "package.json",
+        "sha256": "bd0177d03e300e488fc7ce02436e305e1fc3fa9b2178081a4d019d92ed871caa"
+      }
+    ],
+    "cleanMachineInstallationVerified": false
+  },
+  "limitations": [
+    "Provider accounts/store activation and real end-to-end traffic are unverified.",
+    "Uber ready action is explicitly unsupported pending documented capability.",
+    "No clean-machine installation, public HTTPS deployment or live backup schedule is accredited.",
+    "Installer preview is unsigned and points to loopback API; rebuild for the chosen HTTPS backend.",
+    "Technical development does not close all operational acceptance of stage 1."
+  ]
+}

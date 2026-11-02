@@ -28,9 +28,13 @@ Repositorio privado: https://github.com/BorBP/copiloto-digital.
 
 La configuración local utiliza una contraseña aleatoria en `.env`, excluido de Git. Cada integrante debe crear su configuración propia a partir de `.env.example`.
 
+## Evolución del módulo de Boris
+
+La rama `feature/db-orders` incorpora autenticación y sesiones, catálogo con precios administrados, borradores editables, confirmación humana transaccional, estados e historial, deduplicación, conversaciones, configuración y métricas operativas. Los contratos de integración están en [API de Boris](API_BORIS.md) y las instrucciones de base de datos en [PostgreSQL](POSTGRESQL_BORIS.md). El cuadro anterior corresponde a la preparación inicial; las pruebas adicionales del módulo se documentan en su PR.
+
 ## Próximo desarrollo
 
-Esta es la base compartida para empezar las tareas en paralelo. Quedan pendientes endpoints de negocio, autenticación, persistencia desde la interfaz, confirmación humana completa, cocina conectada, adaptadores reales, asistente LLM e instalador Windows. Las vistas iniciales no reciben pedidos reales.
+Fabián publicó la conexión de atención y cocina a la API en su rama (`d0ed46f`); esa integración aún debe pasar por revisión y promoción del equipo. La rama de Boris conserva su base de interfaz y agrega instrumentación y recuperación verificable. Los adaptadores reales, asistente LLM e instalador Windows siguen sujetos al avance y validación de sus módulos. Consultar el [avance de Boris](AVANCE_BORIS.md) para el estado A01-A07.
 
 Las asignaciones son provisionales: Boris en `feature/db-orders`, Fabián en `feature/desktop-kitchen` y Sebastián en `feature/channels-llm`.
 

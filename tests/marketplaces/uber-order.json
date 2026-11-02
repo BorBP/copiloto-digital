@@ -1,0 +1,37 @@
+{
+  "id": "uber-order-synthetic-1",
+  "current_state": "CREATED",
+  "type": "DELIVERY_BY_UBER",
+  "store": { "id": "uber-store-synthetic" },
+  "placed_at": "2026-11-02T15:00:00-03:00",
+  "cart": {
+    "special_instructions": "Pedido de prueba ficticio",
+    "items": [{
+      "id": "completo-menu",
+      "title": "Completo",
+      "quantity": 2,
+      "price": {
+        "unit_price": { "amount": 3500, "currency_code": "CLP" },
+        "total_price": { "amount": 7000, "currency_code": "CLP" }
+      },
+      "selected_modifier_groups": [{
+        "id": "extras",
+        "selected_items": [{
+          "id": "palta-extra", "title": "Palta extra", "quantity": 1,
+          "price": {
+            "unit_price": { "amount": 500, "currency_code": "CLP" },
+            "total_price": { "amount": 500, "currency_code": "CLP" }
+          }
+        }],
+        "removed_items": [{ "id": "tomate", "title": "Tomate" }]
+      }]
+    }]
+  },
+  "payment": {
+    "charges": {
+      "total": { "amount": 7500, "currency_code": "CLP" },
+      "sub_total": { "amount": 7500, "currency_code": "CLP" }
+    },
+    "promotions": null
+  }
+}

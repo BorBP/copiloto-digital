@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main, dev, test, 'feature/**', 'fix/**']
+    branches: [main, dev, test, 'feature/**', 'fix/**', 'codex/**']
   pull_request:
     branches: [main, dev, test]
 
@@ -48,3 +49,47 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test:integration
       - run: pnpm build
+      - name: Evaluate synthetic offline assistant corpus
+        run: pnpm --filter @copiloto/api evaluate:assistant
+      - name: Verify API restart and PostgreSQL recovery
+        run: pnpm --filter @copiloto/api verify:recovery
+        env:
+          RECOVERY_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - name: Save recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-evidence-${{ github.sha }}
+          path: |
+            tmp/recovery/recovery_*.json
+            tmp/recovery/*.manifest.json
+            docs/evidencias/evaluacion-asistente.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  windows-package:
+    name: Windows preview package
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/boris-cierre-tecnico' || github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    env:
+      VITE_API_URL: ${{ vars.COPILOTO_API_URL || 'http://127.0.0.1:3001' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @copiloto/contracts build
+      - run: pnpm package:windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-${{ github.sha }}
+          path: |
+            release/**/*.exe
+            release/**/manifest.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,124 @@
+{
+  "kind": "synthetic_recovery_verification",
+  "localDate": "2026-10-27",
+  "timezone": "America/Santiago",
+  "startedAtUtc": "2026-10-28T01:33:24.762Z",
+  "completedAtUtc": "2026-10-28T01:33:29.733Z",
+  "status": "passed",
+  "localChecks": {
+    "unitTests": 47,
+    "postgresqlCases": 30,
+    "nodeIntegrationRunnerCountIncludingParents": 32,
+    "typecheck": "passed",
+    "build": "passed"
+  },
+  "recoveryChecks": {
+    "httpWorkflow": true,
+    "restartPersistsSessionOrderMessagesAndHistory": true,
+    "backupArtifactChecksumVerified": true,
+    "restoreMatchesEveryTable": true,
+    "restoredApiAcceptsSessionLoginOrderAndReplay": true
+  },
+  "sourceSnapshot": {
+    "users": {
+      "rowCount": 1,
+      "sha256": "d5702d4a1917033f15be7f8207e28caac2460a98ee5ceb30e9d48b618024119b"
+    },
+    "auth_sessions": {
+      "rowCount": 1,
+      "sha256": "7cd56929ce37a428c8fa55992f39cd10853e331e92e1508135564b93180b70e1"
+    },
+    "products": {
+      "rowCount": 1,
+      "sha256": "8f0c5d6b022ce269d3b041f5c33305001fc391011119e1008a0ff44eedf24300"
+    },
+    "orders": {
+      "rowCount": 1,
+      "sha256": "bd31517421a2d777ac6b047a1f9fe9754b8986a054ce0a2ce3e22de4078f2314"
+    },
+    "order_items": {
+      "rowCount": 1,
+      "sha256": "944b6812404d91d17fbd2e6970f0870a554fab46e61de57208b3e5a797ca9336"
+    },
+    "order_status_history": {
+      "rowCount": 2,
+      "sha256": "3168664cdf6bfa6d67d01ff06df5ff30538b2f515d1ac4ee9e039eacb7c2ad45"
+    },
+    "api_operations": {
+      "rowCount": 2,
+      "sha256": "dbc4c68eac316351811873288c91bdebde0cf2045724457e410bffb721c6633b"
+    },
+    "conversations": {
+      "rowCount": 1,
+      "sha256": "ec71f604227ee4a4a8e67ea6b46618e16de5e87b860dcb3c8e288ee09461cda9"
+    },
+    "messages": {
+      "rowCount": 2,
+      "sha256": "61c35fd251ec6d134e2e62fa73883e1569419fe34807cd44c9c91803a2e6c348"
+    },
+    "app_settings": {
+      "rowCount": 1,
+      "sha256": "a213c06c461df8dc5dd587f802a92999427e2f46b320cf3bbabe9a07519f556a"
+    },
+    "schema_migrations": {
+      "rowCount": 3,
+      "sha256": "26e51081a26664a7e1fd2ea825736e0a713c59d948edf3400bdb85af5cbbd7af"
+    }
+  },
+  "restoredSnapshot": {
+    "users": {
+      "rowCount": 1,
+      "sha256": "d5702d4a1917033f15be7f8207e28caac2460a98ee5ceb30e9d48b618024119b"
+    },
+    "auth_sessions": {
+      "rowCount": 1,
+      "sha256": "7cd56929ce37a428c8fa55992f39cd10853e331e92e1508135564b93180b70e1"
+    },
+    "products": {
+      "rowCount": 1,
+      "sha256": "8f0c5d6b022ce269d3b041f5c33305001fc391011119e1008a0ff44eedf24300"
+    },
+    "orders": {
+      "rowCount": 1,
+      "sha256": "bd31517421a2d777ac6b047a1f9fe9754b8986a054ce0a2ce3e22de4078f2314"
+    },
+    "order_items": {
+      "rowCount": 1,
+      "sha256": "944b6812404d91d17fbd2e6970f0870a554fab46e61de57208b3e5a797ca9336"
+    },
+    "order_status_history": {
+      "rowCount": 2,
+      "sha256": "3168664cdf6bfa6d67d01ff06df5ff30538b2f515d1ac4ee9e039eacb7c2ad45"
+    },
+    "api_operations": {
+      "rowCount": 2,
+      "sha256": "dbc4c68eac316351811873288c91bdebde0cf2045724457e410bffb721c6633b"
+    },
+    "conversations": {
+      "rowCount": 1,
+      "sha256": "ec71f604227ee4a4a8e67ea6b46618e16de5e87b860dcb3c8e288ee09461cda9"
+    },
+    "messages": {
+      "rowCount": 2,
+      "sha256": "61c35fd251ec6d134e2e62fa73883e1569419fe34807cd44c9c91803a2e6c348"
+    },
+    "app_settings": {
+      "rowCount": 1,
+      "sha256": "a213c06c461df8dc5dd587f802a92999427e2f46b320cf3bbabe9a07519f556a"
+    },
+    "schema_migrations": {
+      "rowCount": 3,
+      "sha256": "26e51081a26664a7e1fd2ea825736e0a713c59d948edf3400bdb85af5cbbd7af"
+    }
+  },
+  "backup": {
+    "format": "postgresql-custom",
+    "bytes": 35518,
+    "sha256": "675551edc51b6523be015b67218a9de3046d016e7611ac6ef2f9b8d55346e94d"
+  },
+  "cleanup": {
+    "ownDatabasesDropped": 2,
+    "failed": 0
+  },
+  "localReport": "tmp/recovery/recovery_2026-10-28T01-33-24-761Z_47816667-cd6a-4fb9-b960-d826908262e2.json"
+}

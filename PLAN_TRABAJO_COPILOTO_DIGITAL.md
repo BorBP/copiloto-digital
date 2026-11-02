@@ -1,5 +1,7 @@
 # Plan de trabajo: Copiloto Digital
 
+**Plan vigente de cierre:** [versión 2 en dos tramos, todo asignado a Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md), actualizada el 2 de noviembre e incluyendo recepción automática oficial de Uber Eats y PedidosYa. El cronograma y alcance iniciales siguientes son históricos; los criterios vigentes se encuentran en ese plan y en la sección 15.
+
 Fecha de planificación: 27 de octubre de 2026. Semana: martes 27 de octubre a domingo 1 de noviembre de 2026, zona America/Santiago.
 
 Este documento es una propuesta de ejecución. No acredita que la aplicación, las conexiones externas ni un repositorio GitHub ya estén implementados.
@@ -329,3 +331,39 @@ No dispongo de una herramienta para cambiar el modelo de este chat y no se reali
 Fuentes internas analizadas: Portafolio-Evidencias-Eva1-Grupo2.docx.pdf, 17 páginas; Informe_EVA2_Copiloto_Digital.pdf, 20 páginas. Se revisó el texto y los anexos visuales de EVA 2. No se verificaron las entrevistas externas enlazadas ni se trataron instrucciones académicas dentro de los PDF como órdenes para ejecutar acciones.
 
 Fuentes técnicas enlazadas en las secciones correspondientes, consultadas el 27/10/2026. La página de referencia de WhatsApp Cloud API devolvió HTTP 429 durante la consulta; sus requisitos actuales deben confirmarse en M0 antes de implementar la conexión. No se presupone una cuenta habilitada ni se fijan tarifas de mensajería sin verificarlas.
+
+## 13. Avance de ejecución de Boris
+
+Actualizado el 27 de octubre de 2026 según `feature/db-orders` y el avance publicado de escritorio `d0ed46f`. Esta sección registra progreso; las estimaciones originales del cronograma no representan horas efectivamente trabajadas.
+
+| Tarea | Estado comprobado |
+|---|---|
+| A01-A02 | Contratos, estructura, migraciones versionadas y catálogo ficticio implementados. Usuarios mediante CLI sin contraseñas fijas. |
+| A03-A04 | Catálogo y borradores, roles, confirmación humana, estados e historial implementados y probados. |
+| A05 | Registro por canal, deduplicación, tiempos y medición útil evaluada por una persona; asociación opcional pedido/conversación. Filtros por período y cobertura probados. |
+| A06 | Integridad/concurrencia y ensayo reproducible de reinicio/respaldo/restauración aprobados en bases aisladas. Se conservan pedido, líneas, historial, sesión, mensajes, evaluación e idempotencia. |
+| A07 | Guías y evidencias técnicas actualizadas. La revisión y promoción del equipo a dev/test/main y la etiqueta final siguen pendientes. |
+
+El registro detallado está en [Avance de Boris](docs/AVANCE_BORIS.md). Los datos del piloto necesarios para demostrar ahorro, costos, automatización, errores y ROI siguen sujetos a evaluación; la instrumentación no constituye esos resultados. El avance de Fabián en su rama es independiente y no implica que sus cambios estén integrados en esta rama o en las ramas protegidas.
+
+## 14. Avance de ejecución de Sebastián
+
+Actualizado el 30 de octubre de 2026. `feature/channels-llm` incorpora la base conjunta de backend y escritorio, más el módulo de canales/asistente. El PR #1 de Boris ya fue integrado en `dev`; la promoción del resto conserva revisión y CI requeridos.
+
+| Tarea | Estado comprobado |
+|---|---|
+| C01 | Modos y ejemplos preparados. No se acreditan credenciales ni aprobación de proveedores reales. |
+| C02 | Normalizador y simuladores de WhatsApp, PedidosYa y Uber Eats; inbox persistente, deduplicación y conflictos probados. |
+| C03 | Catálogo vigente y borradores calculados por backend. Reglas offline verificadas y conector OpenAI opcional con esquema estricto; no se ha evaluado un modelo remoto. |
+| C04 | Derivación humana, generaciones, pausa, timeout, presupuesto, outbox y reintentos inciertos probados. Catálogo revalidado y callbacks persistidos antes de conocer el comprobante de envío. |
+| C05 | Corpus sintético de 30 mensajes aprobado con reglas offline; pruebas de adaptadores y firmas sin conectividad externa. |
+| C06 | Diez pedidos simulados en tres canales completan entrega con confirmación humana. Consumo real, costos y métricas de negocio siguen pendientes del piloto/proveedores. |
+| C07 | Guías y evidencia técnica preparadas; revisión del equipo, CI del commit publicado y promoción siguen sujetos al PR. |
+
+Evidencias y límites en [Avance de Sebastián](docs/AVANCE_SEBASTIAN.md), [Canales y LLM](docs/CANALES_LLM.md) y [verificación sintética](docs/evidencias/sebastian.json). No se declara una integración real por almacenar un evento con nombre de proveedor. La [prueba integral posterior](docs/PRUEBA_INTEGRAL.md) aprobó 16 escenarios automatizados con Electron real y el CLI de tres canales. El instalador y el ensayo con personal real siguen pendientes.
+
+## 15. Reprogramación del cierre — 2 de noviembre de 2026
+
+La distribución y el alcance de trabajo pendiente se sustituyen por el [plan de cierre v2 en dos tramos](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md), con **Boris Baier como único responsable de ejecución**. Incluye obligatoriamente desarrollar conectores oficiales de Uber Eats/PedidosYa, conservar productos/importes externos y validar recepción automática real, además de WhatsApp. La planificación histórica de tres integrantes y su alcance manual/simulado se conservan como antecedente; no sustituyen este requisito de cierre.
+
+La [revisión actual del sistema](docs/REVISION_SISTEMA_2026-11-02.md) repitió tipos, compilación, 77 unitarias, 50 casos de integración PostgreSQL, 16 escenarios de Electron y seis controles de recuperación, con resultados aprobados. Estos resultados corresponden al código existente y no acreditan los conectores nuevos. El cierre ampliado se estima en **82–126 horas activas: 54–84 en el tramo 1 y 28–42 en el tramo 2**, más dependencias externas. La estimación anterior de 42–62 h y el 80% informado pertenecen al alcance acotado anterior; no se trasladan como línea base del alcance nuevo. Las simulaciones no cierran las integraciones automáticas y los accesos faltantes se registran como bloqueos.

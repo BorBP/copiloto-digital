@@ -1,0 +1,24 @@
+{
+  "token": "peya-order-synthetic-1",
+  "code": "TEST-001",
+  "createdAt": "2026-11-02T18:00:00.000Z",
+  "expiryDate": "2026-11-02T18:15:00.000Z",
+  "expeditionType": "pickup",
+  "comments": { "customerComment": "Pedido sintético" },
+  "platformRestaurant": { "id": "platform-store-synthetic" },
+  "pickup": { "pickupTime": "2026-11-02T18:20:00.000Z" },
+  "price": { "grandTotal": "6500.00", "totalNet": "6000.00", "deliveryFees": [{ "name": "Envase", "value": 500 }] },
+  "payment": { "status": "paid", "type": "paid" },
+  "discounts": [{ "name": "Prueba", "amount": "500.00" }],
+  "products": [{
+    "id": "item-platform-1", "remoteCode": "COMPLETO", "name": "Completo", "quantity": "2",
+    "unitPrice": "3000.00", "paidPrice": "6000.00", "comment": "Sin mayo",
+    "selectedToppings": [{ "id": "extra-platform-1", "remoteCode": "PALTA", "name": "Palta", "quantity": "1", "price": "500.00", "children": [] }]
+  }],
+  "callbackUrls": {
+    "orderAcceptedUrl": "https://integration-middleware.stg.restaurant-partners.com/v2/order/status/peya-order-synthetic-1",
+    "orderRejectedUrl": "https://integration-middleware.stg.restaurant-partners.com/v2/order/status/peya-order-synthetic-1",
+    "orderPreparedUrl": "https://integration-middleware.stg.restaurant-partners.com/v2/orders/peya-order-synthetic-1/preparation-completed"
+  },
+  "test": true
+}

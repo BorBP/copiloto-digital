@@ -1,0 +1,211 @@
+{
+  "kind": "system_review_and_closeout_plan",
+  "localDate": "2026-11-02",
+  "timezone": "America/Santiago",
+  "sourceCommit": "065e3ff4169a714af9e8c25cf58702f71aaae9f5",
+  "reviewedBranch": "feature/channels-llm",
+  "applicationCodeModifiedDuringReview": false,
+  "mode": "synthetic-local-rules",
+  "realProvidersContacted": false,
+  "typecheck": "passed",
+  "build": "passed",
+  "unitTests": {
+    "contracts": 19,
+    "api": 49,
+    "desktop": 9,
+    "total": 77,
+    "failed": 0,
+    "skipped": 0
+  },
+  "postgresqlIntegration": {
+    "leafCases": 50,
+    "runnerEntriesIncludingParents": 53,
+    "failed": 0,
+    "skipped": 0,
+    "status": "passed"
+  },
+  "electron": {
+    "status": "passed",
+    "cases": [
+      {
+        "id": "S01",
+        "status": "passed"
+      },
+      {
+        "id": "S02",
+        "status": "passed"
+      },
+      {
+        "id": "S03",
+        "status": "passed"
+      },
+      {
+        "id": "S04",
+        "status": "passed"
+      },
+      {
+        "id": "S05",
+        "status": "passed"
+      },
+      {
+        "id": "S06",
+        "status": "passed"
+      },
+      {
+        "id": "S07",
+        "status": "passed"
+      },
+      {
+        "id": "S08",
+        "status": "passed"
+      },
+      {
+        "id": "S09",
+        "status": "passed"
+      },
+      {
+        "id": "S10",
+        "status": "passed"
+      },
+      {
+        "id": "S11",
+        "status": "passed"
+      },
+      {
+        "id": "S12",
+        "status": "passed"
+      },
+      {
+        "id": "S13",
+        "status": "passed"
+      },
+      {
+        "id": "S14",
+        "status": "passed"
+      },
+      {
+        "id": "S15",
+        "status": "passed"
+      },
+      {
+        "id": "S16",
+        "status": "passed"
+      }
+    ],
+    "cleanup": {
+      "databaseDropped": true,
+      "electronClosed": true,
+      "apiStopped": true,
+      "poolClosed": true,
+      "adminClosed": true,
+      "failures": []
+    },
+    "localReport": "tmp/system/cbcf27e53a4c4407b8990c0e6e967cb6/system-report.json"
+  },
+  "recovery": {
+    "status": "passed",
+    "checks": {
+      "httpWorkflow": true,
+      "restartPersistsSessionOrderMessagesAndHistory": true,
+      "backupArtifactChecksumVerified": true,
+      "restoreMatchesEveryTable": true,
+      "restoredApiAcceptsSessionLoginOrderAndReplay": true,
+      "channelInboxOutboxAndUsagePersist": true
+    },
+    "tablesCompared": 15,
+    "ownedDatabasesDropped": 2,
+    "cleanupFailures": [],
+    "localReport": "tmp/recovery/recovery_2026-11-02T19-33-03-751Z_1850dee2-ae15-4fb0-9efe-8f612c3d57a1.json"
+  },
+  "priorOfflineCorpus": {
+    "localDate": "2026-10-30",
+    "total": 30,
+    "passed": 30,
+    "rerunInThisReview": false,
+    "realLlmInvoked": false
+  },
+  "githubVerifiedOnLocalDate": {
+    "pr1": "merged",
+    "pr2": "open",
+    "pr3": "open",
+    "pr3Head": "065e3ff4169a714af9e8c25cf58702f71aaae9f5",
+    "devBase": "30985f7407a81be41b2009be77f6ead2887418b5",
+    "quality": "success",
+    "requiredApprovals": 1,
+    "pr3Reviews": 0,
+    "pr3Mergeability": "blocked_by_required_review",
+    "requiredCheckUrl": "https://github.com/BorBP/copiloto-digital/actions/runs/41125021705"
+  },
+  "closeoutPlan": {
+    "version": 2,
+    "updatedOnLocalDate": "2026-11-02",
+    "executor": "Boris Baier",
+    "requiredRealChannels": [
+      "whatsapp",
+      "uber_eats",
+      "pedidosya"
+    ],
+    "automaticMarketplaceReceptionRequired": true,
+    "requiredMarketplaceConnectorsImplemented": false,
+    "manualAndSimulatedAreContingencyOnly": true,
+    "scopeExpansionAfterTechnicalReview": true,
+    "historicalProgressPercentForPreviousScope": 80,
+    "currentExpandedScopeProgressPercent": null,
+    "previousScopeHours": {
+      "min": 42,
+      "max": 62
+    },
+    "additionalHours": {
+      "min": 40,
+      "max": 64
+    },
+    "stages": [
+      {
+        "number": 1,
+        "activeHoursMin": 54,
+        "activeHoursMax": 84,
+        "taskIds": [
+          "C1.1",
+          "C1.2",
+          "C1.3",
+          "C1.4",
+          "C1.5",
+          "C1.6",
+          "C1.7",
+          "C1.8",
+          "C1.9",
+          "C1.10",
+          "C1.11",
+          "C1.12",
+          "C1.13"
+        ]
+      },
+      {
+        "number": 2,
+        "activeHoursMin": 28,
+        "activeHoursMax": 42,
+        "taskIds": [
+          "C2.1",
+          "C2.2",
+          "C2.3",
+          "C2.4",
+          "C2.5",
+          "C2.6",
+          "C2.7",
+          "C2.8"
+        ]
+      }
+    ],
+    "activeHoursMin": 82,
+    "activeHoursMax": 126,
+    "externalWaitsIncluded": false,
+    "document": "docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md"
+  },
+  "limitations": [
+    "Findings R01-R10 include static observations and delivery gaps; they are not claims of production incidents.",
+    "No Windows installer or clean-machine installation is accredited.",
+    "No remote LLM or real provider delivery was evaluated.",
+    "No business pilot, sustained production load, financial saving or ROI is established.",
+    "No branch protections, pull requests or application code were changed during the review."
+  ]
+}

@@ -1,0 +1,5 @@
+# Copiar a .env.backup. El contenedor y URL deben identificar el mismo clúster.
+BACKUP_DATABASE_URL=postgresql://copiloto_owner:REPLACE_WITH_OWNER_PASSWORD@127.0.0.1:55433/copiloto_prod
+BACKUP_POSTGRES_CONTAINER=copiloto-production-postgres-1
+BACKUP_COPY_DIRECTORY=D:\CopilotoBackups
+BACKUP_RETENTION_DAYS=14

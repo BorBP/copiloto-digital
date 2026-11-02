@@ -1,0 +1,6 @@
+{
+  "channel": "whatsapp", "mode": "simulated",
+  "externalEventId": "sample-whatsapp-001", "externalCustomerId": "Cliente ficticio WhatsApp",
+  "occurredAt": "2026-10-30T12:00:00-03:00",
+  "text": "Quiero 2 Completo italiano (demo) para retiro"
+}

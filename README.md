@@ -1,79 +1,219 @@
 # Copiloto Digital
 
-Base de una aplicación de escritorio para organizar la atención al cliente y el trabajo de cocina de pequeños locales gastronómicos.
+Aplicación de escritorio Windows para atención, pedidos y cocina, con API y PostgreSQL. El candidato reúne el backend de Boris, el escritorio de Fabián, los canales/asistente de Sebastián y el cierre técnico de Boris.
 
-Repositorio privado: https://github.com/BorBP/copiloto-digital.
+**Rama de destino para probar el sistema completo: `test`.** Repositorio privado: [BorBP/copiloto-digital](https://github.com/BorBP/copiloto-digital). La promoción se realiza por PR; comprobar que esté fusionado antes de instalar desde `test`.
 
-## Estado de la base
+Esta guía prepara **todo en un mismo PC nuevo**, con datos ficticios y sin credenciales externas. El instalador de Copiloto incluye sólo el escritorio: también necesita API y PostgreSQL activos. `127.0.0.1` identifica el PC donde se ejecuta cada componente.
 
-- Espacio de trabajo pnpm con Electron/React, API Fastify y contratos TypeScript/Zod.
-- API de salud y disponibilidad de PostgreSQL; migraciones y catálogo ficticio.
-- Pantallas iniciales con datos demostrativos: Atención, Cocina y Catálogo.
-- Preparación para trabajo paralelo con `main`, `dev`, `test` y ramas por módulo.
+## 1. Instalar herramientas
 
-La recepción de pedidos reales, autenticación completa y conexión de WhatsApp, PedidosYa, Uber Eats y LLM son tareas de desarrollo posteriores. Los datos de las pantallas iniciales son ejemplos locales.
+Usar Windows de 64 bits, procesador **x64**, con virtualización habilitada y recursos suficientes para Docker. El instalador actual de Copiloto es x64. Se recomienda Windows 11 actualizado para esta campaña.
 
-## Iniciar
+| Orden | Herramienta | Instalación |
+|---:|---|---|
+| 1 | WSL 2 | Seguir la [guía de Microsoft](https://learn.microsoft.com/windows/wsl/install). Si falta, abrir PowerShell como administrador, ejecutar `wsl --install` y reiniciar cuando lo solicite. |
+| 2 | Docker Desktop | Descargar [Docker Desktop para Windows x86_64](https://docs.docker.com/desktop/setup/install/windows-install/). Usar WSL 2 y **contenedores Linux**. Abrir Docker Desktop y esperar que el motor esté iniciado. |
+| 3 | Git | Instalar [Git para Windows x64](https://git-scm.com/install/windows), incluyendo Git Credential Manager. |
+| 4 | Node.js **24.x** | Instalar el `.msi` Windows x64 de [Node.js 24](https://nodejs.org/download/release/latest-v24.x/), con npm y PATH. El proyecto exige `>=24 <25`: seleccionar la rama 24 aunque la página principal ofrezca otra LTS. |
+| 5 | pnpm **11.25.0** | Después de Node, ejecutar el comando de abajo. Es la versión fijada por el proyecto. |
 
-Requiere Node.js 24, pnpm 11.25.0 y Docker Desktop activo para PostgreSQL.
-
-PostgreSQL se publica únicamente en `127.0.0.1:55432` para evitar conflictos con instalaciones existentes. Electron descarga su ejecutable al primer arranque; esa primera preparación requiere conexión a internet.
-
-```powershell
-pnpm install
-Copy-Item .env.example .env
-# Editar .env y sustituir la contraseña de ejemplo en ambas variables.
-docker compose up -d postgres
-pnpm db:migrate
-# Para cargar productos ficticios: ALLOW_DEMO_SEED=true en .env, luego:
-pnpm db:seed
-pnpm dev:api
-```
-
-En otra terminal de esta carpeta:
+Reiniciar si WSL/Docker lo solicita. Cerrar la terminal anterior y abrir una **PowerShell nueva normal** después de instalar las herramientas. Desde aquí, usar el mismo usuario de Windows con el que se probará la aplicación.
 
 ```powershell
-pnpm dev:desktop
+npm.cmd install --global pnpm@11.25.0
+git --version
+node --version
+pnpm.cmd --version
+docker compose version
+docker info --format '{{.OSType}}'
 ```
 
-La API usa `http://127.0.0.1:3001/health`; `/ready` solo indica disponibilidad si PostgreSQL responde. El escritorio inicial utiliza datos de demostración y no depende de que la API esté activa.
+Se espera Node `v24.x`, pnpm `11.25.0`, Compose disponible y motor **`linux`**. Si Docker no responde, abrir Docker Desktop. Se utiliza el método [oficial de pnpm mediante npm](https://pnpm.io/installation), con nuestra versión explícita. Los ejemplos usan `npm.cmd` y `pnpm.cmd` para invocar directamente los ejecutables Windows.
 
-## Verificar
+## 2. Descargar la rama de pruebas
+
+La cuenta de GitHub del PC necesita acceso al repositorio privado. Git Credential Manager puede abrir el navegador para iniciar sesión; no se agregan tokens a la URL del clon.
 
 ```powershell
-pnpm typecheck
-pnpm test
-pnpm build
-# Con base de prueba habilitada según docs/PRIMEROS_PASOS.md:
-pnpm test:integration
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\source" | Out-Null
+Set-Location "$env:USERPROFILE\source"
+git clone --branch test --single-branch https://github.com/BorBP/copiloto-digital.git
+Set-Location .\copiloto-digital
+git branch --show-current
+git log -1 --oneline
 ```
 
-`build` compila las fuentes; no genera todavía un instalador distribuible de Windows.
+Debe mostrar `test`. Usar una carpeta local corta como la del ejemplo. Si el clon ya existe, seguir la sección de actualización y conservar `.env` y los datos.
 
-## Organización
+Todos los comandos siguientes se ejecutan en la **raíz `copiloto-digital`**, donde están `package.json` y `compose.yaml`.
 
-```text
-apps/api/             API y scripts de PostgreSQL
-apps/desktop/         Cliente Electron + React
-packages/contracts/   Contratos comunes
-db/migrations/        Migraciones SQL
-db/seeds/             Datos ficticios
-tests/integration/    Pruebas con PostgreSQL
-docs/                 Guías de instalación y equipo
-.github/              CI, plantillas de issues y PR
+## 3. Preparar configuración y dependencias
+
+```powershell
+node scripts/prepare-local.mjs
+pnpm.cmd install --frozen-lockfile
 ```
 
-## Trabajo del equipo
+El primer comando crea `.env` desde `.env.example` con contraseña aleatoria de PostgreSQL y `DATABASE_URL` consistente. Si `.env` ya existe, lo conserva. La contraseña no se muestra en consola ni se sube a Git.
 
-| Rama | Uso o responsable provisional |
+| Componente | Configuración inicial |
 |---|---|
-| main | Base aprobada y entregas |
-| dev | Integración del equipo |
-| test | Candidato en validación |
-| feature/db-orders | Boris: API y PostgreSQL |
-| feature/desktop-kitchen | Fabián: escritorio y cocina |
-| feature/channels-llm | Sebastián: canales y asistente |
+| PostgreSQL | `127.0.0.1:55432`, base `copiloto_dev` del nuevo PC |
+| API | `http://127.0.0.1:3001` |
+| Escritorio | Se conecta a esa API local |
+| Asistente/canales | Reglas locales; llamadas remotas y envíos reales desactivados |
 
-Flujo: `feature/* → dev → test → main`. Cada integrante trabaja en un clon independiente. Consultar [guía de equipo](docs/EQUIPO_GITHUB.md), [primeros pasos](docs/PRIMEROS_PASOS.md) y [plan detallado](PLAN_TRABAJO_COPILOTO_DIGITAL.md).
+La primera instalación descarga dependencias y Electron; necesita internet. Cada PC genera su configuración local. Para ajustes, abrir `notepad.exe .env` y mantener coherencia entre contraseña, puerto y URL. Editar la contraseña del archivo no cambia la de un volumen PostgreSQL ya creado.
 
-Nunca subir `.env`, claves, conversaciones reales ni respaldos de clientes.
+## 4. Iniciar PostgreSQL y aplicar el esquema
+
+Con Docker Desktop iniciado:
+
+```powershell
+docker compose up -d --wait postgres
+docker compose ps
+pnpm.cmd db:migrate
+```
+
+La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `005_marketplaces.sql` para este candidato; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios.
+
+## 5. Cargar productos ficticios
+
+En este PC destinado a pruebas:
+
+```powershell
+$env:ALLOW_DEMO_SEED = 'true'
+pnpm.cmd db:seed
+Remove-Item Env:ALLOW_DEMO_SEED -ErrorAction SilentlyContinue
+```
+
+Se agregan diez productos demo y dos comienzan agotados para probar disponibilidad. La semilla **no crea usuarios**. Para operar con datos reales, configurar el catálogo del local por separado.
+
+## 6. Crear usuarios y contraseñas
+
+Ejecutar una vez por usuario. Cada comando solicita contraseña oculta; elegir una propia de **12–128 caracteres**, con mayúscula, minúscula y número. Recordar cada contraseña para el login. No hay claves predeterminadas.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\create-local-user.ps1 -Username admin -DisplayName 'Administrador de pruebas' -Role admin
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\create-local-user.ps1 -Username atencion -DisplayName 'Atención de pruebas' -Role atencion
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\create-local-user.ps1 -Username cocina -DisplayName 'Cocina de pruebas' -Role cocina
+```
+
+El helper llama a la CLI del backend y restaura sus variables temporales. `RemoteSigned` aplica sólo al proceso invocado. Si un nombre ya existe, utilizar las herramientas de soporte descritas en [operación](docs/OPERACION_CIERRE.md).
+
+## 7. Compilar e iniciar la API
+
+```powershell
+pnpm.cmd build
+pnpm.cmd --filter @copiloto/api start
+```
+
+**Dejar esta terminal abierta.** Si se cierra, el escritorio pierde conexión aunque PostgreSQL siga encendido.
+
+Abrir otra PowerShell y comprobar:
+
+```powershell
+Set-Location "$env:USERPROFILE\source\copiloto-digital"
+Invoke-RestMethod 'http://127.0.0.1:3001/ready'
+```
+
+Debe devolver `status: ready` y `database: connected`. `/ready` comprueba conexión, migraciones/checksums y configuración inicial; `/health` por sí solo sólo comprueba que responde el proceso.
+
+## 8. Abrir el escritorio o instalar el ejecutable
+
+En ambos casos, API y PostgreSQL deben seguir activos.
+
+**Desde el código compilado**, en la segunda terminal:
+
+```powershell
+pnpm.cmd --filter @copiloto/desktop start
+```
+
+**Mediante instalador o portable:**
+
+1. Descargar `Copiloto-Digital-0.1.0-x64-setup.exe` y `manifest.json` del candidato indicado en el PR de promoción o en [Releases](https://github.com/BorBP/copiloto-digital/releases). Los borradores requieren una cuenta con acceso. También están los artefactos `windows-preview-*` del [workflow CI](https://github.com/BorBP/copiloto-digital/actions).
+2. Revisar en el manifiesto que `apiOrigin` sea `http://127.0.0.1:3001` para esta instalación autónoma y que el paquete corresponda al candidato de `test`. Si su commit es anterior, comprobar en el PR que sólo hayan cambiado guía/helpers; si cambió la aplicación, generar el paquete actualizado.
+3. Comparar su SHA-256 con la entrada del archivo en el manifiesto:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\Copiloto-Digital-0.1.0-x64-setup.exe" -Algorithm SHA256
+```
+
+4. Ejecutar el instalador, instalar para el usuario actual y abrir **Copiloto Digital**. Este candidato no tiene firma de editor; verificar origen y hash. Si Windows impide ejecutarlo, registrar el mensaje para la campaña, sin desactivar la protección del equipo.
+5. Para portable, abrir el archivo terminado en `-portable.exe`, también verificando el hash. Para generar ambos en este PC, ejecutar `pnpm.cmd package:windows`; aparecen en `release/<versión>-<identificador>/`.
+
+Ingresar como `atencion`, `cocina` o `admin`, usando la contraseña creada en el paso 6. La pantalla de acceso muestra la dirección del servidor.
+
+## 9. Prueba de aceptación en el nuevo PC
+
+| Orden | Usuario | Acción | Resultado esperado |
+|---:|---|---|---|
+| 1 | Atención | Crear pedido de retiro y guardar borrador. | Se conserva; todavía no aparece en cocina. |
+| 2 | Atención | Editar cantidades, revisar importe y confirmar. | Total recalculado y pedido confirmado. |
+| 3 | Cocina | Cerrar sesión anterior, ingresar como cocina, preparar y marcar listo. | Acciones limitadas al rol. |
+| 4 | Atención | Ingresar nuevamente y marcar entregado. | Estado final e historial conservados. |
+| 5 | Atención | Crear otro borrador y rechazarlo con motivo. | Rechazado con historial, sin preparación. |
+| 6 | Atención/admin | Agotar un producto y tratar de confirmar un borrador que lo contenga. | Confirmación bloqueada hasta resolver disponibilidad. |
+| 7 | Atención | Abrir formulario, detener API con `Ctrl+C` en su terminal y volver a iniciarla. | Desconexión visible, sin afirmar guardado; recuperación al regresar API. |
+| 8 | Cualquiera | Cerrar/reabrir escritorio; iniciar Docker/API si se reinició Windows. | Persisten pedidos guardados y se solicita login. |
+
+El cierre advierte sobre formulario no guardado. Una operación enviada cuyo resultado es incierto conserva su solicitud en el perfil local, asociada al mismo usuario y API, para reintento explícito. Comprobar el resultado antes de recrear un pedido.
+
+Registrar commit de `git log -1`, hash/versión del paquete, Windows, paso, resultado y captura si falla. Esta evidencia permite cerrar la instalación limpia pendiente. Los resultados del PC del desarrollador no certifican el equipo nuevo.
+
+## 10. Uso diario y actualización
+
+Tras reiniciar Windows, abrir Docker Desktop. En una terminal del proyecto:
+
+```powershell
+docker compose up -d --wait postgres
+pnpm.cmd --filter @copiloto/api start
+```
+
+Abrir Copiloto desde su acceso directo o iniciar el escritorio compilado en otra terminal. No repetir preparación de `.env`, semilla ni usuarios.
+
+Para actualizar, cerrar escritorio/API y conservar un respaldo si hay datos importantes:
+
+```powershell
+git switch test
+git pull --ff-only origin test
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd db:migrate
+pnpm.cmd build
+```
+
+Reiniciar API y escritorio; si se usa instalador, instalar el paquete correspondiente. `docker compose stop postgres` conserva el volumen. **No usar `down -v`** para actualizar o resolver errores: elimina los datos del volumen.
+
+## Resolver problemas frecuentes
+
+| Síntoma | Revisión |
+|---|---|
+| `node`/`git`/`pnpm.cmd` no se reconoce | Abrir terminal nueva tras instalar y verificar PATH. |
+| Error de versión | Node **24.x**, pnpm **11.25.0** y lockfile del repositorio. |
+| Git devuelve repositorio no encontrado/403 | Comprobar acceso al repositorio privado y cuenta autenticada. |
+| Docker no conecta | Abrir Docker Desktop; revisar WSL 2, virtualización y motor Linux. |
+| PostgreSQL rechaza contraseña | Revisar `.env`; un volumen existente conserva la contraseña con la que fue creado. No borrar datos para corregirla. |
+| Puerto 55432/3001 ocupado | Cerrar instancia duplicada o configurar puertos coherentes. Cambiar origen del escritorio requiere recompilar. |
+| `/ready` devuelve 503 | Comprobar `docker compose ps`, migraciones y que código/esquema correspondan al mismo candidato. |
+| Login falla | Crear cuentas del paso 6 y usar sus contraseñas. La semilla no crea usuarios. |
+| Otro PC no ve los mismos pedidos | Esta guía crea una base independiente. Para compartir, configurar backend común HTTPS y paquete para ese origen; `127.0.0.1` apunta a cada PC. |
+| Falla descarga de Electron | Comprobar conexión/proxy y repetir instalación desde lockfile, conservando seguridad del equipo. |
+
+## Canales y documentación
+
+Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede probar pedidos, cocina, catálogo y simulaciones sin accesos externos. La recepción real requiere cuentas, local autorizado, backend HTTPS y mapping; consultar la [guía de conectores](docs/INTEGRACIONES_MARKETPLACES.md).
+
+- [Avance técnico y evidencias](docs/AVANCE_TRAMO1_BORIS.md).
+- [Operación, respaldo y backend HTTPS](docs/OPERACION_CIERRE.md).
+- [API y permisos](docs/API_BORIS.md).
+- [Escritorio y otra dirección de API](apps/desktop/README.md).
+- [Plan de cierre de Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md).
+- [Pruebas integrales](docs/PRUEBA_INTEGRAL.md).
+- [Flujo del equipo en GitHub](docs/EQUIPO_GITHUB.md).
+
+Para desarrollo: `pnpm.cmd check`. Integración, E2E y recuperación requieren `TEST_DATABASE_URL` explícita de pruebas y permisos adecuados; consultar las guías antes de ejecutarlos y mantenerlos separados de datos operativos. La evidencia del candidato acredita 105 unitarias, 69 casos de integración, 20 E2E y siete controles de recuperación, no la instalación limpia de este PC nuevo.
+
+Git conserva sólo `.env.example`. No versionar contraseñas, tokens, respaldos ni datos reales de clientes.
+
+Los helpers de esta guía se verificaron en una carpeta y una base temporales: generación de configuración, conservación de `.env` existente, creación de cuenta mediante el prompt seguro y login posterior. [Evidencia del ensayo](docs/evidencias/instalacion-local-helpers.json). Ese ensayo no sustituye la campaña manual en el nuevo PC.
