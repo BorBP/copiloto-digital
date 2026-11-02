@@ -4,7 +4,9 @@ Base de una aplicación de escritorio para organizar la atención al cliente y e
 
 Repositorio privado: https://github.com/BorBP/copiloto-digital.
 
-Revisión del 2 de noviembre: [estado verificado del sistema](docs/REVISION_SISTEMA_2026-11-02.md) y [plan de cierre v2 en dos tramos, a cargo de Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md). El cierre incluye desarrollar y validar **recepción automática oficial de Uber Eats y PedidosYa**, además de WhatsApp real; estimación restante **82–126 h activas**, más esperas externas. Los conectores de marketplaces siguen pendientes de implementación; manual/simulación son contingencia y pruebas.
+Plan del 2 de noviembre: [cierre v2 en dos tramos, a cargo de Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md), con **recepción automática oficial de Uber Eats y PedidosYa**, además de WhatsApp real. Su estimación inicial fue **82–126 h activas**; el [informe de revisión](docs/REVISION_SISTEMA_2026-11-02.md) conserva el diagnóstico anterior al desarrollo.
+
+**Desarrollo posterior del tramo 1:** conectores y cierre técnico implementados; 105 unitarias, 69 casos de integración y 20 E2E aprobados, más instalador e imagen de API generados. La activación real y la instalación limpia siguen pendientes. Consultar [avance y evidencias vigentes](docs/AVANCE_TRAMO1_BORIS.md). La estimación y el estado anterior corresponden al inicio del plan; no son una nueva medición del trabajo restante.
 
 ## Estado del desarrollo
 
@@ -16,7 +18,7 @@ Revisión del 2 de noviembre: [estado verificado del sistema](docs/REVISION_SIST
 - Borradores editables, confirmación humana, disponibilidad, toma humana y pausa del asistente.
 - Preparación para trabajo paralelo con `main`, `dev`, `test` y ramas por módulo.
 
-El escritorio trabaja con los datos guardados por la API y requiere usuarios creados en el backend. Los adaptadores reales de WhatsApp, PedidosYa, Uber Eats y LLM se desarrollan en la rama de canales; seleccionar un canal al registrar un pedido no conecta al proveedor. Ver [avance y verificación de Fabián](docs/AVANCE_FABIAN.md).
+El escritorio trabaja con los datos guardados por la API y requiere usuarios creados en el backend. Los conectores de WhatsApp, PedidosYa, Uber Eats y LLM necesitan configuración y pruebas con sus cuentas; seleccionar un canal al registrar un pedido no conecta al proveedor. Ver [conectores y límites](docs/INTEGRACIONES_MARKETPLACES.md) y [avance técnico vigente](docs/AVANCE_TRAMO1_BORIS.md).
 
 ## Iniciar
 

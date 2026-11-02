@@ -2,6 +2,8 @@
 
 Fecha: **2 de noviembre de 2026**, America/Santiago. **Versión 2: recepción automática de Uber Eats y PedidosYa incluida como requisito obligatorio.** Fuente técnica: [revisión completa del sistema](REVISION_SISTEMA_2026-11-02.md).
 
+**Estado de ejecución actualizado:** [desarrollo y verificación del tramo 1](AVANCE_TRAMO1_BORIS.md). Las tareas de las tablas siguientes son el plan de referencia; su ejecución, evidencias y pendientes operativos se registran en ese avance.
+
 **Único responsable de ejecución: Boris Baier.** Todas las tareas siguientes, incluidas las que antes pertenecían a Fabián o Sebastián, quedan a cargo de Boris. Los usuarios del piloto, las aprobaciones de GitHub y los accesos de proveedores son dependencias externas; no son asignaciones de desarrollo a otros integrantes.
 
 Objetivo: cerrar las brechas encontradas, desarrollar la recepción automática mediante conectores oficiales de Uber Eats y PedidosYa, validar WhatsApp real, preparar una versión instalable y entregar el sistema con evidencia de operación. El núcleo existente se amplía con datos externos y adaptadores; las correcciones conservan confirmación humana, roles e idempotencia.

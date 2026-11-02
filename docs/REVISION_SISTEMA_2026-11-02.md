@@ -2,6 +2,8 @@
 
 Responsable del cierre: **Boris Baier**. Zona horaria: America/Santiago.
 
+Este informe registra la revisión anterior al desarrollo. Consultar el [avance posterior del tramo 1](AVANCE_TRAMO1_BORIS.md) para los cambios implementados y sus nuevas pruebas; los hallazgos originales se conservan como antecedente.
+
 ## Resultado ejecutivo
 
 El núcleo integrado funciona en el entorno de prueba: autenticación, roles, catálogo, disponibilidad, pedidos, confirmación humana, cocina, conversaciones, asistente local y persistencia. La nueva campaña aprobó tipos, compilación, 77 pruebas unitarias, 50 casos de integración PostgreSQL, 16 escenarios de Electron y seis controles de recuperación. No se modificó código de aplicación durante esta revisión.
