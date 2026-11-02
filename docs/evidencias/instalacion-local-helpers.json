@@ -1,0 +1,15 @@
+{
+  "kind": "clean_setup_helpers_acceptance",
+  "status": "passed",
+  "checks": {
+    "firstConfigurationAndPasswordConsistency": true,
+    "existingPrivateConfigurationPreserved": true,
+    "cliSecurePromptCreatesUsableAccount": true,
+    "passwordNotStoredInPlaintext": true
+  },
+  "cleanup": {
+    "databaseDropped": true,
+    "poolsClosed": true
+  },
+  "cleanMachineInstallationVerified": false
+}

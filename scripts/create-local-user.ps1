@@ -43,13 +43,22 @@ try {
     try {
         # Credentials travel only through the child environment. The command
         # line contains no password, URL, token or user-supplied shell fragment.
-        & $taskPnpm user:create
-        $taskExitCode = $LASTEXITCODE
-        if ($null -eq $taskExitCode) { $taskExitCode = 1 }
+        # Windows PowerShell 5 treats native progress on stderr as an error
+        # record. Judge the CLI by its exit code, preserving its normal output.
+        $taskNativePreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            & $taskPnpm user:create
+            $taskExitCode = $LASTEXITCODE
+            if ($null -eq $taskExitCode) { $taskExitCode = 1 }
+        } finally {
+            $ErrorActionPreference = $taskNativePreference
+        }
     } finally {
         Pop-Location
     }
 } catch {
+    Write-Verbose ('Tipo de incidencia: ' + $_.Exception.GetType().Name + '; identificador: ' + $_.FullyQualifiedErrorId)
     [Console]::Error.WriteLine('No se pudo crear el usuario. Revisa los datos, la conexion y las migraciones; la contrasena debe tener entre 12 y 128 caracteres.')
     $taskExitCode = 1
 } finally {

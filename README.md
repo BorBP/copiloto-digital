@@ -215,3 +215,5 @@ Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede
 Para desarrollo: `pnpm.cmd check`. Integración, E2E y recuperación requieren `TEST_DATABASE_URL` explícita de pruebas y permisos adecuados; consultar las guías antes de ejecutarlos y mantenerlos separados de datos operativos. La evidencia del candidato acredita 105 unitarias, 69 casos de integración, 20 E2E y siete controles de recuperación, no la instalación limpia de este PC nuevo.
 
 Git conserva sólo `.env.example`. No versionar contraseñas, tokens, respaldos ni datos reales de clientes.
+
+Los helpers de esta guía se verificaron en una carpeta y una base temporales: generación de configuración, conservación de `.env` existente, creación de cuenta mediante el prompt seguro y login posterior. [Evidencia del ensayo](docs/evidencias/instalacion-local-helpers.json). Ese ensayo no sustituye la campaña manual en el nuevo PC.
