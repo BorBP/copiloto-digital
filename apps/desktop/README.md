@@ -18,7 +18,7 @@ pnpm --filter @copiloto/desktop start
 
 `build` genera `dist/` y `dist-electron/`; `start` abre esa compilación. Desde la raíz, `pnpm package:windows` genera instalador NSIS y portable en Windows, con hashes y manifiesto. El backend se configura por separado; ver [operación y entrega](../../docs/OPERACION_CIERRE.md).
 
-El proceso renderer usa aislamiento de contexto y sandbox. No se habilita Node.js en la interfaz, no se incluye un puente IPC y no se guardan secretos en el frontend. Las ventanas nuevas, navegación arbitraria y permisos del navegador se bloquean por defecto.
+El renderer usa aislamiento de contexto y sandbox, con Node.js desactivado. El preload expone únicamente la comunicación restringida para proteger el cierre; valida la ventana y el marco de origen. Los tokens permanecen en memoria. Las ventanas nuevas, navegación arbitraria y permisos del navegador se bloquean por defecto.
 
 ## Configurar el backend
 
@@ -40,6 +40,6 @@ Usar solo el origen, sin ruta, usuario, contraseña ni parámetros. HTTP se perm
 
 Los datos se actualizan cada cinco segundos y mediante **Actualizar**. Un fallo mantiene los datos anteriores marcados como desactualizados. Una escritura no muestra éxito hasta recibir respuesta válida. Una operación sin resultado conocido bloquea nuevas escrituras y ofrece **Reintentar operación**, conservando exactamente cuerpo, UUID y versión. Un conflicto obliga a revisar la versión actual; para un borrador en edición, cerrarlo y abrirlo de nuevo antes de resolver los cambios.
 
-Al expirar la sesión, reingresar con el mismo usuario conserva el formulario y la operación pendiente. Otro usuario obtiene un espacio nuevo. Cerrar sesión requiere resolver las operaciones pendientes y cerrar el editor. El contenido no guardado y las operaciones pendientes se pierden al cerrar/reiniciar la ventana; los pedidos guardados persisten en PostgreSQL.
+Al expirar la sesión, reingresar con el mismo usuario conserva el formulario y la operación pendiente. Otro usuario obtiene un espacio nuevo. Cerrar sesión requiere resolver operaciones pendientes y cerrar el editor. El cierre normal está protegido si hay una operación incierta; su solicitud se conserva en un journal local por usuario/origen y puede recuperarse explícitamente después de reiniciar. No contiene tokens ni contraseñas. Un formulario no enviado puede descartarse al cerrar; los pedidos guardados persisten en PostgreSQL.
 
-Evidencia de verificación y pendientes de Windows: [avance de Fabián](../../docs/AVANCE_FABIAN.md).
+Para instalar desde cero, seguir el [README principal](../../README.md). Evidencia vigente: [avance del tramo 1](../../docs/AVANCE_TRAMO1_BORIS.md); el [avance de Fabián](../../docs/AVANCE_FABIAN.md) se conserva como antecedente.
