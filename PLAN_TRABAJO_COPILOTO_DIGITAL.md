@@ -1,5 +1,7 @@
 # Plan de trabajo: Copiloto Digital
 
+**Plan vigente de cierre:** [versión 2 en dos tramos, todo asignado a Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md), actualizada el 2 de noviembre e incluyendo recepción automática oficial de Uber Eats y PedidosYa. El cronograma y alcance iniciales siguientes son históricos; los criterios vigentes se encuentran en ese plan y en la sección 15.
+
 Fecha de planificación: 27 de octubre de 2026. Semana: martes 27 de octubre a domingo 1 de noviembre de 2026, zona America/Santiago.
 
 Este documento es una propuesta de ejecución. No acredita que la aplicación, las conexiones externas ni un repositorio GitHub ya estén implementados.
@@ -359,3 +361,9 @@ Actualizado el 30 de octubre de 2026. `feature/channels-llm` incorpora la base c
 | C07 | Guías y evidencia técnica preparadas; revisión del equipo, CI del commit publicado y promoción siguen sujetos al PR. |
 
 Evidencias y límites en [Avance de Sebastián](docs/AVANCE_SEBASTIAN.md), [Canales y LLM](docs/CANALES_LLM.md) y [verificación sintética](docs/evidencias/sebastian.json). No se declara una integración real por almacenar un evento con nombre de proveedor. La [prueba integral posterior](docs/PRUEBA_INTEGRAL.md) aprobó 16 escenarios automatizados con Electron real y el CLI de tres canales. El instalador y el ensayo con personal real siguen pendientes.
+
+## 15. Reprogramación del cierre — 2 de noviembre de 2026
+
+La distribución y el alcance de trabajo pendiente se sustituyen por el [plan de cierre v2 en dos tramos](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md), con **Boris Baier como único responsable de ejecución**. Incluye obligatoriamente desarrollar conectores oficiales de Uber Eats/PedidosYa, conservar productos/importes externos y validar recepción automática real, además de WhatsApp. La planificación histórica de tres integrantes y su alcance manual/simulado se conservan como antecedente; no sustituyen este requisito de cierre.
+
+La [revisión actual del sistema](docs/REVISION_SISTEMA_2026-11-02.md) repitió tipos, compilación, 77 unitarias, 50 casos de integración PostgreSQL, 16 escenarios de Electron y seis controles de recuperación, con resultados aprobados. Estos resultados corresponden al código existente y no acreditan los conectores nuevos. El cierre ampliado se estima en **82–126 horas activas: 54–84 en el tramo 1 y 28–42 en el tramo 2**, más dependencias externas. La estimación anterior de 42–62 h y el 80% informado pertenecen al alcance acotado anterior; no se trasladan como línea base del alcance nuevo. Las simulaciones no cierran las integraciones automáticas y los accesos faltantes se registran como bloqueos.

@@ -4,6 +4,8 @@ Base de una aplicación de escritorio para organizar la atención al cliente y e
 
 Repositorio privado: https://github.com/BorBP/copiloto-digital.
 
+Revisión del 2 de noviembre: [estado verificado del sistema](docs/REVISION_SISTEMA_2026-11-02.md) y [plan de cierre v2 en dos tramos, a cargo de Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md). El cierre incluye desarrollar y validar **recepción automática oficial de Uber Eats y PedidosYa**, además de WhatsApp real; estimación restante **82–126 h activas**, más esperas externas. Los conectores de marketplaces siguen pendientes de implementación; manual/simulación son contingencia y pruebas.
+
 ## Estado del desarrollo
 
 - Espacio de trabajo pnpm con Electron/React, API Fastify y contratos TypeScript/Zod.
