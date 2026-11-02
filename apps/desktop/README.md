@@ -16,7 +16,7 @@ pnpm --filter @copiloto/desktop start
 
 `dev` compila el proceso principal, inicia Vite en `http://127.0.0.1:5173` y abre Electron. Cerrar Electron detiene Vite. Los cambios React se actualizan durante el desarrollo; los cambios de `electron/main.ts` requieren reiniciar el comando.
 
-`build` genera `dist/` y `dist-electron/`; `start` abre esa compilación. La generación de un instalador Windows se incorpora posteriormente: estos comandos todavía no producen un instalador distribuible.
+`build` genera `dist/` y `dist-electron/`; `start` abre esa compilación. Desde la raíz, `pnpm package:windows` genera instalador NSIS y portable en Windows, con hashes y manifiesto. El backend se configura por separado; ver [operación y entrega](../../docs/OPERACION_CIERRE.md).
 
 El proceso renderer usa aislamiento de contexto y sandbox. No se habilita Node.js en la interfaz, no se incluye un puente IPC y no se guardan secretos en el frontend. Las ventanas nuevas, navegación arbitraria y permisos del navegador se bloquean por defecto.
 

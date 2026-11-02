@@ -1,3 +1,5 @@
+import type { PendingStore } from './recovery';
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -67,18 +69,32 @@ export interface Write { path: string; method: 'POST' | 'PATCH'; body: unknown }
 export class WriteQueue {
   pending: Write | null = null;
   running = false;
+  recoveryError = '';
+  private readonly store?: PendingStore;
+  constructor(store?: PendingStore) {
+    this.store = store;
+    try { this.pending = store?.load() ?? null; }
+    catch { this.recoveryError = 'No se pudo leer la operación local pendiente. Solicita soporte antes de crear otro pedido en este equipo.'; }
+  }
   async run<T>(api: Api, write?: Write): Promise<T> {
+    if (this.recoveryError) throw new Error(this.recoveryError);
     if (this.running) throw new Error('Ya hay una operación en curso.');
     if (write && this.pending) throw new Error('Resuelve la operación pendiente antes de guardar otro cambio.');
     if (write) this.pending = structuredClone(write);
     if (!this.pending) throw new Error('No hay una operación pendiente.');
     this.running = true;
     try {
+      // Persist before the network request, including its original UUID/version.
+      // If local persistence fails, nothing is sent and the command stays pending.
+      this.store?.save(this.pending);
       const result = await api.request<T>(this.pending.path, this.pending.method, this.pending.body);
+      this.store?.clear();
       this.pending = null;
       return result;
     } catch (error) {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 401) this.pending = null;
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 401) {
+        this.store?.clear(); this.pending = null;
+      }
       throw error;
     } finally { this.running = false; }
   }

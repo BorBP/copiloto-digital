@@ -8,6 +8,8 @@ export interface Order {
   deliveryMode: 'retiro' | 'delivery'; deliveryAddress: string | null; notes: string;
   totalClp: number; version: number; createdAt: string; confirmedAt: string | null;
   estimatedMinutes: number | null;
+  marketplace?: { id: string; storeId: string; externalOrderId: string; externalStatus: string; acceptanceStatus: string;
+    currency: string; moneyScale: number; totalAmount: number; financialMismatch: boolean; reviewRequired: boolean };
   items: { productId: string; productName: string; unitPriceClp: number; quantity: number; notes: string }[];
 }
 export interface Conversation {
@@ -23,4 +25,14 @@ export interface OutboundResponse {
   providerStatus: 'sent' | 'delivered' | 'read' | 'failed' | null; createdAt: string;
 }
 export interface Settings { assistantPaused: boolean; estimatedMinutes: number | null; version: number }
-export interface Snapshot { products: Product[]; orders: Order[]; conversations: Conversation[]; settings: Settings | null }
+export interface ChannelEvent { id: string; channel: Channel; mode: string; conversationId: string; status: string; reason: string; attempts: number; createdAt: string }
+export interface OrderHistory { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; actorId: string; reason: string; createdAt: string }
+export interface MarketplaceOrder {
+  id: string; channel: 'uber_eats' | 'pedidosya'; environment: string; storeId: string; externalOrderId: string;
+  orderId: string | null; externalStatus: string; acceptanceStatus: string; status: string; reviewReason: string | null;
+  currency: string | null; moneyScale: number | null; totalAmount: number | null; updatedAt: string; canNotifyReady?: boolean;
+}
+export interface MarketplaceCommand { id: string; action: string; status: string; lastError?: string | null; createdAt?: string }
+export interface MarketplaceEvent { id: string; channel: 'uber_eats' | 'pedidosya'; environment: string; storeId: string; externalOrderId: string;
+  kind: string; status: string; reason: string; attempts: number; createdAt: string }
+export interface Snapshot { products: Product[]; orders: Order[]; conversations: Conversation[]; settings: Settings | null; channelEvents: ChannelEvent[] }

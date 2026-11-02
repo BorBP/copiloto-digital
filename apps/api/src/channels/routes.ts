@@ -33,7 +33,8 @@ export function registerChannelRoutes(app: FastifyInstance, service: ChannelServ
     catch (error) { if (error instanceof ChannelAdapterError) throw new ApiError(422, error.code, error.message); throw error; }
   });
   app.post('/channels/events/:id/process', attention, async request => { emptyBody(request); return channels().process(idParam(request)); });
-  app.get('/conversations/:id/outbound', attention, async request => channels().outbound(idParam(request)));
+  app.post('/channels/events/:id/retry', attention, async request => { emptyBody(request); return channels().retry(idParam(request)); });
+  app.get('/conversations/:id/outbound', attention, async request => {const page=pagination(request);return channels().outbound(idParam(request),page.limit,page.offset);});
   app.post('/channels/outbound/:id/dispatch', attention, async request => {
     const body = request.body ?? {};
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'acknowledgeUncertain') ||

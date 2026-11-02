@@ -5,3 +5,5 @@ packages:
 allowBuilds:
   esbuild: true
   electron: true
+  # Windows NSIS/portable packaging does not use the Squirrel postinstall.
+  electron-winstaller: false

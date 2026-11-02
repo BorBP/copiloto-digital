@@ -92,10 +92,25 @@ export class ChannelService {
   async listEvents(limit = 50, offset = 0) {
     return (await this.pool.query('SELECT * FROM channel_events ORDER BY created_at DESC,id LIMIT $1 OFFSET $2', [limit, offset])).rows.map(eventDto);
   }
-  async outbound(conversationId: string) {
+  async outbound(conversationId: string, limit=100, offset=0) {
     const found = await this.pool.query('SELECT 1 FROM conversations WHERE id=$1', [conversationId]);
     if (!found.rowCount) notFound('Conversación');
-    return (await this.pool.query(outboundSelect + ' WHERE o.conversation_id=$1 ORDER BY o.created_at DESC,o.id LIMIT 100', [conversationId])).rows.map(outboundDto);
+    return (await this.pool.query(outboundSelect + ' WHERE o.conversation_id=$1 ORDER BY o.created_at DESC,o.id LIMIT $2 OFFSET $3', [conversationId,limit,offset])).rows.map(outboundDto);
+  }
+
+  async retry(id: string) {
+    const found=await this.pool.query('SELECT conversation_id FROM channel_events WHERE id=$1',[id]);
+    if (!found.rowCount) notFound('Evento');
+    await transaction(this.pool,async client => {
+      await gate(client,found.rows[0].conversation_id);
+      const event=(await client.query('SELECT * FROM channel_events WHERE id=$1 FOR UPDATE',[id])).rows[0];
+      if (!['failed','human_required'].includes(event.status)) throw new ApiError(409,'EVENT_NOT_RETRYABLE','El evento no requiere recuperación humana.');
+      await client.query("UPDATE conversations SET mode='human',assigned_to=NULL,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1",[event.conversation_id]);
+      await client.query("UPDATE outbound_messages SET status='cancelled',last_error='STAFF_REVIEW_REQUIRED',updated_at=now() WHERE conversation_id=$1 AND status='pending'",[event.conversation_id]);
+      await client.query("UPDATE channel_events SET status='human_required',reason='STAFF_REVIEW_REQUIRED',lease_until=NULL,updated_at=now() WHERE id=$1",[id]);
+    });
+    // Do not blindly repeat a paid LLM call or reset its unique run record.
+    return this.event(id);
   }
 
   async usage() {
@@ -232,8 +247,15 @@ export class ChannelService {
         await client.query('UPDATE channel_events SET status=$2,order_id=$3,reason=$4,lease_until=NULL,updated_at=now() WHERE id=$1',
           [id, output.requiresHuman ? 'human_required' : 'completed', orderId, output.reason.slice(0, 500)]);
       });
-    } catch {
-      await this.pool.query("UPDATE channel_events SET status='failed',reason='PROCESSING_FAILED',lease_until=NULL,updated_at=now() WHERE id=$1 AND status='processing' AND processing_token=$2", [id, token]);
+    } catch(error) {
+      const reason=error instanceof Error && error.message==='CATALOG_LIMIT'?'CATALOG_LIMIT':'PROCESSING_FAILED';
+      await transaction(this.pool,async client => {
+        await gate(client,row.conversation_id);
+        const active=(await client.query('SELECT status,processing_token FROM channel_events WHERE id=$1 FOR UPDATE',[id])).rows[0];
+        if (active.status!=='processing' || active.processing_token!==token) return;
+        await client.query("UPDATE conversations SET mode='human',assigned_to=NULL,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1",[row.conversation_id]);
+        await client.query("UPDATE channel_events SET status='failed',reason=$3,lease_until=NULL,updated_at=now() WHERE id=$1 AND processing_token=$2",[id,token,reason]);
+      });
       if (runId) await this.pool.query("UPDATE llm_runs SET status='failed',error_code='PROCESSING_FAILED',finished_at=now() WHERE id=$1 AND status='running'", [runId]);
     }
     return this.event(id);

@@ -13,7 +13,6 @@ const pool = env.databaseUrl ? new pg.Pool({
 const app = createApp({
   logger: true,
   ...(pool ? { pool } : {}),
-  ...(pool ? { checkDatabase: async () => { await pool.query('SELECT 1'); } } : {}),
 });
 
 pool?.on('error', (error: Error) => { app.log.error({ err: error }, 'Idle PostgreSQL connection failed'); });

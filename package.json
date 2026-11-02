@@ -20,6 +20,10 @@
     "evaluate:assistant": "pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api build && pnpm --filter @copiloto/api evaluate:assistant",
     "simulate:channel": "node apps/api/scripts/simulate-channel.mjs",
     "user:create": "pnpm --filter @copiloto/api user:create",
+    "user:manage": "pnpm --filter @copiloto/api exec tsx scripts/users.ts",
+    "db:runtime-role": "node apps/api/scripts/runtime-role.mjs",
+    "db:backup-scheduled": "node apps/api/scripts/backup-scheduled.mjs",
+    "package:windows": "pnpm --filter @copiloto/desktop package:windows",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": { "typescript": "5.9.3" }

@@ -27,7 +27,7 @@ La contraseña no se escribe como literal en el comando ni se guarda en Git. El 
 | Ruta | Autorización | Comportamiento |
 |---|---|---|
 | `GET /health` | Pública | Comprueba que el proceso responde. No acredita conexión de base de datos. |
-| `GET /ready` | Pública | Comprueba conexión a PostgreSQL; no verifica por sí solo todas las tablas o migraciones. |
+| `GET /ready` | Pública | Comprueba conexión, conjunto de migraciones/checksums y configuración inicial; un esquema incompatible devuelve 503. |
 | `POST /auth/login` | Pública | Recibe `username` y `password`; devuelve sesión. |
 | `POST /auth/logout` | Bearer | Invalida la sesión actual; respuesta `204` sin cuerpo. |
 | `GET /auth/me` | Bearer | Devuelve la identidad autenticada. |

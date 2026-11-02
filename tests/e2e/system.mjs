@@ -282,6 +282,160 @@ try {
     assert.equal((await system.pool.query('SELECT id FROM orders WHERE external_order_id=$1', [reference])).rowCount, 0);
     await logout(); await login('atencion');
   });
+  await step('S17', 'Atención rechaza y cancela con motivo e historial; cocina no recibe estas acciones', async () => {
+    const rejectedReference = `E2E-REJECT-${run}`;
+    await newOrder(rejectedReference, 'Borrador sintético para rechazo');
+    await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    await expect(card(rejectedReference)).toHaveCount(1);
+    await card(rejectedReference).getByRole('button', { name: 'Rechazar pedido', exact: true }).click();
+    let modal = page.getByRole('dialog');
+    await modal.getByLabel('Motivo', { exact: true }).fill('   ');
+    await modal.getByRole('button', { name: 'Confirmar rechazo', exact: true }).click();
+    await expect(modal.getByRole('alert')).toContainText('Indica un motivo');
+    const rejectionReason = `Sin disponibilidad ficticia ${run}`;
+    await modal.getByLabel('Motivo', { exact: true }).fill(rejectionReason);
+    await modal.getByRole('button', { name: 'Confirmar rechazo', exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(card(rejectedReference)).toContainText('Rechazado');
+    await card(rejectedReference).getByRole('button', { name: 'Ver historial', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText(rejectionReason);
+    await page.getByRole('button', { name: 'Cerrar historial', exact: true }).click();
+    const cancelledReference = `E2E-CANCEL-${run}`;
+    await newOrder(cancelledReference, 'Pedido sintético para cancelación');
+    await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    await card(cancelledReference).getByRole('button', { name: /Confirmar pedido/ }).click();
+    await view('Cocina');
+    await card(cancelledReference).getByRole('button', { name: 'Cancelar pedido', exact: true }).click();
+    modal = page.getByRole('dialog');
+    await modal.getByLabel('Motivo', { exact: true }).fill('Cliente solicita cancelación ficticia');
+    await modal.getByRole('button', { name: 'Confirmar cancelación', exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(card(cancelledReference)).toContainText('Cancelado');
+    for (const reference of [rejectedReference, cancelledReference]) {
+      const saved = await orderByReference(reference);
+      const history = await system.request('GET', `/orders/${saved.id}/history`, undefined, adminToken);
+      assert.equal(history.at(-1).actorId, system.users.atencion.id);
+      assert.ok(history.at(-1).reason);
+    }
+    await logout(); await login('cocina');
+    await expect(page.getByRole('button', { name: 'Cancelar pedido', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Rechazar pedido', exact: true })).toHaveCount(0);
+    await logout(); await login('atencion');
+  });
+  await step('S18', 'Cierre protege una operación incierta y reinicio conserva la misma solicitud sólo para su usuario', async () => {
+    const reference = `E2E-RESTART-RETRY-${run}`;
+    let lose = true;
+    await page.route(system.apiUrl + '/orders', async route => {
+      if (route.request().method() === 'POST' && lose) { lose = false; await route.fetch(); await route.abort('failed'); }
+      else await route.continue();
+    });
+    await newOrder(reference, 'Commit seguido de cierre forzado de prueba');
+    await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    await expect(page.getByText('Hay una operación sin resolver.', { exact: true })).toBeVisible();
+    const journalSafe = await page.evaluate(() => {
+      const records = Object.keys(localStorage).filter(key => key.startsWith('copiloto.pending.v1:')).map(key => localStorage.getItem(key));
+      return records.length === 1 && records.every(value => !/"(?:token|password|authorization)"/i.test(value));
+    });
+    assert.equal(journalSafe, true);
+    const closeProtected = await electronApp.evaluate(({ BrowserWindow, dialog }) => {
+      dialog.showMessageBox = async () => ({ response: 0, checkboxChecked: false });
+      const window = BrowserWindow.getAllWindows()[0]; window.close(); return !window.isDestroyed();
+    });
+    assert.equal(closeProtected, true);
+    assert.equal((await system.pool.query('SELECT id FROM orders WHERE external_order_id=$1', [reference])).rowCount, 1);
+    // Force only this test-owned window to simulate an OS/process interruption;
+    // normal closure above was denied. Its persistent profile is reused.
+    const closed = page.waitForEvent('close');
+    await electronApp.evaluate(({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAllWindows()[0]?.destroy(), 50); });
+    await closed;
+    ({ page, electronApp } = await system.restartDesktop()); page.setDefaultTimeout(15000);
+    await login('cocina');
+    await expect(page.getByText('Hay una operación sin resolver.', { exact: true })).toHaveCount(0);
+    await logout(); await login('atencion');
+    await expect(page.getByText('Hay una operación sin resolver.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '+ Nuevo pedido', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Reintentar operación', exact: true }).click();
+    await expect(page.getByText('Hay una operación sin resolver.', { exact: true })).toHaveCount(0);
+    await expect(card(reference)).toHaveCount(1);
+    assert.equal((await system.pool.query('SELECT id FROM orders WHERE external_order_id=$1', [reference])).rowCount, 1);
+    await shot('08-reinicio-operacion-recuperada');
+  });
+  await step('S19', 'El escritorio muestra un evento fallido y permite derivarlo a revisión sin repetir generación', async () => {
+    const customer = `E2E incidencia ${run}`;
+    const saved = await system.request('POST', '/channels/simulate', { channel: 'whatsapp', mode: 'simulated', externalEventId: randomUUID(),
+      externalCustomerId: customer, occurredAt: new Date().toISOString(), text: 'Consulta sintética pendiente' }, adminToken);
+    await system.pool.query("UPDATE channel_events SET status='failed',reason='E2E_PROCESSING_FAILURE' WHERE id=$1", [saved.event.id]);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    const incident = page.locator('.inbox-alerts article').filter({ hasText: 'E2E_PROCESSING_FAILURE' });
+    await expect(incident).toHaveCount(1);
+    await incident.getByRole('button', { name: 'Derivar a revisión', exact: true }).click();
+    await expect(incident.getByRole('button', { name: 'Derivar a revisión', exact: true })).toHaveCount(0);
+    const event = await system.request('GET', `/channels/events/${saved.event.id}`, undefined, adminToken);
+    assert.equal(event.status, 'human_required');
+    assert.equal((await system.pool.query('SELECT id FROM llm_runs WHERE event_id=$1', [event.id])).rowCount, 0);
+    await shot('09-incidencia-visible');
+  });
+  await step('S20', 'Fixture de marketplace conserva importe externo y exige revisión humana antes de cocina', async () => {
+    // This is a synthetic domain fixture inserted through the real service and
+    // PostgreSQL. It does not contact PedidosYa or establish a real integration.
+    const { MarketplaceService } = await import(new URL('../../apps/api/dist/marketplaces/service.js', import.meta.url));
+    const reference = `E2E-MARKET-${run}`;
+    const storeId = `E2E-STORE-${run}`;
+    const externalProductId = `E2E-SKU-${run}`;
+    const product = (await system.pool.query('SELECT id,name,price_clp FROM products WHERE price_clp=1000 AND available=true ORDER BY id LIMIT 1')).rows[0];
+    assert.ok(product, 'La semilla sintética debe ofrecer un producto disponible de 1000 CLP.');
+    await system.request('POST', '/marketplaces/mappings', { channel: 'pedidosya', environment: 'sandbox', storeId,
+      externalProductId, kind: 'product', productId: product.id, asNote: false }, adminToken);
+    let providerCalls = 0;
+    const service = new MarketplaceService(system.pool, { workerEnabled: false, transport: {
+      fetchOrder: async () => { providerCalls++; throw new Error('The synthetic fixture must not fetch a provider.'); },
+      command: async () => { providerCalls++; throw new Error('The synthetic fixture must not send to a provider.'); },
+    } });
+    const occurredAt = new Date().toISOString();
+    const order = { channel: 'pedidosya', storeId, externalOrderId: reference, externalStatus: 'ACCEPTED', acceptanceStatus: 'accepted',
+      occurredAt, currency: 'CLP', moneyScale: 1, items: [{ externalProductId, name: 'Agua sintética de plataforma', quantity: 2,
+        unitAmount: 1300, lineAmount: 2600, notes: '', modifiers: [] }], subtotalAmount: 2600, discountAmount: 100,
+      charges: [], totalAmount: 2500, deliveryMode: 'retiro', notes: 'Fixture E2E; no conexión real de proveedor' };
+    const accepted = await service.ingest({ channel: 'pedidosya', environment: 'sandbox', storeId, externalEventId: randomUUID(),
+      externalOrderId: reference, occurredAt, kind: 'order', order });
+    await service.process(accepted.event.id);
+    const market = (await system.pool.query('SELECT id,order_id,snapshot,status FROM marketplace_orders WHERE external_order_id=$1 AND store_id=$2', [reference, storeId])).rows[0];
+    assert.ok(market.order_id); assert.equal(market.status, 'imported');
+    const internal = await system.request('GET', `/orders/${market.order_id}`, undefined, adminToken);
+    assert.equal(internal.totalClp, 2000); assert.equal(internal.status, 'pendiente_revision');
+    assert.equal(internal.marketplace.totalAmount, 2500); assert.equal(internal.marketplace.financialMismatch, true);
+    await view('Atención'); await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    const platformCard = page.locator('.marketplace-panel .order-card').filter({ hasText: reference });
+    await expect(platformCard).toHaveCount(1);
+    await expect(platformCard).toContainText('sandbox');
+    await expect(platformCard).toContainText(new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(2500));
+    const internalCard = page.locator('.review-panel .order-card').filter({ hasText: internal.externalOrderId });
+    await expect(internalCard).toHaveCount(1);
+    await expect(internalCard).toContainText('El importe externo difiere del catálogo local');
+    const confirm = internalCard.getByRole('button', { name: /Confirmar pedido/ });
+    await expect(confirm).toBeDisabled();
+    let confirmRequests = 0;
+    const observe = request => { if (request.method() === 'POST' && request.url() === system.apiUrl + `/orders/${market.order_id}/confirm`) confirmRequests++; };
+    page.on('request', observe);
+    try {
+      await confirm.evaluate(button => button.click());
+      assert.equal(confirmRequests, 0);
+      assert.equal((await system.request('GET', `/orders/${market.order_id}`, undefined, adminToken)).status, 'pendiente_revision');
+      await internalCard.getByRole('checkbox', { name: 'Revisé los productos y el importe original de la plataforma', exact: true }).check();
+      await expect(confirm).toBeEnabled();
+      await confirm.click();
+      await expect(internalCard).toHaveCount(0);
+      assert.equal(confirmRequests, 1);
+    } finally { page.off('request', observe); }
+    await view('Cocina');
+    await expect(card(internal.externalOrderId)).toContainText('Confirmado');
+    const saved = await system.request('GET', `/orders/${market.order_id}`, undefined, adminToken);
+    assert.equal(saved.confirmedBy, system.users.atencion.id);
+    assert.equal(saved.totalClp, 2000);
+    assert.equal(saved.marketplace.totalAmount, 2500);
+    assert.equal(providerCalls, 0);
+    await shot('10-marketplace-revision-humana');
+  });
   report.status = 'passed';
 } catch (error) {
   report.status = 'failed'; report.failure = safeError(error);

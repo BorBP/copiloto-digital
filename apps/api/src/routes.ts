@@ -12,6 +12,8 @@ import { createConversation, listConversations, setConversationMode, createMessa
 import { getMetrics, markUsefulResponse } from './measurements.js';
 import { ChannelService, type ChannelOptions } from './channels/service.js';
 import { registerChannelRoutes } from './channels/routes.js';
+import { MarketplaceService, type MarketOptions } from './marketplaces/service.js';
+import { registerMarketplaceRoutes } from './marketplaces/routes.js';
 
 declare module 'fastify' { interface FastifyRequest { actor: Actor | null } }
 
@@ -41,7 +43,7 @@ function pagination(request: FastifyRequest) {
   return { limit: number(query['limit'], 50, 1, 100), offset: number(query['offset'], 0, 0, 1000000) };
 }
 
-export function registerRoutes(app: FastifyInstance, database?: Pool, channelOptions?: ChannelOptions): void {
+export function registerRoutes(app: FastifyInstance, database?: Pool, channelOptions?: ChannelOptions, marketOptions?: MarketOptions): void {
   app.decorateRequest('actor', null);
   const pool = () => {
     if (!database) throw new ApiError(503, 'DATABASE_NOT_CONFIGURED', 'Configura PostgreSQL para utilizar esta función.');
@@ -66,6 +68,20 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
   const admin = { preHandler: permit('admin') };
   const channels = database ? new ChannelService(database, channelOptions) : undefined;
   registerChannelRoutes(app, channels, attention, idParam, pagination);
+  const marketplaces=database?new MarketplaceService(database,marketOptions):undefined;
+  registerMarketplaceRoutes(app,marketplaces,attention,admin,idParam,pagination);
+  if (marketplaces?.workerEnabled) {
+    let interval: ReturnType<typeof setInterval>;
+    let active: Promise<void>|undefined;
+    app.addHook('onReady',async () => {
+      interval=setInterval(() => {
+        if (active) return;
+        active=marketplaces.tick().catch(() => {app.log.error('El trabajador de marketplaces requiere revisión.');}).finally(() => {active=undefined;});
+      },1000);
+      interval.unref();
+    });
+    app.addHook('onClose',async () => {clearInterval(interval);await active;});
+  }
   if (channels?.config.workerEnabled) {
     let interval: ReturnType<typeof setInterval>;
     let active: Promise<void> | undefined;

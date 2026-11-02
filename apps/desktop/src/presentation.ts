@@ -9,6 +9,16 @@ export const kitchenStatuses = ['confirmado', 'preparando', 'listo', 'entregado'
 export const money = (amount: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount);
 export const shortId = (id: string) => id.slice(0, 8).toUpperCase();
 export const editable = (order: Order) => ['borrador', 'pendiente_revision'].includes(order.status);
+export function canCloseOrder(order: Pick<Order, 'status'>, role: Role, target: 'rechazado' | 'cancelado'): boolean {
+  if (role === 'cocina') return false;
+  return target === 'rechazado' ? ['borrador', 'pendiente_revision'].includes(order.status)
+    : ['borrador', 'pendiente_revision', 'confirmado', 'preparando', 'listo'].includes(order.status);
+}
+export function providerMoney(amount: number | null, scale: number | null, currency: string | null): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || typeof scale !== 'number' || !Number.isFinite(scale) || scale <= 0 ||
+    typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return 'Importe pendiente de consulta';
+  return new Intl.NumberFormat('es-CL', { style: 'currency', currency }).format(amount / scale);
+}
 export function nextStatus(order: Pick<Order, 'status'>, role: Role): OrderStatus | null {
   if (order.status === 'confirmado') return 'preparando';
   if (order.status === 'preparando') return 'listo';

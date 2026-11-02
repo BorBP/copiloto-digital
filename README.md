@@ -42,7 +42,7 @@ En otra terminal de esta carpeta:
 pnpm dev:desktop
 ```
 
-La API usa `http://127.0.0.1:3001/health`; `/ready` solo indica disponibilidad si PostgreSQL responde. El escritorio requiere la API, PostgreSQL migrado y un usuario creado con `pnpm user:create`. Su configuración y operación se explican en [Escritorio](apps/desktop/README.md).
+La API usa `http://127.0.0.1:3001/health`; `/ready` comprueba PostgreSQL, el conjunto de migraciones con sus checksums y la configuración inicial. El escritorio requiere la API, PostgreSQL migrado y un usuario creado con `pnpm user:create`. Su configuración y operación se explican en [Escritorio](apps/desktop/README.md).
 
 Para utilizar el backend, consultar [el contrato de API y creación de usuarios](docs/API_BORIS.md). El acceso a datos requiere un token de sesión; la cocina solo recibe pedidos confirmados y su avance.
 
@@ -56,13 +56,15 @@ pnpm build
 pnpm test:integration
 ```
 
-`build` compila las fuentes; no genera todavía un instalador distribuible de Windows.
+`build` compila las fuentes. `pnpm package:windows`, ejecutado en Windows, genera instalador NSIS y portable con manifiesto SHA-256 en `release/`. El paquete del escritorio requiere backend configurado. Consultar [operación, despliegue y respaldo](docs/OPERACION_CIERRE.md).
 
 Para recorrer la interfaz real de Electron en Windows, definir `TEST_DATABASE_URL` explícitamente con permisos para crear una base de ensayo y ejecutar `pnpm test:e2e`. El ensayo crea su propia base, usuarios, API y copia de escritorio, prueba el flujo completo y limpia únicamente sus recursos. Guarda reporte y capturas en `tmp/system/`, sin llamar a proveedores reales. Consultar [prueba integral](docs/PRUEBA_INTEGRAL.md).
 
 Para respaldar el PostgreSQL configurado: `pnpm db:backup`. Para verificar reinicio, persistencia y restauración mediante dos bases temporales: definir `TEST_DATABASE_URL` del entorno de pruebas y ejecutar `pnpm verify:recovery`. Este segundo comando compila la API, crea y limpia únicamente sus bases de ensayo y genera evidencia en `tmp/recovery/`. Consultar [operación PostgreSQL](docs/POSTGRESQL_BORIS.md) y el [avance de Boris](docs/AVANCE_BORIS.md).
 
 ## Canales y asistente
+
+El tramo 1 agrega la migración `005_marketplaces.sql` y conectores oficiales de Uber Eats/PedidosYa: inbox durable, mapping explícito de productos/modificadores, snapshot financiero original, confirmación humana y comandos comerciales con estados inciertos. [Configuración y límites de los conectores](docs/INTEGRACIONES_MARKETPLACES.md). Los servicios externos están desactivados por defecto; el desarrollo probado con fixtures no acredita activación de producción.
 
 La rama de Sebastián agrega la migración `004_channels_assistant.sql`, entrada multicanal sin duplicados, borradores calculados por el backend, derivación humana y bandeja de salida. Por defecto utiliza reglas locales: no consume una API LLM ni envía mensajes reales. No es necesario sustituir tu `.env`; las variables nuevas tienen valores seguros por defecto y están descritas en `.env.example`.
 

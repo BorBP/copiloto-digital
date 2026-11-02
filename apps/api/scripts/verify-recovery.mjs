@@ -6,6 +6,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
+import { MarketplaceService } from '../dist/marketplaces/service.js';
 import { assertOwnedRecoveryDatabase, createDump, databaseUrlFor, isMain,
   loadRootEnvironment, newRecoveryDatabase, parseDatabaseUrl, PostgresToolError,
   prepareOutputDirectory, quoteRecoveryDatabase, reportToolFailure, resolvePostgresContainer,
@@ -13,7 +14,8 @@ import { assertOwnedRecoveryDatabase, createDump, databaseUrlFor, isMain,
 
 const tables = ['users', 'auth_sessions', 'products', 'orders', 'order_items', 'order_status_history',
   'api_operations', 'conversations', 'messages', 'app_settings', 'schema_migrations',
-  'channel_events', 'outbound_messages', 'llm_runs', 'channel_receipts'];
+  'channel_events', 'outbound_messages', 'llm_runs', 'channel_receipts',
+  'marketplace_events','marketplace_orders','marketplace_product_mappings','marketplace_commands','marketplace_audit'];
 
 async function withPool(connectionString, callback) {
   const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 5_000, query_timeout: 10_000 });
@@ -51,7 +53,7 @@ async function startServer(connectionString) {
       // Recovery is an offline rules fixture, independent of any local live setup.
       CHANNELS_WORKER_ENABLED: 'false', LLM_PROVIDER: 'rules', LLM_TIMEOUT_MS: '15000',
       LLM_MAX_OUTPUT_TOKENS: '800', LLM_DAILY_CALL_LIMIT: '0', LLM_DAILY_TOKEN_LIMIT: '0',
-      WHATSAPP_ENABLED: 'false', WHATSAPP_SEND_ENABLED: 'false' },
+      WHATSAPP_ENABLED: 'false', WHATSAPP_SEND_ENABLED: 'false',MARKETPLACES_WORKER_ENABLED:'false',UBER_EATS_ENABLED:'false',PEDIDOSYA_ENABLED:'false' },
     stdio: ['ignore', 'ignore', 'ignore'],
   });
   let failedToSpawn = false;
@@ -241,10 +243,30 @@ export async function verifyRecovery() {
     // message ID can be associated with an outgoing message.
     await withPool(sourceUrl, pool => pool.query(`INSERT INTO channel_receipts(channel,provider_message_id,status)
       VALUES('whatsapp',$1,'read')`, ['recovery-fixture-' + reportId]));
+    // Non-empty fixtures in every new marketplace table. No external HTTP:
+    // commercial command remains pending and both verification APIs disable it.
+    const marketplaceFixture=await withPool(sourceUrl,async pool=>{
+      const service=new MarketplaceService(pool,{workerEnabled:false,transport:{
+        fetchOrder:async()=>{throw new Error('Offline fixture');},command:async()=>{throw new Error('Offline fixture');},
+      }});
+      const storeId='recovery-'+runId;
+      const actor={id:userId,username,displayName:'Recovery synthetic user',role:'admin'};
+      await service.map(actor,{channel:'uber_eats',environment:'sandbox',storeId,externalProductId:'fixture-product',kind:'product',productId,asNote:false});
+      const order={channel:'uber_eats',storeId,externalOrderId:'fixture-order',externalStatus:'CREATED',acceptanceStatus:'pending',
+        occurredAt:new Date().toISOString(),currency:'CLP',moneyScale:1,deliveryMode:'retiro',totalAmount:3000,notes:'Recuperación sintética',charges:[],
+        items:[{externalProductId:'fixture-product',name:'Producto sintético',quantity:1,unitAmount:3000,lineAmount:3000,notes:'',modifiers:[]}]};
+      const saved=await service.ingest({channel:'uber_eats',environment:'sandbox',storeId,externalOrderId:order.externalOrderId,externalEventId:runId,kind:'order',occurredAt:order.occurredAt,order});
+      await service.process(saved.event.id);
+      const row=(await pool.query('SELECT * FROM marketplace_orders WHERE store_id=$1',[storeId])).rows[0];
+      if(!row?.order_id)throw new PostgresToolError('El pedido sintético externo no fue importado.');
+      const command=await service.queueCommand(row.id,actor,{action:'accept',idempotencyKey:randomUUID(),reason:''});
+      if(command.status!=='pending')throw new PostgresToolError('La orden comercial sintética no quedó pendiente.');
+      return {marketplaceOrderId:row.id,marketplaceCommandId:command.id};
+    });
     const expected = { order, history, messages, channelEvent, channelOutbound };
     report.fixtureIds = { userId, productId, orderId: order.id, conversationId: conversation.id,
       inboundMessageId: inbound.id, outboundMessageId: outbound.id, channelEventId: channelEvent.id,
-      channelConversationId: ingested.event.conversationId, channelOutboundId: channelOutbound[0].id, channelRunId };
+      channelConversationId: ingested.event.conversationId, channelOutboundId: channelOutbound[0].id, channelRunId,...marketplaceFixture };
     report.checks.httpWorkflow = true;
     await stopServer(activeServer);
     activeServer = undefined;
@@ -282,6 +304,13 @@ export async function verifyRecovery() {
     requireEqual(restoredActor.id, userId, 'el inicio de sesión después de restaurar');
     report.checks.restoredApiAcceptsSessionLoginOrderAndReplay = true;
     report.checks.channelInboxOutboxAndUsagePersist = true;
+    const restoredMarketplace=await request(activeServer,'GET','/marketplaces/orders',{token});
+    if(!restoredMarketplace.some(row=>row.id===marketplaceFixture.marketplaceOrderId && row.totalAmount===3000))
+      throw new PostgresToolError('El snapshot externo restaurado no coincide.');
+    const restoredCommands=await request(activeServer,'GET',`/marketplaces/orders/${marketplaceFixture.marketplaceOrderId}/commands`,{token});
+    if(!restoredCommands.some(row=>row.id===marketplaceFixture.marketplaceCommandId && row.status==='pending'))
+      throw new PostgresToolError('La orden comercial restaurada no conserva su estado pendiente.');
+    report.checks.marketplaceInboxSnapshotsMappingsCommandsAndAuditPersist=true;
     report.status = 'passed';
   } catch (error) {
     failure = error;

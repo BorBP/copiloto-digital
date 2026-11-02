@@ -3,6 +3,8 @@ import type { Pool } from 'pg';
 import { ApiError } from './errors.js';
 import { registerRoutes } from './routes.js';
 import type { ChannelOptions } from './channels/service.js';
+import { checkDatabaseReadiness, DatabaseReadinessError } from './readiness.js';
+import type { MarketOptions } from './marketplaces/service.js';
 
 export interface AppOptions {
   pool?: Pool;
@@ -10,6 +12,7 @@ export interface AppOptions {
   logger?: boolean;
   allowedOrigins?: string[];
   channels?: ChannelOptions;
+  marketplaces?: MarketOptions;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -72,7 +75,7 @@ export function createApp(options: AppOptions = {}) {
   }));
 
   app.get('/ready', async (_request, reply) => {
-    const check = options.checkDatabase ?? (options.pool ? async () => { await options.pool!.query('SELECT 1'); } : undefined);
+    const check = options.checkDatabase ?? (options.pool ? () => checkDatabaseReadiness(options.pool!) : undefined);
     if (!check) {
       return reply.code(503).send({ status: 'not_ready', database: 'not_configured' });
     }
@@ -80,12 +83,14 @@ export function createApp(options: AppOptions = {}) {
       await check();
       return { status: 'ready', database: 'connected' };
     } catch (error) {
-      app.log.error({ err: error }, 'Database readiness check failed');
-      return reply.code(503).send({ status: 'not_ready', database: 'unavailable' });
+      app.log.error({ code: error instanceof DatabaseReadinessError ? error.code : 'DATABASE_UNAVAILABLE' }, 'Database readiness check failed');
+      return reply.code(503).send(error instanceof DatabaseReadinessError
+        ? { status: 'not_ready', database: 'connected', schema: 'needs_migration' }
+        : { status: 'not_ready', database: 'unavailable' });
     }
   });
 
-  registerRoutes(app, options.pool, options.channels);
+  registerRoutes(app, options.pool, options.channels, options.marketplaces);
 
   return app;
 }

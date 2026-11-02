@@ -1,0 +1,21 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$COPILOTO_DOMAIN} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+    }
+    # Preserve original webhook bytes and disable retries of mutating requests.
+    reverse_proxy api:3001 {
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 30s
+        }
+    }
+    # Request logging intentionally omitted: verification-token query strings
+    # and inbound message payloads must not become access-log artifacts.
+}

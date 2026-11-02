@@ -19,6 +19,8 @@ export async function getOrder(client: DatabaseClient, id: string) {
   if (!result.rowCount) notFound('Pedido');
   const row = result.rows[0] as Row;
   const items = await client.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [id]);
+  const market = (await client.query('SELECT id,store_id,external_order_id,external_status,acceptance_status,status,snapshot FROM marketplace_orders WHERE order_id=$1',[id])).rows[0];
+  const snapshot=market?.snapshot;
   return {
     id: row.id as string, channel: row.channel as string, externalOrderId: row.external_order_id as string | null,
     conversationId: (row.conversation_id ?? null) as string | null,
@@ -29,6 +31,11 @@ export async function getOrder(client: DatabaseClient, id: string) {
     estimatedMinutes: row.estimated_minutes as number | null,
     createdAt: row.created_at.toISOString() as string, updatedAt: row.updated_at.toISOString() as string,
     confirmedAt: row.confirmed_at?.toISOString() ?? null,
+    ...(market ? {marketplace:{id:market.id,storeId:market.store_id,externalOrderId:market.external_order_id,
+      externalStatus:market.external_status,acceptanceStatus:market.acceptance_status,
+      currency:snapshot?.currency ?? null,moneyScale:snapshot?.moneyScale ?? null,totalAmount:snapshot?.totalAmount ?? null,
+      financialMismatch:!!snapshot && (snapshot.currency!=='CLP' || snapshot.totalAmount/snapshot.moneyScale!==Number(row.total_clp)),
+      reviewRequired:true,status:market.status}}:{}),
     preparingAt: row.preparing_at?.toISOString() ?? null, readyAt: row.ready_at?.toISOString() ?? null,
     deliveredAt: row.delivered_at?.toISOString() ?? null, cancelledAt: row.cancelled_at?.toISOString() ?? null,
     items: items.rows.map((item: Row) => ({ id: item.id as string, productId: item.product_id as string,
@@ -114,6 +121,12 @@ export function confirmOrder(pool: Pool, actor: Actor, id: string, input: Confir
     if (!['borrador', 'pendiente_revision'].includes(row.status)) {
       throw new ApiError(409, 'INVALID_TRANSITION', 'Este pedido ya no está pendiente de confirmación.');
     }
+    const marketplace=(await client.query('SELECT id,acceptance_status,status FROM marketplace_orders WHERE order_id=$1 FOR SHARE',[id])).rows[0];
+    if (marketplace) {
+      if (marketplace.acceptance_status!=='accepted') throw new ApiError(409,'MARKETPLACE_ACCEPTANCE_REQUIRED','Primero comprueba la aceptación del pedido en la plataforma.');
+      if (marketplace.status!=='imported') throw new ApiError(409,'EXTERNAL_REVIEW_REQUIRED','El pedido externo fue modificado o cancelado; requiere conciliación.');
+      if (!input.externalReviewAcknowledged) throw new ApiError(409,'EXTERNAL_REVIEW_REQUIRED','Revisa los productos e importes originales de la plataforma antes de confirmar cocina.');
+    }
     const products = await client.query(`SELECT p.id,p.name,p.available,p.price_clp,i.unit_price_clp,i.quantity
       FROM products p JOIN order_items i ON i.product_id=p.id WHERE i.order_id=$1 ORDER BY p.id FOR SHARE OF p`, [id]);
     if (!products.rowCount) throw new ApiError(409, 'EMPTY_ORDER', 'El pedido no tiene productos.');
@@ -131,6 +144,7 @@ export function confirmOrder(pool: Pool, actor: Actor, id: string, input: Confir
     const minutes = input.estimatedMinutes === undefined ? settings.rows[0]?.estimated_minutes ?? null : input.estimatedMinutes;
     await client.query(`UPDATE orders SET status='confirmado',confirmed_by=$2,confirmed_at=now(),estimated_minutes=$3,version=version+1,updated_at=now() WHERE id=$1`, [id, actor.id, minutes]);
     await history(client, id, row.status, 'confirmado', actor);
+    if (marketplace) await client.query("INSERT INTO marketplace_audit(marketplace_order_id,actor_id,action,detail) VALUES($1,$2,'human_confirmed','Importes externos revisados; no se modifica el snapshot del proveedor.')",[marketplace.id,actor.id]);
     return getOrder(client, id);
   });
 }
@@ -154,6 +168,11 @@ export function transitionOrder(pool: Pool, actor: Actor, id: string, input: Ord
     const row = await lockOrder(client, id);
     expectVersion(row.version, input.expectedVersion);
     const before = row.status as OrderStatus;
+    if (['preparando','listo','entregado'].includes(input.status)) {
+      const marketplace=(await client.query('SELECT acceptance_status,status FROM marketplace_orders WHERE order_id=$1 FOR SHARE',[id])).rows[0];
+      if (marketplace && (marketplace.acceptance_status!=='accepted' || marketplace.status!=='imported'))
+        throw new ApiError(409,'EXTERNAL_REVIEW_REQUIRED','El pedido externo cambió; revisa su estado antes de continuar cocina.');
+    }
     if (!transitions[before].includes(input.status)) throw new ApiError(409, 'INVALID_TRANSITION', 'El cambio de estado no está permitido.');
     // Column names come exclusively from this fixed map, never from request input.
     const timestamp = { preparando: 'preparing_at', listo: 'ready_at', entregado: 'delivered_at', cancelado: 'cancelled_at' }[input.status as 'preparando' | 'listo' | 'entregado' | 'cancelado'];

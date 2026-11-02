@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export * from './channels.js';
+export * from './marketplaces.js';
 
 export const channelSchema = z.enum(['whatsapp', 'pedidosya', 'uber_eats', 'manual']);
 export const orderStatusSchema = z.enum([
@@ -80,6 +81,7 @@ export const confirmOrderSchema = z.object({
   expectedVersion: expectedVersionSchema,
   idempotencyKey: uuidSchema,
   estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
+  externalReviewAcknowledged: z.boolean().optional(),
 }).strict();
 
 export const orderTransitionSchema = z.object({

@@ -267,6 +267,7 @@ export async function createSystemEnvironment() {
     runNode([vite, 'build', '--outDir', rendererDir], path.join(root, 'apps/desktop'),
       { ...apiEnvironment, CI: 'true', VITE_API_URL: apiUrl }, path.join(artifactsDir, 'renderer-build.log'));
     await copyFile(path.join(root, 'apps/desktop/dist-electron/main.js'), path.join(electronDir, 'main.js'));
+    await copyFile(path.join(root, 'apps/desktop/dist-electron/preload.cjs'), path.join(electronDir, 'preload.cjs'));
     await writeFile(path.join(appDir, 'package.json'), JSON.stringify({ name: `copiloto-system-${identifier}`, version: '0.1.0', type: 'module', main: 'dist-electron/main.js' }));
     stage = 'abrir Electron aislado';
     const { page } = await launchDesktop();
