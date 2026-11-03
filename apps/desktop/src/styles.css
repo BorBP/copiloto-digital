@@ -127,3 +127,10 @@ button.danger { border-color: #a02b30; color: #a02b30; }
 .review-acknowledgement input { display: inline; width: auto; margin-right: 8px; }
 @media (max-width: 1100px) { .editor-line { grid-template-columns: minmax(180px, 1fr) 80px; } .form-grid { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.metrics-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; padding: 0 24px 20px; }
+.metrics-message { padding: 0 24px 16px; font-size: 13px; line-height: 1.7; }
+.metrics-table { padding-bottom: 12px; }
+.useful-assessment { margin-top: 14px; border-top: 1px solid #dce4eb; padding-top: 12px; }
+.useful-assessment label { font-size: 12px; }
+.useful-assessment button { margin-top: 10px; }
+.useful-assessed { color: #286451; }

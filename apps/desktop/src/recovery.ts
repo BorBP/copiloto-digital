@@ -1,5 +1,5 @@
 import { assistantSettingsSchema, availabilityUpdateSchema, confirmOrderSchema, orderDraftSchema,
-  orderDraftUpdateSchema, orderTransitionSchema } from '@copiloto/contracts';
+  orderDraftUpdateSchema, orderTransitionSchema, usefulResponseSchema, marketplaceReconciliationSchema } from '@copiloto/contracts';
 import type { Write } from './api';
 
 export interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
@@ -21,6 +21,8 @@ export function isRecoverableWrite(value: unknown): value is Write {
   else if (match(path, '/status') && method === 'PATCH') schema = orderTransitionSchema;
   else if (new RegExp(`^/products/${uuid}/availability$`, 'i').test(path) && method === 'PATCH') schema = availabilityUpdateSchema;
   else if (path === '/settings/assistant' && method === 'PATCH') schema = assistantSettingsSchema;
+  else if (new RegExp(`^/conversations/${uuid}/messages/${uuid}/useful-response$`, 'i').test(path) && method === 'POST') schema = usefulResponseSchema;
+  else if (new RegExp(`^/marketplaces/commands/${uuid}/reconcile$`, 'i').test(path) && method === 'POST') schema = marketplaceReconciliationSchema;
   else if (new RegExp(`^/marketplaces/orders/${uuid}/commands$`, 'i').test(path) && method === 'POST') {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
     const value = body as Record<string, unknown>;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { marketplaceEventSchema, externalOrderInputSchema, orderDraftSchema,
-  type MarketplaceEvent, type ExternalOrderInput, type MarketplaceMapping, type MarketplaceCommand, type MarketplaceChannel } from '@copiloto/contracts';
+  type MarketplaceEvent, type ExternalOrderInput, type MarketplaceMapping, type MarketplaceCommand, type MarketplaceChannel, type MarketplaceReconciliation } from '@copiloto/contracts';
 import { fingerprint, transaction } from '../database.js';
 import { ApiError, notFound } from '../errors.js';
 import { insertDraft } from '../orders.js';
@@ -308,12 +308,21 @@ export class MarketplaceService {
     return eventDto((await this.pool.query('SELECT * FROM marketplace_events WHERE id=$1',[id])).rows[0]);
   }
 
-  async reconcile(id:string,actor:Actor,input:{acceptanceStatus:'pending'|'accepted'|'rejected'|'cancelled';actionApplied:boolean;evidence:string}) {
+  async reconcile(id:string,actor:Actor,input:MarketplaceReconciliation):Promise<ReturnType<typeof commandDto>> {
     const found=(await this.pool.query('SELECT marketplace_order_id FROM marketplace_commands WHERE id=$1',[id])).rows[0];
     if (!found) notFound('Operación de plataforma');
     return transaction(this.pool,async client=>{
       const row=(await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE',[found.marketplace_order_id])).rows[0];
       const command=(await client.query('SELECT * FROM marketplace_commands WHERE id=$1 FOR UPDATE',[id])).rows[0];
+      const hash=fingerprint(input);
+      const prior=(await client.query('SELECT * FROM marketplace_reconciliations WHERE command_id=$1 AND attempt=$2',[id,input.expectedAttempt])).rows[0];
+      // A lost HTTP acknowledgement may be retried after the command or its
+      // parent advanced. Replay the original result without rewriting either.
+      if (prior) {
+        if (prior.actor_id!==actor.id || prior.request_hash!==hash) throw new ApiError(409,'RECONCILIATION_CONFLICT','Este intento ya tiene una conciliación registrada por su responsable.');
+        return prior.response;
+      }
+      if (command.attempts!==input.expectedAttempt) throw new ApiError(409,'COMMAND_ATTEMPT_CHANGED','La operación tiene otro intento; actualiza y verifica su resultado antes de conciliar.');
       if (command.status!=='uncertain') throw new ApiError(409,'COMMAND_NOT_UNCERTAIN','Sólo se concilian operaciones inciertas.');
       if (row.acceptance_status==='cancelled' && input.acceptanceStatus!=='cancelled') throw new ApiError(409,'PROVIDER_CANCELLED','No se puede resucitar un pedido cancelado por el proveedor.');
       const compatible=command.action==='accept'?input.acceptanceStatus==='accepted':command.action==='reject'?input.acceptanceStatus==='rejected':input.acceptanceStatus==='accepted';
@@ -323,7 +332,10 @@ export class MarketplaceService {
       await client.query(`UPDATE marketplace_orders SET acceptance_status=$2,review_reason='STAFF_RECONCILED',
         status=CASE WHEN $2='cancelled' THEN 'cancelled' ELSE status END,updated_at=now() WHERE id=$1`,[row.id,input.acceptanceStatus]);
       await audit(client,row.id,'staff_reconciled',input.evidence,actor.id);
-      return commandDto((await client.query('SELECT * FROM marketplace_commands WHERE id=$1',[id])).rows[0]);
+      const response=commandDto((await client.query('SELECT * FROM marketplace_commands WHERE id=$1',[id])).rows[0]);
+      await client.query(`INSERT INTO marketplace_reconciliations(command_id,attempt,actor_id,request_hash,response)
+        VALUES($1,$2,$3,$4,$5::jsonb)`,[id,input.expectedAttempt,actor.id,hash,JSON.stringify(response)]);
+      return response;
     });
   }
 

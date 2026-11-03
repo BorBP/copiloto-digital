@@ -4,10 +4,12 @@ import { pendingStore } from './recovery';
 import type { Channel, ChannelEvent, Conversation, MarketplaceCommand, MarketplaceEvent, MarketplaceOrder, Message, Order, OrderHistory, OutboundResponse, Settings, Snapshot, User } from './types';
 import { age, canCloseOrder, channels, editable, kitchenStatuses, money, nextStatus, providerMoney, shortId, statuses } from './presentation';
 import { OrderEditor } from './order-editor';
+import { MetricsPanel } from './metrics-panel';
 
-type View = 'atencion' | 'cocina' | 'catalogo';
+type View = 'atencion' | 'cocina' | 'catalogo' | 'metricas';
 const navigation: { id: View; title: string; mark: string }[] = [
   { id: 'atencion', title: 'Atención', mark: '01' }, { id: 'cocina', title: 'Cocina', mark: '02' }, { id: 'catalogo', title: 'Catálogo', mark: '03' },
+  { id: 'metricas', title: 'Métricas', mark: '04' },
 ];
 const empty: Snapshot = { products: [], orders: [], conversations: [], settings: null, channelEvents: [] };
 
@@ -117,9 +119,9 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
 
   return <div className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-icon" aria-hidden="true">C</span><span>Copiloto<span className="brand-subtitle">DIGITAL</span></span></div>
-      <p className="sidebar-label">ESPACIO DE TRABAJO</p><nav aria-label="Navegación principal">{navigation.filter((item) => attention || item.id !== 'atencion').map((item) => <button key={item.id} className={`nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-mark" aria-hidden="true">{item.mark}</span>{item.title}</button>)}</nav>
+      <p className="sidebar-label">ESPACIO DE TRABAJO</p><nav aria-label="Navegación principal">{navigation.filter((item) => attention || !['atencion', 'metricas'].includes(item.id)).map((item) => <button key={item.id} className={`nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-mark" aria-hidden="true">{item.mark}</span>{item.title}</button>)}</nav>
       <div className="sidebar-footer"><strong>{user.displayName}</strong><span className="sidebar-footer-note">{user.role === 'admin' ? 'Administración' : user.role === 'cocina' ? 'Cocina' : 'Atención'}</span>
-        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
+        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined || marketplaceDirty} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
       </div>
     </aside>
     <main className="main-content"><header className="page-header"><div><p className="eyebrow">OPERACIÓN DEL LOCAL</p><h1>{navigation.find((item) => item.id === view)?.title}</h1><p className="page-intro">Cada pedido revisado. Cada paso a la vista.</p></div>
@@ -134,10 +136,10 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
         <div className="summary-grid"><Summary value={String(pending.length)} label="Pedidos por revisar" /><Summary value={String(data.orders.filter((o) => ['confirmado', 'preparando'].includes(o.status)).length)} label="Pedidos en cocina" /><Summary value={String(data.conversations.filter((c) => c.mode === 'human').length)} label="Conversaciones en modo humano" /></div>
         <div className="toolbar"><label>Filtrar por canal<select value={filter} onChange={(e) => setFilter(e.target.value as Channel | 'all')}><option value="all">Todos los canales</option>{Object.entries(channels).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label><button className="primary" disabled={disabled || editing !== undefined} onClick={() => { setEditing(null); setError(''); setNotice(''); }}>+ Nuevo pedido</button></div>
       </>}
-      {editing !== undefined && <div hidden={view !== 'atencion'}><OrderEditor key={editing?.id ?? 'new'} order={editing} products={data.products} disabled={disabled}
+      {editing !== undefined && <div hidden={view !== 'atencion'}><OrderEditor key={editing?.id ?? 'new'} order={editing} products={data.products} conversations={data.conversations} disabled={disabled}
         onClose={() => setEditing(undefined)} onSave={(body) => write({ path: editing ? `/orders/${editing.id}` : '/orders', method: editing ? 'PATCH' : 'POST', body })} /></div>}
       {view === 'atencion' && <>
-        <MarketplacePanel api={api} disabled={disabled} filter={filter} onWrite={write} onUnauthorized={onUnauthorized} onDirtyChange={setMarketplaceDirty} />
+        <MarketplacePanel api={api} admin={user.role === 'admin'} disabled={disabled} pendingWrite={queue.current.pending} retryDisabled={busy || expired || !!queue.current.recoveryError} filter={filter} onWrite={write} onUnauthorized={onUnauthorized} onDirtyChange={setMarketplaceDirty} />
         <section className="panel review-panel"><div className="section-header"><div><h2>Revisión de pedidos</h2><p>El total guardado se confirma con una acción del personal.</p></div><span className="muted-label">{filteredOrders.length} pendientes</span></div>
           <div className="review-grid">{filteredOrders.map((order) => <OrderCard key={order.id} order={order}>
             {order.marketplace && <label className="review-acknowledgement"><input type="checkbox" checked={!!reviewed[`${order.id}:${order.version}`]} onChange={event => setReviewed(value => ({ ...value, [`${order.id}:${order.version}`]: event.target.checked }))} /> Revisé los productos y el importe original de la plataforma</label>}
@@ -168,7 +170,8 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
       {view === 'catalogo' && <><section className="panel"><div className="section-header"><div><h2>Productos del local</h2><p>La disponibilidad se guarda para todo el equipo.</p></div><span className="muted-label">{data.products.length} productos</span></div><div className="table-container"><table><caption className="visually-hidden">Catálogo y disponibilidad actual</caption><thead><tr><th>Producto</th><th>Precio</th><th>Disponibilidad</th><th>Acción</th></tr></thead><tbody>{data.products.map((product) => <tr key={product.id}><td><strong>{product.name}</strong><span className="product-id">{product.sku}</span></td><td>{money(product.priceClp)}</td><td><span className={`badge ${product.available ? 'badge-success' : 'badge-neutral'}`}>{product.available ? 'Disponible' : 'Agotado'}</span></td><td><button disabled={disabled} aria-label={`${product.available ? 'Marcar agotado' : 'Marcar disponible'}: ${product.name}`} onClick={() => void write({ path: `/products/${product.id}/availability`, method: 'PATCH', body: { available: !product.available, expectedVersion: product.version } })}>{product.available ? 'Marcar agotado' : 'Marcar disponible'}</button></td></tr>)}</tbody></table>{!data.products.length && <p className="empty-state">El catálogo está vacío.</p>}</div></section>
         {data.settings && attention && <section className="panel assistant-panel"><div className="section-header"><div><h2>Asistente</h2><p>{data.settings.assistantPaused ? 'Pausa global activada' : 'Pausa global desactivada'} · {data.settings.estimatedMinutes === null ? 'Sin tiempo de entrega estimado' : `Estimación global: ${data.settings.estimatedMinutes} min`}</p><p>Estos controles guardan el modo de operación. El envío a canales depende de la integración correspondiente.</p></div><button disabled={disabled} onClick={() => void write({ path: '/settings/assistant', method: 'PATCH', body: { assistantPaused: !data.settings!.assistantPaused, expectedVersion: data.settings!.version } })}>{data.settings.assistantPaused ? 'Reactivar asistente' : 'Pausar asistente'}</button></div></section>}
       </>}
-      {attention && data.orders.some(order => ['rechazado', 'cancelado'].includes(order.status)) && <section className="panel closed-orders"><div className="section-header"><div><h2>Pedidos rechazados y cancelados</h2><p>Se conservan los motivos y responsables en su historial.</p></div></div><div className="review-grid">{data.orders.filter(order => ['rechazado', 'cancelado'].includes(order.status) && (filter === 'all' || order.channel === filter)).map(order => <OrderCard key={order.id} order={order}><button onClick={() => setHistoryOrder(order)}>Ver historial</button></OrderCard>)}</div></section>}
+      {view === 'metricas' && attention && <MetricsPanel api={api} disabled={expired || !connected} onUnauthorized={onUnauthorized} />}
+      {attention && view !== 'metricas' && data.orders.some(order => ['rechazado', 'cancelado'].includes(order.status)) && <section className="panel closed-orders"><div className="section-header"><div><h2>Pedidos rechazados y cancelados</h2><p>Se conservan los motivos y responsables en su historial.</p></div></div><div className="review-grid">{data.orders.filter(order => ['rechazado', 'cancelado'].includes(order.status) && (filter === 'all' || order.channel === filter)).map(order => <OrderCard key={order.id} order={order}><button onClick={() => setHistoryOrder(order)}>Ver historial</button></OrderCard>)}</div></section>}
       {closingOrder && <CloseOrderDialog order={closingOrder.order} target={closingOrder.target} disabled={disabled} onClose={() => setClosingOrder(null)} onSubmit={async reason => {
         const success = await write({ path: `/orders/${closingOrder.order.id}/status`, method: 'PATCH', body: { status: closingOrder.target, reason, expectedVersion: closingOrder.order.version, idempotencyKey: crypto.randomUUID() } });
         if (success) setClosingOrder(null);
@@ -178,8 +181,8 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   </div>;
 }
 
-function MarketplacePanel({ api, disabled, filter, onWrite, onUnauthorized, onDirtyChange }: {
-  api: Api; disabled: boolean; filter: Channel | 'all'; onWrite: (request?: Write, onSaved?: (result: unknown) => void) => Promise<boolean>;
+function MarketplacePanel({ api, admin, disabled, pendingWrite, retryDisabled, filter, onWrite, onUnauthorized, onDirtyChange }: {
+  api: Api; admin: boolean; disabled: boolean; pendingWrite: Write | null; retryDisabled: boolean; filter: Channel | 'all'; onWrite: (request?: Write, onSaved?: (result: unknown) => void) => Promise<boolean>;
   onUnauthorized: () => void; onDirtyChange: (dirty: boolean) => void;
 }) {
   const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
@@ -190,12 +193,18 @@ function MarketplacePanel({ api, disabled, filter, onWrite, onUnauthorized, onDi
   const [reject, setReject] = useState<MarketplaceOrder | null>(null);
   const [reason, setReason] = useState('');
   const [rejectError, setRejectError] = useState('');
+  const [reconciliation, setReconciliation] = useState<{ order: MarketplaceOrder; command: MarketplaceCommand } | null>(null);
+  const [verifiedStatus, setVerifiedStatus] = useState('');
+  const [actionApplied, setActionApplied] = useState('');
+  const [evidence, setEvidence] = useState('');
+  const [verified, setVerified] = useState(false);
+  const [reconciliationError, setReconciliationError] = useState('');
   const unauthorized = useRef(onUnauthorized); unauthorized.current = onUnauthorized;
   const refresh = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
-    onDirtyChange(reject !== null);
+    onDirtyChange(reject !== null || reconciliation !== null);
     return () => onDirtyChange(false);
-  }, [reject, onDirtyChange]);
+  }, [reject, reconciliation, onDirtyChange]);
   useEffect(() => {
     let active = true, loading = false;
     setCommands([]);
@@ -252,11 +261,47 @@ function MarketplacePanel({ api, disabled, filter, onWrite, onUnauthorized, onDi
         {order.acceptanceStatus === 'accepted' && order.canNotifyReady && <button disabled={disabled} onClick={() => void prepare(order, 'ready')}>Avisar listo a plataforma</button>}
         <button onClick={() => setExpanded(expanded === order.id ? null : order.id)}>{expanded === order.id ? 'Ocultar operaciones' : 'Ver operaciones externas'}</button>
       </div>
-      {expanded === order.id && <div className="external-commands">{commands.map(command => <div key={command.id}><p>{command.action} · {command.status}</p>{command.lastError && <p className="error-message">{command.lastError}</p>}{['uncertain', 'sending'].includes(command.status) && <p className="pending-notice">Comprueba el estado en el proveedor. No se reenvía automáticamente una operación incierta.</p>}{['pending', 'failed'].includes(command.status) && <button disabled={disabled} onClick={() => void dispatch(command.id)}>Ejecutar operación externa</button>}</div>)}{!commands.length && <p>No hay operaciones externas registradas.</p>}</div>}
+      {expanded === order.id && <div className="external-commands">{commands.map(command => <div key={command.id}><p>{command.action} · {command.status}</p>{command.lastError && <p className={command.lastError === 'STAFF_RECONCILED' ? 'small-text' : 'error-message'}>{command.lastError === 'STAFF_RECONCILED' ? 'Resultado conciliado por administración.' : command.lastError}</p>}{['uncertain', 'sending'].includes(command.status) && <p className="pending-notice">Comprueba el estado en el proveedor. No se reenvía automáticamente una operación incierta.</p>}{['pending', 'failed'].includes(command.status) && <button disabled={disabled} onClick={() => void dispatch(command.id)}>Ejecutar operación externa</button>}
+        {admin && command.status === 'uncertain' && <button disabled={disabled} onClick={() => {
+          setReconciliation({ order, command }); setVerifiedStatus(''); setActionApplied(''); setEvidence(''); setVerified(false); setReconciliationError('');
+        }}>Conciliar resultado verificado</button>}
+      </div>)}{!commands.length && <p>No hay operaciones externas registradas.</p>}</div>}
     </article>)}{!shown.length && <p className="empty-state">No hay pedidos recibidos de plataformas en este canal.</p>}</div>
     {reject && <div className="modal-backdrop"><section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="reject-provider-title"><h2 id="reject-provider-title">Rechazar en {channels[reject.channel]}</h2><p>Referencia: {reject.externalOrderId}. Se enviará la solicitud al proveedor.</p><form onSubmit={async event => {
       event.preventDefault(); if (!reason.trim()) { setRejectError('Indica el motivo del rechazo.'); return; } if (!disabled) await prepare(reject, 'reject', reason.trim());
     }}><label>Motivo para la plataforma<textarea required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} disabled={disabled} /></label>{rejectError && <p className="error-message" role="alert">{rejectError}</p>}<div className="card-actions"><button type="button" disabled={disabled} onClick={() => setReject(null)}>Volver sin cambios</button><button className="danger" type="submit" disabled={disabled}>Confirmar rechazo externo</button></div></form></section></div>}
+    {admin && reconciliation && <div className="modal-backdrop"><section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="reconcile-provider-title"><h2 id="reconcile-provider-title">Conciliar operación externa</h2>
+      <p>{channels[reconciliation.order.channel]} · {reconciliation.order.externalOrderId}</p><p>Acción pendiente de comprobar: {reconciliation.command.action === 'accept' ? 'Aceptar pedido' : reconciliation.command.action === 'reject' ? 'Rechazar pedido' : 'Avisar listo'}.</p>
+      <p>Verifica el resultado en la plataforma antes de continuar. Esta conciliación registra lo comprobado y no vuelve a enviar la operación.</p>
+      <form onSubmit={async event => {
+        event.preventDefault(); if (disabled) return;
+        const proof = evidence.trim();
+        if (!verified || !['pending', 'accepted', 'rejected', 'cancelled'].includes(verifiedStatus) || !['true', 'false'].includes(actionApplied) || proof.length < 10 || proof.length > 1000) {
+          setReconciliationError('Selecciona el estado y el resultado de la acción, agrega evidencia de 10 a 1000 caracteres y confirma que verificaste el proveedor.'); return;
+        }
+        const expected = reconciliation.command.action === 'reject' ? 'rejected' : 'accepted';
+        if (actionApplied === 'true' && verifiedStatus !== expected) {
+          setReconciliationError(`La acción declarada como aplicada requiere que el pedido figure ${expected === 'rejected' ? 'rechazado' : 'aceptado'} en la plataforma.`); return;
+        }
+        setReconciliationError('');
+        const saved = await onWrite({ path: `/marketplaces/commands/${reconciliation.command.id}/reconcile`, method: 'POST', body: { acceptanceStatus: verifiedStatus, actionApplied: actionApplied === 'true', evidence: proof, expectedAttempt: reconciliation.command.attempts } });
+        if (saved) setReconciliation(null);
+        await refresh.current();
+      }}>
+        <label>Estado verificado en plataforma<select aria-label="Estado verificado en plataforma" required disabled={disabled} value={verifiedStatus} onChange={event => { setVerifiedStatus(event.target.value); setReconciliationError(''); }}>
+          <option value="">Seleccionar estado comprobado</option><option value="pending">Pendiente de aceptación</option><option value="accepted">Aceptado</option><option value="rejected">Rechazado</option><option value="cancelled">Cancelado</option>
+        </select></label>
+        <label>¿La acción se aplicó en el proveedor?<select aria-label="¿La acción se aplicó en el proveedor?" required disabled={disabled} value={actionApplied} onChange={event => { setActionApplied(event.target.value); setReconciliationError(''); }}>
+          <option value="">Seleccionar resultado comprobado</option><option value="true">Sí, se aplicó</option><option value="false">No, no se aplicó</option>
+        </select></label>
+        <label>Evidencia de la verificación<textarea aria-label="Evidencia de la verificación" required minLength={10} maxLength={1000} rows={3} disabled={disabled} value={evidence} onChange={event => setEvidence(event.target.value)} placeholder="Referencia y momento de la comprobación, sin secretos ni datos personales." /></label>
+        <label className="review-acknowledgement"><input type="checkbox" disabled={disabled} checked={verified} onChange={event => setVerified(event.target.checked)} /> Verifiqué el estado en el proveedor y la evidencia indicada</label>
+        {reconciliationError && <p className="error-message" role="alert">{reconciliationError}</p>}
+        {pendingWrite?.path === `/marketplaces/commands/${reconciliation.command.id}/reconcile` && <div className="pending-notice" role="alert"><p>El resultado de esta conciliación sigue sin confirmar. Reintenta la misma solicitud para comprobarlo.</p><button type="button" disabled={retryDisabled} onClick={async () => {
+          const saved = await onWrite(); if (saved) setReconciliation(null); await refresh.current();
+        }}>Reintentar conciliación</button></div>}
+        <div className="card-actions"><button type="button" disabled={disabled} onClick={() => setReconciliation(null)}>Volver sin conciliar</button><button className="primary" type="submit" disabled={disabled || !verified}>Guardar conciliación</button></div>
+      </form></section></div>}
   </section>;
 }
 
@@ -329,12 +374,13 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
   const [error, setError] = useState('');
   const [copyError, setCopyError] = useState('');
   const [copyNotice, setCopyNotice] = useState('');
+  const [usefulSelections, setUsefulSelections] = useState<Record<string, string>>({});
   const reload = useRef<() => Promise<void>>(async () => {});
   const unauthorized = useRef(onUnauthorized); unauthorized.current = onUnauthorized;
   useEffect(() => {
     let active = true;
     let loading = false;
-    setMessages([]); setOutbound([]); setError(''); setCopyError(''); setCopyNotice('');
+    setMessages([]); setOutbound([]); setError(''); setCopyError(''); setCopyNotice(''); setUsefulSelections({});
     const load = async () => {
       if (loading) return;
       loading = true;
@@ -378,7 +424,18 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
     return 'Respuesta pendiente';
   };
   return <section className="panel message-panel"><div className="section-header"><div><h2>Mensajes · {conversation.externalCustomerId}</h2><p>{channels[conversation.channel]} · {conversation.mode === 'human' ? 'Atención humana' : 'Modo automático'}</p></div><div className="card-actions"><button disabled={disabled} onClick={() => void onWrite({ path: `/conversations/${conversation.id}/${conversation.mode === 'human' ? 'resume' : 'takeover'}`, method: 'POST', body: undefined })}>{conversation.mode === 'human' ? 'Reactivar conversación' : 'Tomar conversación'}</button><button onClick={onClose}>Cerrar mensajes</button></div></div>
-    {error && <p className="error-message" role="alert">{error}</p>}<div className="messages">{messages.map((message) => <article className={`message ${message.direction}`} key={message.id}><span className="small-text">{message.direction === 'inbound' ? 'Cliente' : 'Registro de salida'} · {new Date(message.receivedAt).toLocaleString('es-CL')}</span><p>{message.body}</p></article>)}{!messages.length && <p className="empty-state">No hay mensajes para mostrar.</p>}</div>
+    {error && <p className="error-message" role="alert">{error}</p>}<div className="messages">{messages.map((message) => <article className={`message ${message.direction}`} key={message.id}><span className="small-text">{message.direction === 'inbound' ? 'Cliente' : 'Registro de salida'} · {new Date(message.receivedAt).toLocaleString('es-CL')}</span><p>{message.body}</p>
+      {message.direction === 'inbound' && (message.usefulResponse ? <p className="small-text useful-assessed">Respuesta útil evaluada · {message.firstUsefulResponseAt ? new Date(message.firstUsefulResponseAt).toLocaleString('es-CL') : 'registro conservado'}</p> : <div className="useful-assessment">
+        <label>Respuesta útil para consulta #{shortId(message.id)}<select aria-label={`Respuesta útil para consulta #${shortId(message.id)}`} disabled={disabled} value={usefulSelections[message.id] ?? ''} onChange={event => setUsefulSelections(current => ({ ...current, [message.id]: event.target.value }))}>
+          <option value="">Seleccionar respuesta registrada</option>{messages.filter(candidate => candidate.direction === 'outbound' && Date.parse(candidate.receivedAt) >= Date.parse(message.receivedAt)).map(candidate =>
+            <option key={candidate.id} value={candidate.id}>{new Date(candidate.receivedAt).toLocaleTimeString('es-CL')} · {candidate.body.slice(0, 120)}</option>)}
+        </select></label><p className="small-text">Evalúa si resuelve la consulta. Un saludo solo no alcanza; la evaluación queda registrada y no certifica entrega por el proveedor.</p>
+        <button disabled={disabled || !usefulSelections[message.id]} onClick={async () => {
+          const saved = await onWrite({ path: `/conversations/${conversation.id}/messages/${message.id}/useful-response`, method: 'POST', body: { responseMessageId: usefulSelections[message.id] } });
+          if (saved) await reload.current();
+        }}>Marcar respuesta útil</button>
+      </div>)}
+    </article>)}{!messages.length && <p className="empty-state">No hay mensajes para mostrar.</p>}</div>
     <div className="section-header"><div><h3>Respuestas preparadas</h3><p>El estado de una respuesta es independiente del estado del pedido.</p></div></div>
     {copyError && <p className="error-message" role="alert">{copyError}</p>}
     {copyNotice && <p className="success-message" role="status">{copyNotice}</p>}

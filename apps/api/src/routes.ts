@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
   messageCreateSchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
-  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, type Role } from '@copiloto/contracts';
+  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, pilotRunSchema, type Role } from '@copiloto/contracts';
 import { createAuth, type Actor } from './auth.js';
 import { ApiError } from './errors.js';
 import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
@@ -14,6 +14,7 @@ import { ChannelService, type ChannelOptions } from './channels/service.js';
 import { registerChannelRoutes } from './channels/routes.js';
 import { MarketplaceService, type MarketOptions } from './marketplaces/service.js';
 import { registerMarketplaceRoutes } from './marketplaces/routes.js';
+import {createPilotRun,listPilotRuns,readPilotRun} from './pilot.js';
 
 declare module 'fastify' { interface FastifyRequest { actor: Actor | null } }
 
@@ -165,4 +166,7 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
   app.get('/settings/assistant', attention, async () => getSettings(pool()));
   app.patch('/settings/assistant', attention, async (request) => updateSettings(pool(), parse(assistantSettingsSchema, request.body)));
   app.get('/metrics', attention, async (request) => getMetrics(pool(), parse(metricsQuerySchema, request.query)));
+  app.get('/pilot-runs',attention,async request=>{const p=pagination(request);return listPilotRuns(pool(),p.limit,p.offset);});
+  app.get('/pilot-runs/:id',attention,async request=>readPilotRun(pool(),idParam(request)));
+  app.post('/pilot-runs',attention,async(request,reply)=>{const result=await createPilotRun(pool(),request.actor!,parse(pilotRunSchema,request.body));return reply.code(result.replayed?200:201).header('Idempotent-Replayed',String(result.replayed)).send(result.data);});
 }

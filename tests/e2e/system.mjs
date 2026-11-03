@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createSystemEnvironment } from './environment.mjs';
 
@@ -25,9 +25,9 @@ async function step(id, name, work) {
   try { await work(); report.cases.push({ id, name, status: 'passed', elapsedMs: Date.now() - started }); console.log(`PASS ${id}: ${name}`); }
   catch (error) { report.cases.push({ id, name, status: 'failed', elapsedMs: Date.now() - started, error: safeError(error) }); throw error; }
 }
-async function shot(name) {
+async function shot(name, surface = page) {
   const filename = `${name}.png`;
-  await page.screenshot({ path: path.join(system.artifactsDir, filename), fullPage: true });
+  await surface.screenshot({ path: path.join(system.artifactsDir, filename), ...(surface === page ? { fullPage: true } : {}) });
   report.screenshots.push(path.relative(root, path.join(system.artifactsDir, filename)).replaceAll('\\', '/'));
 }
 async function connected() { await expect(page.getByRole('status').filter({ hasText: /^Conectado$/ })).toBeVisible({ timeout: 20000 }); }
@@ -257,7 +257,7 @@ try {
   await step('S15', 'Delivery exige dirección antes de guardar y conserva el dato en PostgreSQL', async () => {
     const reference = `E2E-DELIVERY-${run}`;
     await newOrder(reference, 'Entrega ficticia de prueba');
-    await page.locator('.editor .form-grid select').nth(1).selectOption('delivery');
+    await page.locator('.editor').getByLabel('Entrega', { exact: true }).selectOption('delivery');
     const address = page.getByLabel('Dirección', { exact: true });
     await expect(address).toBeVisible();
     await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
@@ -435,6 +435,171 @@ try {
     assert.equal(saved.marketplace.totalAmount, 2500);
     assert.equal(providerCalls, 0);
     await shot('10-marketplace-revision-humana');
+  });
+  await step('S21', 'Pedido conserva su conversación de origen y atención evalúa una respuesta útil registrada', async () => {
+    const customer = `E2E trazabilidad ${run}`;
+    const conversation = await system.request('POST', '/conversations', { channel: 'manual', externalCustomerId: customer }, adminToken);
+    const inbound = await system.request('POST', `/conversations/${conversation.id}/messages`, {
+      externalMessageId: randomUUID(), direction: 'inbound', body: `¿Cuánto cuesta el completo? Consulta sintética ${run}`,
+    }, adminToken);
+    const outbound = await system.request('POST', `/conversations/${conversation.id}/messages`, {
+      externalMessageId: randomUUID(), direction: 'outbound', body: `El completo cuesta 3000 CLP según catálogo de prueba ${run}.`,
+    }, adminToken);
+    await openConversation(customer);
+    const reference = `E2E-TRACE-${run}`;
+    await newOrder(reference, 'Pedido sintético vinculado con la consulta del cliente');
+    const editor = page.locator('.editor');
+    const origin = editor.getByLabel('Conversación de origen (opcional)', { exact: true });
+    await origin.selectOption(conversation.id);
+    await editor.getByLabel('Canal', { exact: true }).selectOption('whatsapp');
+    await expect(origin).toHaveValue('');
+    await expect(origin.locator(`option[value="${conversation.id}"]`)).toHaveCount(0);
+    await editor.getByLabel('Canal', { exact: true }).selectOption('manual');
+    await origin.selectOption(conversation.id);
+    await editor.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    await expect(card(reference)).toHaveCount(1);
+    let saved = await orderByReference(reference);
+    assert.equal(saved.conversationId, conversation.id); assert.equal(saved.channel, 'manual');
+    await card(reference).getByRole('button', { name: 'Editar borrador', exact: true }).click();
+    await expect(editor.getByLabel('Canal', { exact: true })).toBeDisabled();
+    await expect(origin).toBeDisabled(); await expect(origin).toHaveValue(conversation.id);
+    await editor.getByLabel('Observaciones del pedido', { exact: true }).fill('Revisión conserva el vínculo original');
+    await editor.getByRole('button', { name: 'Guardar cambios y recalcular', exact: true }).click();
+    await expect(editor).toHaveCount(0);
+    saved = await orderByReference(reference);
+    assert.equal(saved.conversationId, conversation.id); assert.equal(saved.channel, 'manual');
+    await openConversation(customer);
+    const query = page.locator('.message-panel .message.inbound').filter({ hasText: inbound.body });
+    await expect(query.getByRole('button', { name: 'Marcar respuesta útil', exact: true })).toBeDisabled();
+    await query.getByRole('combobox').selectOption(outbound.id);
+    await query.getByRole('button', { name: 'Marcar respuesta útil', exact: true }).click();
+    await expect(query).toContainText('Respuesta útil evaluada');
+    await expect(query.getByRole('button', { name: 'Marcar respuesta útil', exact: true })).toHaveCount(0);
+    const assessed = (await system.request('GET', `/conversations/${conversation.id}/messages`, undefined, adminToken)).find(message => message.id === inbound.id);
+    assert.equal(assessed.firstUsefulResponseAt, outbound.receivedAt);
+    assert.equal(assessed.usefulResponse.messageId, outbound.id);
+    assert.equal(assessed.usefulResponse.markedBy, system.users.atencion.id);
+    assert.ok(assessed.usefulResponse.markedAt);
+    await shot('11-trazabilidad-respuesta-util');
+  });
+  await step('S22', 'Métricas separa simulaciones, exporta sin convertir datos ausentes en cero y restringe cocina', async () => {
+    await view('Métricas');
+    const metrics = page.locator('.metrics-panel');
+    await expect(metrics.getByRole('table').first()).toBeVisible();
+    const current = await system.request('GET', '/metrics?scope=operational', undefined, adminToken);
+    assert.ok(current.usefulResponse.samples >= 1);
+    await expect(metrics.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Consultas evaluadas', exact: true }) }).getByRole('cell').first()).toHaveText(String(current.usefulResponse.samples));
+    await expect(metrics).toContainText('Alcance aplicado: Operación, excluye simulaciones');
+    await metrics.getByLabel('Alcance de los datos', { exact: true }).selectOption('simulated');
+    await metrics.getByRole('button', { name: 'Consultar métricas', exact: true }).click();
+    await expect(metrics).toContainText('Alcance aplicado: Sólo simulaciones');
+    await metrics.getByLabel('Alcance de los datos', { exact: true }).selectOption('operational');
+    await metrics.getByLabel('Desde (hora local)', { exact: true }).fill('2099-01-01T00:00');
+    await metrics.getByLabel('Hasta (exclusivo, hora local)', { exact: true }).fill('2099-01-02T00:00');
+    await metrics.getByRole('button', { name: 'Consultar métricas', exact: true }).click();
+    const median = metrics.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Mediana de respuesta útil', exact: true }) });
+    await expect(median.getByRole('cell').first()).toHaveText('Sin medir');
+    await expect(metrics.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Consultas entrantes', exact: true }) }).getByRole('cell').first()).toHaveText('0');
+    await expect(metrics).toContainText('Alcance aplicado: Operación, excluye simulaciones');
+    // Choose a test-owned destination in Electron before clicking the real CSV
+    // export, so the native save dialog cannot block the unattended campaign.
+    const csvPath = path.join(system.artifactsDir, 'metrics-empty-period.csv');
+    await electronApp.evaluate(({ session }, destination) => {
+      globalThis.__copilotoMetricsDownload = null;
+      session.defaultSession.once('will-download', (_event, item) => {
+        item.setSavePath(destination);
+        item.once('done', (_event, state) => { globalThis.__copilotoMetricsDownload = { state, path: item.getSavePath() }; });
+      });
+    }, csvPath);
+    await metrics.getByRole('button', { name: 'Exportar métricas CSV', exact: true }).click();
+    await expect.poll(() => electronApp.evaluate(() => globalThis.__copilotoMetricsDownload?.state), { timeout: 15000 }).toBe('completed');
+    const csv = await readFile(csvPath, 'utf8');
+    assert.ok(csv.startsWith('\ufeff'));
+    assert.ok(csv.includes('"Mediana respuesta útil";"Sin medir"'));
+    assert.ok(csv.includes('"Consultas entrantes";"0"'));
+    assert.ok(csv.includes('"Alcance de datos";"operational"'));
+    assert.ok(csv.includes('"Límite exclusivo"'));
+    assert.equal(csv.includes(`E2E trazabilidad ${run}`), false);
+    await shot('12-metricas-cobertura-periodo', metrics);
+    await logout(); await login('cocina');
+    await expect(page.getByRole('navigation').getByRole('button', { name: 'Métricas', exact: true })).toHaveCount(0);
+    await expect(page.locator('.metrics-panel')).toHaveCount(0);
+    await logout(); await login('atencion');
+  });
+  await step('S23', 'Sólo administración concilia una operación incierta con evidencia y sin reenviarla', async () => {
+    // Model an interrupted acknowledgement on the S20 synthetic sandbox order.
+    // No provider transport is invoked to prepare or reconcile this fixture.
+    const parent = (await system.pool.query('SELECT id FROM marketplace_orders WHERE external_order_id=$1 AND store_id=$2', [`E2E-MARKET-${run}`, `E2E-STORE-${run}`])).rows[0];
+    assert.ok(parent);
+    const command = (await system.pool.query(`INSERT INTO marketplace_commands(marketplace_order_id,actor_id,idempotency_key,request_hash,action,status,attempts,last_error)
+      VALUES($1,$2,$3,$4,'accept','uncertain',1,'DISPATCH_INTERRUPTED') RETURNING id`, [parent.id, system.users.admin.id, randomUUID(), 'a'.repeat(64)])).rows[0];
+    await system.pool.query("UPDATE marketplace_orders SET acceptance_status='uncertain',review_reason='COMMAND_RECONCILIATION_REQUIRED' WHERE id=$1", [parent.id]);
+    await view('Cocina'); await view('Atención');
+    const platformCard = page.locator('.marketplace-panel .order-card').filter({ hasText: `E2E-MARKET-${run}` });
+    await expect(platformCard).toContainText('uncertain');
+    const commandsRequest = page.waitForRequest(request => request.method() === 'GET' && request.url() === system.apiUrl + `/marketplaces/orders/${parent.id}/commands`);
+    await platformCard.getByRole('button', { name: 'Ver operaciones externas', exact: true }).click();
+    await expect(platformCard.locator('.external-commands')).toContainText('DISPATCH_INTERRUPTED');
+    await expect(platformCard.getByRole('button', { name: 'Conciliar resultado verificado', exact: true })).toHaveCount(0);
+    // Reuse the current renderer session for the direct permission check rather
+    // than creating an extra login in this deliberately accelerated campaign.
+    const attentionToken = (await (await commandsRequest).headerValue('authorization'))?.replace(/^Bearer /, '');
+    assert.ok(attentionToken); secrets.push(attentionToken);
+    const evidence = `Comprobante sintético de aceptación E2E ${run}; sin contacto con proveedor.`;
+    const body = { acceptanceStatus: 'accepted', actionApplied: true, evidence, expectedAttempt: 1 };
+    await assert.rejects(system.request('POST', `/marketplaces/commands/${command.id}/reconcile`, body, attentionToken), error => error.status === 403);
+    assert.equal((await system.pool.query('SELECT status FROM marketplace_commands WHERE id=$1', [command.id])).rows[0].status, 'uncertain');
+    await logout(); await login('admin');
+    await expect(platformCard).toHaveCount(1);
+    await platformCard.getByRole('button', { name: 'Ver operaciones externas', exact: true }).click();
+    await platformCard.getByRole('button', { name: 'Conciliar resultado verificado', exact: true }).click();
+    const modal = page.getByRole('dialog', { name: 'Conciliar operación externa', exact: true });
+    await expect(modal).toContainText('no vuelve a enviar la operación');
+    await expect(modal.getByRole('button', { name: 'Guardar conciliación', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeDisabled();
+    await modal.getByLabel('Estado verificado en plataforma', { exact: true }).selectOption('pending');
+    await modal.getByLabel('¿La acción se aplicó en el proveedor?', { exact: true }).selectOption('true');
+    await modal.getByLabel('Evidencia de la verificación', { exact: true }).fill(evidence);
+    await modal.getByRole('checkbox', { name: 'Verifiqué el estado en el proveedor y la evidencia indicada', exact: true }).check();
+    let dispatchRequests = 0, reconcileRequests = 0;
+    const reconciliationBodies = [];
+    const reconcileUrl = system.apiUrl + `/marketplaces/commands/${command.id}/reconcile`;
+    const observe = request => {
+      if (request.method() === 'POST' && request.url().endsWith(`/marketplaces/commands/${command.id}/dispatch`)) dispatchRequests++;
+      if (request.method() === 'POST' && request.url() === reconcileUrl) { reconcileRequests++; reconciliationBodies.push(request.postDataJSON()); }
+    };
+    let loseAcknowledgement = true;
+    await page.route(reconcileUrl, async route => {
+      if (loseAcknowledgement) { loseAcknowledgement = false; await route.fetch(); await route.abort('failed'); }
+      else await route.continue();
+    });
+    page.on('request', observe);
+    try {
+      await modal.getByRole('button', { name: 'Guardar conciliación', exact: true }).click();
+      await expect(modal.getByRole('alert')).toContainText('requiere que el pedido figure aceptado');
+      assert.equal(reconcileRequests, 0);
+      await modal.getByLabel('Estado verificado en plataforma', { exact: true }).selectOption('accepted');
+      await shot('13-conciliacion-verificada-formulario', modal);
+      await modal.getByRole('button', { name: 'Guardar conciliación', exact: true }).click();
+      await expect(modal.getByRole('button', { name: 'Reintentar conciliación', exact: true })).toBeEnabled();
+      assert.equal((await system.pool.query('SELECT status FROM marketplace_commands WHERE id=$1', [command.id])).rows[0].status, 'sent');
+      assert.equal((await system.pool.query("SELECT id FROM marketplace_audit WHERE marketplace_order_id=$1 AND action='staff_reconciled'", [parent.id])).rowCount, 1);
+      await modal.getByRole('button', { name: 'Reintentar conciliación', exact: true }).click();
+      await expect(modal).toHaveCount(0);
+      await expect(platformCard.locator('.external-commands')).toContainText('accept · sent');
+      await expect(platformCard.getByRole('button', { name: 'Conciliar resultado verificado', exact: true })).toHaveCount(0);
+      assert.equal(reconcileRequests, 2); assert.equal(dispatchRequests, 0);
+      assert.deepEqual(reconciliationBodies, [body, body]);
+    } finally { page.off('request', observe); await page.unroute(reconcileUrl); }
+    const saved = (await system.pool.query('SELECT status,attempts,last_error FROM marketplace_commands WHERE id=$1', [command.id])).rows[0];
+    assert.deepEqual(saved, { status: 'sent', attempts: 1, last_error: 'STAFF_RECONCILED' });
+    assert.equal((await system.pool.query('SELECT acceptance_status FROM marketplace_orders WHERE id=$1', [parent.id])).rows[0].acceptance_status, 'accepted');
+    const audit = (await system.pool.query("SELECT actor_id,detail FROM marketplace_audit WHERE marketplace_order_id=$1 AND action='staff_reconciled'", [parent.id])).rows;
+    assert.deepEqual(audit, [{ actor_id: system.users.admin.id, detail: evidence }]);
+    await view('Cocina'); await view('Atención');
+    await platformCard.getByRole('button', { name: 'Ver operaciones externas', exact: true }).click();
+    await expect(platformCard.locator('.external-commands')).toContainText('Resultado conciliado por administración.');
+    await shot('14-conciliacion-persistida', platformCard);
   });
   report.status = 'passed';
 } catch (error) {

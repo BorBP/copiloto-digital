@@ -20,6 +20,10 @@ export async function getOrder(client: DatabaseClient, id: string) {
   const row = result.rows[0] as Row;
   const items = await client.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [id]);
   const market = (await client.query('SELECT id,store_id,external_order_id,external_status,acceptance_status,status,snapshot FROM marketplace_orders WHERE order_id=$1',[id])).rows[0];
+  return orderDto(row,items.rows,market);
+}
+
+function orderDto(row:Row,items:Row[],market?:Row) {
   const snapshot=market?.snapshot;
   return {
     id: row.id as string, channel: row.channel as string, externalOrderId: row.external_order_id as string | null,
@@ -38,7 +42,7 @@ export async function getOrder(client: DatabaseClient, id: string) {
       reviewRequired:true,status:market.status}}:{}),
     preparingAt: row.preparing_at?.toISOString() ?? null, readyAt: row.ready_at?.toISOString() ?? null,
     deliveredAt: row.delivered_at?.toISOString() ?? null, cancelledAt: row.cancelled_at?.toISOString() ?? null,
-    items: items.rows.map((item: Row) => ({ id: item.id as string, productId: item.product_id as string,
+    items: items.map((item: Row) => ({ id: item.id as string, productId: item.product_id as string,
       productName: item.product_name as string, unitPriceClp: item.unit_price_clp as number,
       quantity: item.quantity as number, notes: item.notes as string })),
   };
@@ -188,10 +192,15 @@ export async function listOrders(pool: Pool, actor: Actor, filter: { status?: Or
   return transaction(pool, async (client) => {
     // A coherent list and detail snapshot, including lines, during concurrent edits.
     await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const result = await client.query('SELECT id FROM orders WHERE ($1::text[] IS NULL OR status=ANY($1)) ORDER BY created_at DESC,id LIMIT $2 OFFSET $3', [statuses, filter.limit, filter.offset]);
-    const orders = [];
-    for (const row of result.rows) orders.push(await getOrder(client, row.id as string));
-    return orders;
+    const result = await client.query('SELECT * FROM orders WHERE ($1::text[] IS NULL OR status=ANY($1)) ORDER BY created_at DESC,id LIMIT $2 OFFSET $3', [statuses, filter.limit, filter.offset]);
+    if (!result.rowCount) return [];
+    const ids=result.rows.map((row:Row)=>row.id);
+    const items=(await client.query('SELECT * FROM order_items WHERE order_id=ANY($1::uuid[]) ORDER BY order_id,id',[ids])).rows;
+    const markets=(await client.query('SELECT id,order_id,store_id,external_order_id,external_status,acceptance_status,status,snapshot FROM marketplace_orders WHERE order_id=ANY($1::uuid[])',[ids])).rows;
+    const byOrder=new Map<string,Row[]>();
+    for (const item of items) {const lines=byOrder.get(item.order_id) ?? [];lines.push(item);byOrder.set(item.order_id,lines);}
+    const byMarket=new Map(markets.map((row:Row)=>[row.order_id,row]));
+    return result.rows.map((row:Row)=>orderDto(row,byOrder.get(row.id) ?? [],byMarket.get(row.id)));
   });
 }
 

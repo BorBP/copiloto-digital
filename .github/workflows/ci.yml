@@ -69,7 +69,7 @@ jobs:
 
   windows-package:
     name: Windows preview package
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/boris-cierre-tecnico' || github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/boris-cierre-tecnico' || github.ref == 'refs/heads/codex/boris-validacion-entrega' || github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
     env:
       VITE_API_URL: ${{ vars.COPILOTO_API_URL || 'http://127.0.0.1:3001' }}

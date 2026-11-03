@@ -97,7 +97,11 @@ async function bounded(work, milliseconds, message) {
   } finally { clearTimeout(timer); }
 }
 
-export async function createSystemEnvironment() {
+export async function createSystemEnvironment(options = {}) {
+  if (!options || typeof options !== 'object' || Array.isArray(options) ||
+      Object.keys(options).some(key => !['recordVideo', 'hidden'].includes(key)) ||
+      ['recordVideo', 'hidden'].some(key => options[key] !== undefined && typeof options[key] !== 'boolean'))
+    throw new SystemEnvironmentError('Las opciones del entorno deben ser banderas de grabación o ventana oculta.');
   const sourceUrl = testConnectionUrl();
   const { Pool } = apiRequire('pg');
   const admin = new Pool({ connectionString: sourceUrl.href, max: 1, connectionTimeoutMillis: 5000, query_timeout: 10000 });
@@ -151,24 +155,49 @@ export async function createSystemEnvironment() {
 
   async function restartApi() { await stopApi(); await startApi(); }
 
+  async function closeDesktop() {
+    if (!electronApp) return;
+    // Test teardown owns this entire Electron instance. Destroying its windows
+    // bypasses a dirty editor's intentional beforeunload/close guard, while the
+    // production application retains its normal protection.
+    try {
+      await bounded(electronApp.evaluate(({ BrowserWindow }) => {
+        for (const window of BrowserWindow.getAllWindows()) window.destroy();
+      }), 5000, 'No fue posible destruir las ventanas propias de prueba.');
+    } catch { /* A previously closed/disconnected application needs no IPC. */ }
+    try { await bounded(electronApp.close(), 15000, 'No fue posible cerrar Electron de prueba.'); }
+    catch { await stopChild(electronApp.process()); }
+    electronApp = undefined;
+  }
+
   async function launchDesktop() {
     const electronEnv = { ...process.env };
     for (const key of ['ELECTRON_RUN_AS_NODE', 'COPILOTO_DESKTOP_DEV', 'DATABASE_URL', 'TEST_DATABASE_URL',
       'OPENAI_API_KEY', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'COPILOTO_PASSWORD']) delete electronEnv[key];
     const { _electron } = desktopRequire('playwright');
-    electronApp = await _electron.launch({ executablePath: desktopRequire('electron'), args: [desktopAppDir, '--user-data-dir=' + desktopProfile],
-      env: electronEnv, chromiumSandbox: true, timeout: 30000 });
+    try {
+      electronApp = await _electron.launch({ executablePath: desktopRequire('electron'), args: [desktopAppDir, '--user-data-dir=' + desktopProfile,
+        ...(options.hidden ? ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] : [])],
+        ...(options.recordVideo ? { recordVideo: { dir: artifactsDir, size: { width: 1280, height: 850 } } } : {}),
+        env: electronEnv, chromiumSandbox: true, timeout: 30000 });
+    } catch (error) {
+      let diagnostic = String(error?.message ?? 'Electron launch failed.');
+      const privateValues = [sourceUrl.href, sourceUrl.password, ...Object.entries(process.env)
+        .filter(([key]) => /(?:TOKEN|SECRET|PASSWORD|API_KEY|DATABASE_URL)/i.test(key)).map(([, value]) => value)];
+      for (const value of privateValues) if (typeof value === 'string' && value.length > 3) diagnostic = diagnostic.replaceAll(value, '[oculto]');
+      await writeFile(path.join(artifactsDir, 'electron-launch.log'), diagnostic + '\n');
+      throw error;
+    }
     const page = await electronApp.firstWindow({ timeout: 30000 });
     await page.waitForLoadState('domcontentloaded');
+    if (options.hidden) await electronApp.evaluate(({ BrowserWindow }) => {
+      for (const window of BrowserWindow.getAllWindows()) { window.webContents.setBackgroundThrottling(false); window.hide(); }
+    });
     return { electronApp, page };
   }
 
   async function restartDesktop() {
-    if (electronApp) {
-      try { await bounded(electronApp.close(), 15000, 'No fue posible cerrar Electron de prueba.'); }
-      catch { await stopChild(electronApp.process()); }
-      electronApp = undefined;
-    }
+    await closeDesktop();
     return launchDesktop();
   }
 
@@ -197,11 +226,8 @@ export async function createSystemEnvironment() {
   async function cleanup() {
     const result = { databaseDropped: false, electronClosed: true, apiStopped: true, poolClosed: true, adminClosed: true, failures: [] };
     if (electronApp) {
-      try { await bounded(electronApp.close(), 15000, 'No fue posible cerrar Electron de prueba.'); }
-      catch {
-        try { await stopChild(electronApp.process()); }
-        catch { result.electronClosed = false; result.failures.push('electron_process'); }
-      }
+      try { await closeDesktop(); }
+      catch { result.electronClosed = false; result.failures.push('electron_process'); }
     }
     try { await stopApi(); }
     catch { result.apiStopped = false; result.failures.push('api_process'); }
@@ -240,6 +266,7 @@ export async function createSystemEnvironment() {
     apiUrl = `http://127.0.0.1:${port}`;
     apiEnvironment = { ...process.env, DATABASE_URL: databaseUrl.href, API_HOST: '127.0.0.1', API_PORT: String(port),
       CHANNELS_WORKER_ENABLED: 'false', LLM_PROVIDER: 'rules', LLM_TIMEOUT_MS: '15000', LLM_MAX_OUTPUT_TOKENS: '800',
+      MARKETPLACES_WORKER_ENABLED: 'false', UBER_EATS_ENABLED: 'false', PEDIDOSYA_ENABLED: 'false',
       LLM_DAILY_CALL_LIMIT: '0', LLM_DAILY_TOKEN_LIMIT: '0', WHATSAPP_ENABLED: 'false', WHATSAPP_SEND_ENABLED: 'false', ALLOW_DEMO_SEED: 'true' };
     stage = 'crear la base aislada';
     if (!ownedDatabasePattern.test(databaseName)) throw new SystemEnvironmentError('El nombre de la base aislada no es válido.');

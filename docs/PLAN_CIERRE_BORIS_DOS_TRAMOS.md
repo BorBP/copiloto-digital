@@ -2,7 +2,7 @@
 
 Fecha: **2 de noviembre de 2026**, America/Santiago. **Versión 2: recepción automática de Uber Eats y PedidosYa incluida como requisito obligatorio.** Fuente técnica: [revisión completa del sistema](REVISION_SISTEMA_2026-11-02.md).
 
-**Estado de ejecución actualizado:** [desarrollo y verificación del tramo 1](AVANCE_TRAMO1_BORIS.md). Las tareas de las tablas siguientes son el plan de referencia; su ejecución, evidencias y pendientes operativos se registran en ese avance.
+**Estado de ejecución actualizado:** [desarrollo y verificación del tramo 1](AVANCE_TRAMO1_BORIS.md) y [avance del tramo 2](AVANCE_TRAMO2_BORIS.md). Las tablas siguientes conservan el plan de referencia; su ejecución, evidencias y pendientes operativos se registran en esos avances.
 
 **Único responsable de ejecución: Boris Baier.** Todas las tareas siguientes, incluidas las que antes pertenecían a Fabián o Sebastián, quedan a cargo de Boris. Los usuarios del piloto, las aprobaciones de GitHub y los accesos de proveedores son dependencias externas; no son asignaciones de desarrollo a otros integrantes.
 
@@ -50,7 +50,7 @@ Rama propuesta: **`codex/boris-cierre-tecnico`**, basada en el candidato integra
 
 ## Tramo 2 — Activación real, piloto y entrega
 
-Rama propuesta: **`codex/boris-validacion-entrega`**, desde `dev` con el cierre técnico incorporado. Cambios a `dev`, candidato a `test`, y versión aprobada a `main`, respetando CI y revisiones.
+Rama de ejecución: **`codex/boris-validacion-entrega`**, desde `test` (`93e6b3d`), donde se integró el cierre técnico mediante PR #5. El candidato se presenta por PR a `test`; se sincronizará `dev` con el candidato aprobado antes de promover la versión estable a `main`, respetando CI y revisiones.
 
 | ID / orden | Módulos | Tarea específica y resultado verificable | Dependencia | Horas | Responsable |
 |---|---|---|---|---:|---|
@@ -109,6 +109,6 @@ Fuentes oficiales consultadas el 2 de noviembre de 2026: [Uber Eats: requisitos 
 
 ## Control de cierre
 
-Todas las tareas **C1.1–C1.13 y C2.1–C2.8** parten como **pendientes**. Las pruebas que originaron la revisión están aprobadas en el candidato existente; no acreditan estos conectores todavía no desarrollados. La implementación de este plan comienza después de su preparación.
+Las tareas **C1.1–C1.13 y C2.1–C2.8** se aceptan por evidencia, según los avances enlazados al inicio. El cierre técnico ya se integró en `test`; las validaciones de proveedor, piloto y nuevo PC conservan estado pendiente mientras no exista evidencia específica. El plan por sí solo no acredita implementación ni operación real.
 
 Para cerrar cada tarea, Boris registra: estado, SHA o versión, evidencia y limitación/dependencia si existe. Estados: pendiente, en curso, bloqueada por dependencia, verificada. Para emitir la versión final se requieren los criterios de ambos tramos, no sólo un porcentaje estimado.

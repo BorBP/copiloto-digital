@@ -254,11 +254,27 @@ El personal debe comprobar que el contenido responde a la consulta; un saludo po
 
 El tiempo admite un entero de 0 a 1440 minutos o `null`. Omitir `estimatedMinutes` conserva el valor global anterior; enviar `null` lo borra para no ofrecer una estimación. La interfaz debe mostrar si el asistente está pausado y reflejar la respuesta guardada del servidor, no asumir éxito antes de recibirla.
 
-`GET /metrics`, para `admin` y `atencion`, devuelve `ordersTotal`, `ordersByStatus` (array de `{status,count}`), `messagesTotal`, `conversationsAwaitingHuman`, `usefulResponse` y `evaluationNote`. Admite filtros opcionales `?from=<ISO con zona>&to=<ISO con zona>`. Usar `URLSearchParams` para codificar los valores. La ventana incluye `from` y excluye `to`; si existen ambos se exige `from < to`. Sin filtros conserva el histórico. Los pedidos se seleccionan por creación y los mensajes por recepción local. Una respuesta posterior al fin de la ventana sigue asociada a una consulta recibida dentro de ella.
+`GET /metrics`, para `admin` y `atencion`, devuelve `ordersTotal`, `ordersByStatus` (array de `{status,count}`), `messagesTotal`, `conversationsAwaitingHuman`, `usefulResponse` y `evaluationNote`. Admite filtros opcionales `?from=<ISO con zona>&to=<ISO con zona>&scope=operational`. Usar `URLSearchParams` para codificar los valores. La ventana incluye `from` y excluye `to`; si existen ambos se exige `from < to`. Sin fechas conserva el histórico del alcance seleccionado. Los pedidos se seleccionan por creación y los mensajes por recepción local. Una respuesta posterior al fin de la ventana sigue asociada a una consulta recibida dentro de ella.
+
+`scope` admite `operational` (predeterminado), `simulated` y `all`. Se excluyen del alcance operativo los pedidos de marketplace sandbox y los pedidos/mensajes vinculados a una conversación que tenga eventos simulados; una conversación mixta se trata conservadoramente como simulada. Los eventos de asistente se filtran por su propio modo. Es una clasificación técnica: un registro manual o con etiqueta de producción no certifica operación real. Se agregan contadores `marketplaces` (recibidos, importados, revisión, cancelación, sandbox/producción) y `assistant` (recibidos, preparados, intervención humana, fallos y estados de salida). Una respuesta preparada no prueba resolución; un pedido importado no prueba aceptación comercial ni entrega.
 
 `conversationsAwaitingHuman` mantiene el estado actual de todas las conversaciones (`currentQueueScope: "all_current_conversations"`), independientemente del período. Cuenta conversaciones en modo humano; no certifica por sí solo que aún estén sin atender.
 
 `usefulResponse` mantiene `samples`, `medianSeconds` y `percentUnder60` y agrega `inboundQueries`, `unmeasuredQueries`, `measurementCoveragePercent` y `timingSource: "local_message_receipt"`. La mediana y el porcentaje bajo 60 segundos corresponden solo a consultas evaluadas; la cobertura muestra cuántas siguen sin medir. Sin muestras, la muestra es cero y los estadísticos son `null`. El registro de mensajes por sí solo no etiqueta utilidad ni resolución automática. Estos datos no prueban ahorro de tiempo, retorno de inversión ni una reducción de errores sin línea base y evaluación adicional. Consultar el plan para las seis métricas de EVA 2.
+
+### Registro del piloto
+
+`POST /pilot-runs`, `GET /pilot-runs?limit=50&offset=0` y `GET /pilot-runs/:id` requieren `admin` o `atencion`. El POST valida `pilotRunSchema` de contracts: clave UUID, nombre, contexto `synthetic|restaurant`, período con zona, observaciones, línea base nullable, comparabilidad, valoraciones 1–5, costo nullable y notas. Ver [protocolo y CLI](PILOTO_Y_OPERACION.md) para una plantilla completa.
+
+Una muestra nueva devuelve `201`; repetir el mismo cuerpo y clave por el mismo actor devuelve `200`, `Idempotent-Replayed: true` y la evidencia original. Cambiar el cuerpo conservando actor/clave devuelve `409`. El actor se obtiene de la sesión; el cuerpo no puede suplantarlo. No hay PATCH ni DELETE. Para corregir una observación, registrar otra muestra y explicar en notas cuál sustituye, sin sumar ambas.
+
+La respuesta conserva observación declarada, indicadores con denominadores y nulos, más un `metricsSnapshot` calculado al registrar sobre el período: `all` para ensayo sintético y `operational` para restaurante. La instantánea no certifica independientemente la observación ni la clasificación del contexto. No almacenar nombres de clientes, teléfonos, claves o payloads reales en notas. Aplicar las migraciones hasta `007_marketplace_reconciliation.sql` antes de iniciar este candidato y actualizar permisos del rol runtime.
+
+### Conciliación de marketplaces
+
+`POST /marketplaces/commands/:id/reconcile` requiere administración y el cuerpo estricto `{expectedAttempt, acceptanceStatus, actionApplied, evidence}`. `expectedAttempt` es el número entero no negativo `attempts` del comando revisado. El estado admite `pending|accepted|rejected|cancelled`, la aplicación de la acción es booleana y la evidencia debe tener 10–1000 caracteres. La operación no envía solicitudes al proveedor.
+
+La conciliación nueva sólo corresponde a una operación incierta con ese intento. El resultado y su auditoría se guardan en la misma transacción; repetir actor, comando, intento y contenido devuelve el acuse original sin repetir efectos. Cambiar el contenido o el actor de una conciliación registrada produce conflicto. Un reintento antiguo conserva su acuse y nunca concilia un intento posterior. Un resultado cancelado por el proveedor no puede resucitarse.
 
 ## Errores y comportamiento del cliente
 

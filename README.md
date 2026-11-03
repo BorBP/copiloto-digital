@@ -76,7 +76,7 @@ docker compose ps
 pnpm.cmd db:migrate
 ```
 
-La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `005_marketplaces.sql` para este candidato; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios.
+La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `007_marketplace_reconciliation.sql` para este candidato; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios.
 
 ## 5. Cargar productos ficticios
 
@@ -205,6 +205,10 @@ Reiniciar API y escritorio; si se usa instalador, instalar el paquete correspond
 Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede probar pedidos, cocina, catálogo y simulaciones sin accesos externos. La recepción real requiere cuentas, local autorizado, backend HTTPS y mapping; consultar la [guía de conectores](docs/INTEGRACIONES_MARKETPLACES.md).
 
 - [Avance técnico y evidencias](docs/AVANCE_TRAMO1_BORIS.md).
+- [Tramo 2: alcance implementado y validaciones pendientes](docs/AVANCE_TRAMO2_BORIS.md).
+- [Piloto, indicadores, contingencias y demo](docs/PILOTO_Y_OPERACION.md).
+- [Activación real de WhatsApp, Uber Eats y PedidosYa](docs/ACTIVACION_CANALES.md).
+- [Evaluación del asistente local y remoto](docs/EVALUACION_ASISTENTE.md).
 - [Operación, respaldo y backend HTTPS](docs/OPERACION_CIERRE.md).
 - [API y permisos](docs/API_BORIS.md).
 - [Escritorio y otra dirección de API](apps/desktop/README.md).
@@ -212,7 +216,9 @@ Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede
 - [Pruebas integrales](docs/PRUEBA_INTEGRAL.md).
 - [Flujo del equipo en GitHub](docs/EQUIPO_GITHUB.md).
 
-Para desarrollo: `pnpm.cmd check`. Integración, E2E y recuperación requieren `TEST_DATABASE_URL` explícita de pruebas y permisos adecuados; consultar las guías antes de ejecutarlos y mantenerlos separados de datos operativos. La evidencia del candidato acredita 105 unitarias, 69 casos de integración, 20 E2E y siete controles de recuperación, no la instalación limpia de este PC nuevo.
+Para desarrollo: `pnpm.cmd check`. Integración, E2E y recuperación requieren `TEST_DATABASE_URL` explícita de pruebas y permisos adecuados; consultar las guías antes de ejecutarlos y mantenerlos separados de datos operativos. Los resultados se conservan por candidato en los avances de cada tramo; no certifican la instalación limpia de este PC nuevo.
+
+Para revisar configuración sin contactar proveedores: `pnpm.cmd check:integrations`. Su salida `2` indica que falta validación externa, aunque las variables estén completas. Para preparar las seis métricas: `pnpm.cmd pilot:report template --context restaurant`; la plantilla requiere observaciones del personal antes de registrarla. El selector **Métricas** del escritorio permite revisar períodos, excluir simulaciones y exportar CSV.
 
 Git conserva sólo `.env.example`. No versionar contraseñas, tokens, respaldos ni datos reales de clientes.
 

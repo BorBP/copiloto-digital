@@ -149,7 +149,7 @@ test('official marketplace intake preserves external money, identity and human c
   });
   await t.test('uncertain commands require an audited reconciliation before another action',async()=>{
     const parent=await find('uncertain');const [command]=await service.commands(parent.id);
-    const before=calls.length;await service.reconcile(command.id,actor,{acceptanceStatus:'accepted',actionApplied:true,evidence:'Comprobante sintético verificado por operador'});
+    const before=calls.length;await service.reconcile(command.id,actor,{expectedAttempt:command.attempts,acceptanceStatus:'accepted',actionApplied:true,evidence:'Comprobante sintético verificado por operador'});
     assert.equal(calls.length,before);assert.equal((await find('uncertain')).acceptance_status,'accepted');
     assert.equal((await service.commands(parent.id))[0].status,'sent');
     const evidence=await pool.query("SELECT * FROM marketplace_audit WHERE marketplace_order_id=$1 AND action='staff_reconciled'",[parent.id]);assert.equal(evidence.rowCount,1);assert.equal(evidence.rows[0].actor_id,actor.id);

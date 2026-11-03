@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { marketplaceMappingSchema, marketplaceCommandSchema } from '@copiloto/contracts';
+import { marketplaceMappingSchema, marketplaceCommandSchema, marketplaceReconciliationSchema } from '@copiloto/contracts';
 import { ApiError } from '../errors.js';
 import { fingerprint } from '../database.js';
 import type { MarketplaceService } from './service.js';
@@ -42,11 +42,9 @@ export function registerMarketplaceRoutes(app: FastifyInstance, service: Marketp
   });
   app.post('/marketplaces/commands/:id/dispatch',attention,async request => {empty(request);return markets().dispatch(idParam(request));});
   app.post('/marketplaces/commands/:id/reconcile',admin,async request=>{
-    const body=request.body as Record<string,unknown>|undefined;
-    if (!body || Array.isArray(body) || Object.keys(body).some(key=>!['acceptanceStatus','actionApplied','evidence'].includes(key)) || typeof body.actionApplied!=='boolean' ||
-      !['pending','accepted','rejected','cancelled'].includes(body.acceptanceStatus as string) || typeof body.evidence!=='string' || body.evidence.trim().length<10 || body.evidence.length>1000)
-      throw new ApiError(422,'VALIDATION_ERROR','Registra el estado verificado y una referencia de evidencia de 10 a 1000 caracteres.');
-    return markets().reconcile(idParam(request),request.actor!,{acceptanceStatus:body.acceptanceStatus as 'pending'|'accepted'|'rejected'|'cancelled',actionApplied:body.actionApplied,evidence:body.evidence.trim()});
+    const input=marketplaceReconciliationSchema.safeParse(request.body);
+    if (!input.success) throw new ApiError(422,'VALIDATION_ERROR','Registra el intento, estado verificado y una referencia de evidencia de 10 a 1000 caracteres.');
+    return markets().reconcile(idParam(request),request.actor!,input.data);
   });
 
   void app.register(async webhook => {

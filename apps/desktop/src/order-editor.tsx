@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import type { OrderDraft, OrderDraftUpdate } from '@copiloto/contracts';
-import type { Channel, Order, Product } from './types';
+import type { Channel, Conversation, Order, Product } from './types';
 import { channels, money, shortId } from './presentation';
 
-export function OrderEditor({ order, products, disabled, onSave, onClose }: {
-  order: Order | null; products: Product[]; disabled: boolean;
+export function OrderEditor({ order, products, conversations, disabled, onSave, onClose }: {
+  order: Order | null; products: Product[]; conversations: Conversation[]; disabled: boolean;
   onSave: (body: OrderDraft | OrderDraftUpdate) => Promise<boolean>; onClose: () => void;
 }) {
   const [channel, setChannel] = useState<Channel>(order?.channel ?? 'manual');
   const [externalOrderId, setExternalOrderId] = useState(order?.externalOrderId ?? '');
+  const [conversationId, setConversationId] = useState(order?.conversationId ?? '');
   const [mode, setMode] = useState<'retiro' | 'delivery'>(order?.deliveryMode ?? 'retiro');
   const [address, setAddress] = useState(order?.deliveryAddress ?? '');
   const [notes, setNotes] = useState(order?.notes ?? '');
@@ -29,15 +30,20 @@ export function OrderEditor({ order, products, disabled, onSave, onClose }: {
     try {
       const common = { deliveryMode: mode, ...(mode === 'delivery' ? { deliveryAddress: address.trim() } : {}), items, notes };
       const success = await onSave(order ? { ...common, expectedVersion: order.version } : {
-        ...common, channel, ...(externalOrderId.trim() ? { externalOrderId: externalOrderId.trim() } : {}), idempotencyKey: crypto.randomUUID(),
+        ...common, channel, ...(conversationId ? { conversationId } : {}), ...(externalOrderId.trim() ? { externalOrderId: externalOrderId.trim() } : {}), idempotencyKey: crypto.randomUUID(),
       });
       if (success) onClose();
     } finally { saving.current = false; }
   }}><fieldset disabled={disabled}>
-    <div className="form-grid"><label>Canal<select value={channel} disabled={!!order} onChange={(e) => setChannel(e.target.value as Channel)}>
+    <div className="form-grid"><label>Canal<select aria-label="Canal" value={channel} disabled={!!order} onChange={(e) => { setChannel(e.target.value as Channel); setConversationId(''); }}>
       {Object.entries(channels).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
+    <label>Conversación de origen (opcional)<select aria-label="Conversación de origen (opcional)" value={conversationId} disabled={!!order} onChange={event => setConversationId(event.target.value)}>
+      <option value="">Sin conversación vinculada</option>{conversations.filter(item => item.channel === channel).map(item =>
+        <option key={item.id} value={item.id}>{item.externalCustomerId} · #{shortId(item.id)}</option>)}
+      {order?.conversationId && !conversations.some(item => item.id === order.conversationId) && <option value={order.conversationId}>Conversación #{shortId(order.conversationId)}</option>}
+    </select></label>
     <label>Identificador externo (opcional)<input value={externalOrderId} disabled={!!order} maxLength={200} onChange={(e) => setExternalOrderId(e.target.value)} /></label>
-    <label>Entrega<select value={mode} onChange={(e) => setMode(e.target.value as 'retiro' | 'delivery')}><option value="retiro">Retiro en local</option><option value="delivery">Delivery</option></select></label>
+    <label>Entrega<select aria-label="Entrega" value={mode} onChange={(e) => setMode(e.target.value as 'retiro' | 'delivery')}><option value="retiro">Retiro en local</option><option value="delivery">Delivery</option></select></label>
     {mode === 'delivery' && <label>Dirección<input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} required /></label>}</div>
     <div className="editor-items">{items.map((item, index) => <div className="editor-line" key={index}>
       <label>Producto {index + 1}<select required value={item.productId} onChange={(e) => update(index, { productId: e.target.value })}>
@@ -47,7 +53,7 @@ export function OrderEditor({ order, products, disabled, onSave, onClose }: {
       <button type="button" aria-label={`Quitar producto ${index + 1}`} disabled={items.length === 1} onClick={() => setItems((rows) => rows.filter((_, i) => i !== index))}>Quitar</button>
     </div>)}</div>
     <button type="button" disabled={items.length >= 100} onClick={() => setItems((rows) => [...rows, { productId: '', quantity: 1, notes: '' }])}>+ Agregar producto</button>
-    <label>Observaciones del pedido<textarea value={notes} maxLength={1000} rows={2} onChange={(e) => setNotes(e.target.value)} /></label>
+    <label>Observaciones del pedido<textarea aria-label="Observaciones del pedido" value={notes} maxLength={1000} rows={2} onChange={(e) => setNotes(e.target.value)} /></label>
     <div className="editor-footer"><p>Estimación: <strong>{money(estimate)}</strong><span className="small-text">El servidor calcula el total al guardar.</span></p><button className="primary" type="submit">{order ? 'Guardar cambios y recalcular' : 'Guardar borrador'}</button></div>
   </fieldset>{error && <p role="alert" className="error-message">{error}</p>}</form></section>;
 }

@@ -58,8 +58,16 @@ export const marketplaceCommandSchema = z.object({
   reason: z.string().trim().max(500).default(''),
 }).strict().refine(value => value.action !== 'reject' || value.reason.length > 0, 'Indica el motivo del rechazo.');
 
+export const marketplaceReconciliationSchema = z.object({
+  expectedAttempt: z.number().int().min(0).max(2147483647),
+  acceptanceStatus: z.enum(['pending', 'accepted', 'rejected', 'cancelled']),
+  actionApplied: z.boolean(),
+  evidence: z.string().trim().min(10).max(1000),
+}).strict();
+
 export type ExternalOrderInput = z.infer<typeof externalOrderInputSchema>;
 export type MarketplaceEvent = z.infer<typeof marketplaceEventSchema>;
 export type MarketplaceMapping = z.infer<typeof marketplaceMappingSchema>;
 export type MarketplaceCommand = z.infer<typeof marketplaceCommandSchema>;
+export type MarketplaceReconciliation = z.infer<typeof marketplaceReconciliationSchema>;
 export type MarketplaceChannel = z.infer<typeof marketplaceChannelSchema>;

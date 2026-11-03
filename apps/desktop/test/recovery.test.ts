@@ -69,6 +69,14 @@ test('tampered journal fails closed without erasing its original recovery eviden
 test('journal permits only valid known business bodies and never login, bearer fields, external routes or arbitrary payloads', () => {
   assert.ok(isRecoverableWrite(draft()));
   assert.ok(isRecoverableWrite({ path: `/marketplaces/events/${user}/retry`, method: 'POST', body: {} }));
+  assert.ok(isRecoverableWrite({ path: `/conversations/${user}/messages/${secondUser}/useful-response`, method: 'POST', body: { responseMessageId: user } }));
+  assert.equal(isRecoverableWrite({ path: `/conversations/${user}/messages/${secondUser}/useful-response`, method: 'POST', body: { responseMessageId: user, markedBy: secondUser } }), false);
+  const reconciliation = { path: `/marketplaces/commands/${user}/reconcile`, method: 'POST', body: { acceptanceStatus: 'accepted', actionApplied: true, evidence: 'Comprobante sintético revisado', expectedAttempt: 1 } };
+  assert.ok(isRecoverableWrite(reconciliation));
+  for (const body of [{ ...reconciliation.body, evidence: '   ' }, { ...reconciliation.body, evidence: 'x'.repeat(1001) },
+    { ...reconciliation.body, acceptanceStatus: 'uncertain' }, { ...reconciliation.body, actionApplied: 'true' },
+    { ...reconciliation.body, expectedAttempt: undefined }, { ...reconciliation.body, expectedAttempt: -1 }, { ...reconciliation.body, expectedAttempt: 1.5 },
+    { ...reconciliation.body, token: 'secret' }]) assert.equal(isRecoverableWrite({ ...reconciliation, body }), false);
   for (const write of [
     { path: '/auth/login', method: 'POST', body: { username: 'x', password: 'secret' } },
     { path: 'https://external.example/orders', method: 'POST', body: {} },

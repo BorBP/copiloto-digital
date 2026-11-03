@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export * from './channels.js';
 export * from './marketplaces.js';
+export * from './pilot.js';
 
 export const channelSchema = z.enum(['whatsapp', 'pedidosya', 'uber_eats', 'manual']);
 export const orderStatusSchema = z.enum([
@@ -110,6 +111,7 @@ export const usefulResponseSchema = z.object({
 export const metricsQuerySchema = z.object({
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
+  scope: z.enum(['operational','simulated','all']).optional(),
 }).strict().refine((value) => (!value.from || Number.isFinite(Date.parse(value.from))) &&
   (!value.to || Number.isFinite(Date.parse(value.to))) &&
   (!value.from || !value.to || Date.parse(value.from) < Date.parse(value.to)), {

@@ -40,27 +40,57 @@ export async function markUsefulResponse(pool: Pool, actor: Actor, conversationI
 export async function getMetrics(pool: Pool, window: MetricsQuery = {}) {
   const from = window.from ? new Date(window.from).toISOString() : null;
   const to = window.to ? new Date(window.to).toISOString() : null;
+  const scope=window.scope ?? 'operational';
+  const messageScope=`($3='all' OR (($3='simulated')=EXISTS(SELECT 1 FROM channel_events ce WHERE ce.conversation_id=m.conversation_id AND ce.mode='simulated')))`;
+  const orderScope=`($3='all' OR (($3='simulated')=(EXISTS(SELECT 1 FROM marketplace_orders mp WHERE mp.order_id=o.id AND mp.environment='sandbox')
+    OR EXISTS(SELECT 1 FROM channel_events ce WHERE (ce.order_id=o.id OR ce.conversation_id=o.conversation_id) AND ce.mode='simulated'))))`;
+  const eventScope=`($3='all' OR (($3='simulated')=(e.mode='simulated')))`;
+  const args=[from,to,scope];
   return transaction(pool, async (client) => {
     await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const orders = await client.query(`SELECT status,count(*)::int AS count FROM orders
-      WHERE ($1::timestamptz IS NULL OR created_at >= $1) AND ($2::timestamptz IS NULL OR created_at < $2)
-      GROUP BY status ORDER BY status`, [from, to]);
-    const messages = await client.query(`SELECT count(*)::int AS total FROM messages
-      WHERE ($1::timestamptz IS NULL OR received_at >= $1) AND ($2::timestamptz IS NULL OR received_at < $2)`, [from, to]);
+    const orders = await client.query(`SELECT status,count(*)::int AS count FROM orders o
+      WHERE ($1::timestamptz IS NULL OR created_at >= $1) AND ($2::timestamptz IS NULL OR created_at < $2) AND ${orderScope}
+      GROUP BY status ORDER BY status`, args);
+    const messages = await client.query(`SELECT count(*)::int AS total FROM messages m
+      WHERE ($1::timestamptz IS NULL OR received_at >= $1) AND ($2::timestamptz IS NULL OR received_at < $2) AND ${messageScope}`, args);
     const currentQueue = await client.query("SELECT count(*)::int AS count FROM conversations WHERE mode='human'");
     const response = await client.query(`SELECT count(*)::int AS inbound,
       count(first_useful_response_at)::int AS samples,
       percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM first_useful_response_at-received_at)) AS median_seconds,
       100.0*count(*) FILTER(WHERE first_useful_response_at-received_at < interval '60 seconds')/
         nullif(count(first_useful_response_at),0) AS percent_under_60
-      FROM messages WHERE direction='inbound' AND ($1::timestamptz IS NULL OR received_at >= $1)
-        AND ($2::timestamptz IS NULL OR received_at < $2)`, [from, to]);
+      FROM messages m WHERE direction='inbound' AND ($1::timestamptz IS NULL OR received_at >= $1)
+        AND ($2::timestamptz IS NULL OR received_at < $2) AND ${messageScope}`, args);
+    const marketplaces=(await client.query(`SELECT count(*)::int AS total,count(order_id)::int AS imported,
+      count(*) FILTER(WHERE status IN ('review','changed','failed'))::int AS review,
+      count(*) FILTER(WHERE status='cancelled')::int AS cancelled,
+      count(*) FILTER(WHERE environment='production')::int AS production,
+      count(*) FILTER(WHERE environment='sandbox')::int AS sandbox
+      FROM marketplace_orders WHERE ($1::timestamptz IS NULL OR created_at >= $1) AND ($2::timestamptz IS NULL OR created_at < $2)
+      AND ($3='all' OR (($3='simulated')=(environment='sandbox')))`,args)).rows[0];
+    const assistant=(await client.query(`SELECT count(*)::int AS received,
+      count(*) FILTER(WHERE e.status='human_required')::int AS human,
+      count(*) FILTER(WHERE e.status='failed')::int AS failed,
+      count(o.id)::int AS prepared,
+      count(*) FILTER(WHERE o.mode='simulated' AND o.status='simulated')::int AS simulated,
+      count(*) FILTER(WHERE o.mode='live' AND o.status='sent')::int AS accepted,
+      count(*) FILTER(WHERE o.mode='live' AND EXISTS(SELECT 1 FROM channel_receipts r WHERE r.channel=o.channel AND r.provider_message_id=o.provider_message_id AND r.status IN ('delivered','read')))::int AS delivered,
+      count(*) FILTER(WHERE o.mode='live' AND EXISTS(SELECT 1 FROM channel_receipts r WHERE r.channel=o.channel AND r.provider_message_id=o.provider_message_id AND r.status='read'))::int AS read
+      FROM channel_events e LEFT JOIN outbound_messages o ON o.event_id=e.id
+      WHERE ($1::timestamptz IS NULL OR e.created_at >= $1) AND ($2::timestamptz IS NULL OR e.created_at < $2) AND ${eventScope}`,args)).rows[0];
     const stats = response.rows[0];
     return {
       ordersTotal: orders.rows.reduce((sum: number, row) => sum + row.count, 0),
       ordersByStatus: orders.rows.map((row) => ({ status: row.status as string, count: row.count as number })),
       messagesTotal: messages.rows[0].total as number,
       conversationsAwaitingHuman: currentQueue.rows[0].count as number,
+      scope,
+      marketplaces:{recordsTotal:marketplaces.total,ordersAutoEntered:marketplaces.imported,reviewRecords:marketplaces.review,
+        cancelledRecords:marketplaces.cancelled,productionRecords:marketplaces.production,sandboxRecords:marketplaces.sandbox,
+        note:'Registros y borradores importados; no acreditan aceptación comercial, entrega ni ahorro. Cohorte por recepción local.'},
+      assistant:{receivedEvents:assistant.received,preparedResponses:assistant.prepared,humanRequiredEvents:assistant.human,failedEvents:assistant.failed,
+        simulatedResponses:assistant.simulated,providerAcceptedResponses:assistant.accepted,providerDeliveredResponses:assistant.delivered,providerReadResponses:assistant.read,
+        note:'Preparada, aceptada por adaptador, entrega informada y resolución útil son medidas distintas. Contadores por evento recibido; no certifican resolución automática.'},
       usefulResponse: {
         samples: stats.samples as number,
         medianSeconds: stats.median_seconds === null ? null : Number(stats.median_seconds),
