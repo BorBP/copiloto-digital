@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import '../src/env.js';
-import { hashPassword, normalizeUsername, validatePassword, type Actor } from '../src/auth.js';
+import { hashPassword, normalizeUsername, validatePassword, USER_LIFECYCLE_LOCK, type Actor } from '../src/auth.js';
 import { transaction } from '../src/database.js';
 
 const technicalUsername = 'copiloto-assistant';
@@ -68,7 +68,7 @@ export async function manageUser(pool: pg.Pool, action: UserAction, rawUsername:
   return transaction(pool, async client => {
     // Serialize admin lifecycle decisions; two concurrent disables cannot remove
     // the last active administrator. Support runs with the administrative DB role.
-    await client.query('SELECT pg_advisory_xact_lock(2701027)');
+    await client.query('SELECT pg_advisory_xact_lock($1)',[USER_LIFECYCLE_LOCK]);
     const result = await client.query('SELECT id,username,role,active FROM users WHERE username=$1 FOR UPDATE', [username]);
     const user = result.rows[0];
     if (!user || user.id === technicalId) throw new Error('COPILOTO_USERNAME no corresponde a una cuenta de personal.');

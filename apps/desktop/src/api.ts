@@ -32,9 +32,20 @@ export class Api {
     this.timeoutMs = timeoutMs;
   }
   async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    // Requests carry the session token. Validate the resolved destination before
+    // fetch so malformed paths cannot change host/port when this client is used
+    // outside the renderer's additional CSP protection.
+    let target: URL;
+    try {
+      if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || /[\\\u0000-\u0020]/.test(path)) throw new Error();
+      target = new URL(path, this.base);
+      if (target.origin !== this.base || target.username || target.password || target.hash) throw new Error();
+    } catch {
+      throw new ApiError(422, 'INVALID_API_PATH', 'La solicitud debe usar una ruta del servidor configurado.');
+    }
     let response: Response;
     try {
-      response = await fetch(`${this.base}${path}`, {
+      response = await fetch(target.href, {
         method, headers: { ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

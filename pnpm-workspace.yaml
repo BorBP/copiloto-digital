@@ -2,6 +2,12 @@ packages:
   - apps/*
   - packages/*
 
+# Modern minimatch keeps the named API used by the packager. Legacy 3/5
+# consumers require the callable CommonJS API and do not have the affected
+# globparts optimizer; see docs/SEGURIDAD_SISTEMA.md for the advisory assessment.
+overrides:
+  'minimatch@>=9 <11.0.1': 11.0.4
+
 allowBuilds:
   esbuild: true
   electron: true

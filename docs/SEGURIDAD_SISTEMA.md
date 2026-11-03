@@ -1,0 +1,60 @@
+# Revisión y pruebas de seguridad — 3 de noviembre de 2026
+
+Responsable: **Boris Baier**. Base revisada: `3b1b97ab4c8a98ace535b6876d70839e980c0090`. Rama de corrección: `codex/auditoria-seguridad`. Alcance autorizado: código del proyecto, API/PostgreSQL de pruebas y Electron con datos sintéticos. No se ejecutaron ataques contra WhatsApp, Uber Eats, PedidosYa, OpenAI, GitHub ni infraestructura ajena. npm/GitHub se consultaron únicamente para avisos y versiones de dependencias.
+
+## Hallazgos corregidos
+
+Las prioridades siguientes son una evaluación del proyecto, no puntuaciones CVSS ni una certificación de ausencia de vulnerabilidades. Los requisitos previos de cada caso son parte de su impacto.
+
+| ID | Hallazgo y condición de explotación | Corrección y evidencia |
+|---|---|---|
+| SEC-01 · media | Un login que había leído el hash anterior podía emitir una sesión después de que soporte completara el reset de contraseña. También podía emitirla después de una desactivación, aunque en ese caso la comprobación de cuenta activa impedía usarla. Requiere una autenticación válida iniciada antes del cambio. | La creación de sesión revalida hash/actividad dentro de una transacción coordinada con la CLI de usuarios. El bloqueo se adquiere después de scrypt; conserva el permiso de sólo lectura de `users` del rol runtime. Se prueban ambos órdenes de la carrera y que no queden sesiones antiguas. |
+| SEC-02 · disponibilidad | La limitación por IP no acotaba el número global de trabajos de login: intentos desde distintas IP podían encolar consultas y scrypt. El ensayo controlado dejó entrar doce consultas a la vez. | Máximo de cuatro logins en curso por proceso API; los restantes reciben 429/Retry-After antes de entrar a PostgreSQL. Se conserva el límite de diez intentos/minuto por IP y se comprueba que X-Forwarded-For falsificado no lo eluda. No equivale a protección contra ataques volumétricos de red. |
+| SEC-03 · media condicionada | La respuesta del proveedor LLM se leía completa antes de verificar su tamaño. Una respuesta externa excesiva/chunked podía consumir memoria por encima del límite. El endpoint es fijo; no se demostró que un usuario pudiera controlar la respuesta del proveedor real. | Lectura limitada a 1.000.000 bytes durante el stream, buffer de tamaño acotado, cancelación por exceso/error/aborto y UTF-8 estricto. Fixture de 2,4 MB que antes se consumía completo ahora se interrumpe. |
+| SEC-04 · media local | El respaldo comprobaba el dump, pero podía copiar un manifest de disco distinto de la evidencia en memoria. Una manipulación local podía introducir bytes ajenos o metadata falsa y permitir retención sobre una copia inválida. | Se comprueban ruta/tipo/tamaño/estructura y coherencia del manifest; se genera una copia canónica y se verifica antes de eliminar pares antiguos. Cuatro regresiones fallaban antes; se conserva un caso de copia válida. |
+| SEC-05 · media de configuración | Reutilizar un rol PostgreSQL con concesiones previas podía conservar CREATE, TRUNCATE/TRIGGER y permisos/defaults de secuencias que la política runtime pretendía quitar. Requiere ese estado previo del rol y acceso a su conexión, no un bypass HTTP demostrado. | Se revocan ACL directas y defaults anteriores antes de conceder los mínimos. Las pruebas crean su propia base/rol, introducen concesiones obsoletas y verifican rechazo real con SQLSTATE 42501. El login sigue funcionando sin poder modificar usuarios. |
+
+## Refuerzos y dependencias
+
+- **Destino del token del escritorio:** `Api.request` valida ruta y origen antes de enviar Bearer. Se reprodujo la concatenación anterior contra otro puerto loopback con un token sintético. Los callers actuales no aceptan rutas de usuario y la CSP ya bloqueaba destinos distintos en el renderer: es un refuerzo de biblioteca, no una exfiltración remota confirmada de la interfaz.
+- **Clave confundida con modelo:** se rechaza configurar la API key como identificador del modelo, evitando publicarla como metadata de estado/ejecución. Depende de una equivocación administrativa; no es un fallo de autenticación remoto.
+- **minimatch:** se actualizaron las dependencias modernas 9/10 del empaquetador a **11.0.4** mediante override limitado. El caso controlado de ocho grupos producía 256 entradas ignorando un límite de 32; la versión corregida respeta el límite. El CI comprueba ese comportamiento y la compatibilidad de las ramas antiguas.
+
+El [aviso del mantenedor](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) identifica la amplificación del optimizador de globparts; el [parche oficial](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8) limita expansión y comparaciones. El [registro de GitHub/npm](https://github.com/advisories/GHSA-g3hv-75wg-m249) declara un rango más amplio `<11.0.1`.
+
+**Aviso residual declarado:** la auditoría completa sigue reportando un aviso moderado para `minimatch` **3.1.5 y 5.1.9**, transitivos del empaquetador. Esas ramas no contienen el optimizador `firstPhasePreProcess` afectado; las pruebas lo verifican sobre las dependencias realmente resueltas. Se conservan porque sus consumidores requieren la API CommonJS invocable. No se ignoró ni suprimió el aviso del registro. La auditoría de dependencias de producción devuelve **cero avisos** a la fecha de ejecución. Esto no cubre todo Chromium/Electron, el sistema operativo ni vulnerabilidades publicadas después.
+
+## Controles de ataque comprobados
+
+| Área | Casos ejercitados | Resultado |
+|---|---|---|
+| SQL y contratos | Metacaracteres SQL en producto/conversación/mensaje/notas; inyección en UUID/filtros/paginación; mass assignment de precio, estado, confirmación y actor. | El texto se conserva como datos; identificadores/campos ajenos se rechazan. No se observó SQLi ni cambio de importe/actor no autorizado. |
+| Autenticación | Token falso, cabeceras de rol/identidad, prototype keys, reset/disable concurrentes, intentos distribuidos e IP reenviada falsificada. | Sin bypass en los casos ejercitados; carreras y cola de login corregidas. |
+| Roles/IDs | Cocina intenta consultar un borrador conocido, historial, mensajes, métricas y piloto, además de acciones de atención/administración. | 401/403/422 según autenticación/rol/contrato, sin datos privados ni escritura indebida. |
+| Webhooks/SSRF | HMAC/JWT alterados, confusión de algoritmo, callbacks privados/ajenos y URL de detalle de Uber controlada en payload. | Firmas y origen/path/redirect bloquean los casos; transporte simulado, sin sondas a redes externas. |
+| LLM | Respuesta excesiva, aborto, UTF-8 inválido y salidas/instrucciones que intentan confirmar, cambiar catálogo o saltar revisión humana. | Corte seguro y validación/derivación; sin ejecución de herramientas ni confirmación automática en los casos probados. |
+| Electron | XSS almacenado en catálogo/mensajes/notas; script inline/eval desde script normal; Node/sandbox; popup/navegación; storage de credenciales y journal manipulado. | Cinco recorridos de seguridad pasan. No se confirmó XSS/RCE; contraseñas/tokens no se persisten en storage. Las observaciones de cliente de un journal pendiente son datos de negocio y requieren protección del perfil Windows. |
+| Repositorio | Escaneo por patrones de claves privadas/OpenAI/AWS y archivos privados `.env` versionados. | Sin candidatos en el árbol analizado. Es un escaneo por patrones, no una garantía sobre todas las formas posibles de secreto ni todo el historial. |
+
+## Repetición y evidencias
+
+Ejecutar desde la raíz, con Node 24 y dependencias del lockfile:
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd check
+pnpm.cmd security:dependencies
+# TEST_DATABASE_URL debe estar definida privadamente para PostgreSQL de pruebas.
+pnpm.cmd test:integration
+pnpm.cmd security:desktop
+```
+
+Las suites PostgreSQL nunca sustituyen `TEST_DATABASE_URL` por la base operativa. Los casos de permisos necesitan privilegios administrativos únicamente en el clúster de pruebas para crear/eliminar sus propias bases y roles. Una prueba omitida no cuenta como aprobada. Los scripts de soporte siguen usando la cuenta administrativa; no entregar esas credenciales al escritorio.
+
+La evidencia final se consolida en `docs/evidencias/seguridad-sistema.json`, con el commit del código, resultados, avisos residuales y límites. Los logs de reproducción permanecen en `tmp/` y no se publican con tokens o datos personales. Las capturas y la demo del tramo 2 anterior siguen siendo históricas; el nuevo paquete debe identificarse por su propio manifest.
+
+## Aplicación y límites
+
+No se agregan ni cambian migraciones. Para que el servidor use los fixes hay que actualizar/recompilar/reiniciar API y escritorio; volver a ejecutar `db:runtime-role` con la cuenta de operaciones para retirar concesiones antiguas del servidor real. El script de respaldo actualizado se usa en la tarea programada correspondiente. No se cambiaron contraseñas, permisos ni respaldos operativos del usuario durante las pruebas.
+
+Queda fuera de esta ejecución: infraestructura HTTPS todavía no provisionada, proveedor/cuenta real, pruebas de red volumétricas, pentest de un host público, acceso físico/malware en Windows y piloto del restaurante. Deben verificarse cuando exista ese entorno. Los resultados describen los casos ensayados; no certifican que el sistema sea invulnerable.
