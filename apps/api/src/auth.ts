@@ -103,6 +103,7 @@ export function createAuth(pool: Pool) {
       // Advisory locking preserves the runtime role's read-only users access.
       // No connection or lock is held while computing scrypt.
       return transaction(pool,async client=>{
+      await client.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
       await client.query('SELECT pg_advisory_xact_lock($1)',[USER_LIFECYCLE_LOCK]);
       const issued = await client.query<Pick<UserRow, 'id' | 'username' | 'display_name' | 'role'>>(`
         WITH checked_user AS MATERIALIZED (

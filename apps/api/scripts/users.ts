@@ -68,6 +68,7 @@ export async function manageUser(pool: pg.Pool, action: UserAction, rawUsername:
   return transaction(pool, async client => {
     // Serialize admin lifecycle decisions; two concurrent disables cannot remove
     // the last active administrator. Support runs with the administrative DB role.
+    await client.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await client.query('SELECT pg_advisory_xact_lock($1)',[USER_LIFECYCLE_LOCK]);
     const result = await client.query('SELECT id,username,role,active FROM users WHERE username=$1 FOR UPDATE', [username]);
     const user = result.rows[0];
