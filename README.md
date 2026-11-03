@@ -209,6 +209,7 @@ Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede
 - [Piloto, indicadores, contingencias y demo](docs/PILOTO_Y_OPERACION.md).
 - [Activación real de WhatsApp, Uber Eats y PedidosYa](docs/ACTIVACION_CANALES.md).
 - [Evaluación del asistente local y remoto](docs/EVALUACION_ASISTENTE.md).
+- [Grabación de la demo sintética](docs/GRABAR_DEMO.md).
 - [Operación, respaldo y backend HTTPS](docs/OPERACION_CIERRE.md).
 - [API y permisos](docs/API_BORIS.md).
 - [Escritorio y otra dirección de API](apps/desktop/README.md).

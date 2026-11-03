@@ -1,0 +1,58 @@
+{
+  "version": "0.1.0",
+  "electronVersion": "42.11.18",
+  "arch": "x64",
+  "platform": "win32",
+  "generatedAt": "2026-11-03T02:12:51.889Z",
+  "signed": false,
+  "apiOrigin": "http://127.0.0.1:3001",
+  "artifacts": [
+    {
+      "file": "Copiloto-Digital-0.1.0-x64-portable.exe",
+      "bytes": 101096803,
+      "sha256": "03e9d868efa306b24e8700b7f93cc11b001ac9ec037a183be1fc919522d7df4c"
+    },
+    {
+      "file": "Copiloto-Digital-0.1.0-x64-setup.exe",
+      "bytes": 111396863,
+      "sha256": "682a3a2b68fa306ff5dd5355776782c01c7ae94b6355dac669e59930fb1eab8b"
+    }
+  ],
+  "sourceCommit": "a7d14c4284edac608064895b803ee030e1f04cf4",
+  "sourceWorkingTreeDirty": false,
+  "packagedFiles": [
+    {
+      "file": "dist-electron/main.js",
+      "sha256": "cebc1f7ab14ac8b0b8e685a575a44f2b812c9935209e4ea9f3d994e19aa6d7c4"
+    },
+    {
+      "file": "dist-electron/main.js.map",
+      "sha256": "babaf01f35a896658c46e1f2293744254bdab15ee5031b0d9305d1edcb9c9e9f"
+    },
+    {
+      "file": "dist-electron/preload.cjs",
+      "sha256": "d8d55c0285ab075f5d38fedc0468424232042b0c3fb7a2764fa3bf9f03baf6f1"
+    },
+    {
+      "file": "dist-electron/preload.cjs.map",
+      "sha256": "51f15c0ea90536d4d22699b2b7056550dab7517edd1da177ebbfb5f2539af81c"
+    },
+    {
+      "file": "dist/assets/index-CuXBUMoX.css",
+      "sha256": "8f8baadfddd3abaffb3b2b3664ace82e31a196b634e47f1bf330027a4addee62"
+    },
+    {
+      "file": "dist/assets/index-DPDL7Bxf.js",
+      "sha256": "1d88153f9a6a73a06e4ca4b9cccdb4d7444cf5909ba17a39aa0c961b7b1f0ba7"
+    },
+    {
+      "file": "dist/index.html",
+      "sha256": "17e92931605ed2b0ac92110c1dc8f32b834e8b8592a40c7cfc395eaeff0b49c8"
+    },
+    {
+      "file": "package.json",
+      "sha256": "bd0177d03e300e488fc7ce02436e305e1fc3fa9b2178081a4d019d92ed871caa"
+    }
+  ],
+  "cleanMachineInstallationVerified": false
+}

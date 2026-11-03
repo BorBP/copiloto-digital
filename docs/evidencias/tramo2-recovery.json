@@ -1,0 +1,232 @@
+{
+  "formatVersion": 1,
+  "startedAt": "2026-11-03T02:09:14.885Z",
+  "status": "passed",
+  "sourceCommit": "a7d14c4284edac608064895b803ee030e1f04cf4",
+  "sourceWorkingTreeDirty": false,
+  "databases": {
+    "source": "copiloto_recovery_ef1769cd78c742a3bd1b947f53622ecb",
+    "restored": "copiloto_recovery_3d21272622ba4bd1aa483966db305a7c"
+  },
+  "checks": {
+    "pilotCliReplaysAndExportsCoverageWithoutCredentials": true,
+    "httpWorkflow": true,
+    "restartPersistsSessionOrderMessagesAndHistory": true,
+    "backupArtifactChecksumVerified": true,
+    "restoreMatchesEveryTable": true,
+    "restoredApiAcceptsSessionLoginOrderAndReplay": true,
+    "channelInboxOutboxAndUsagePersist": true,
+    "marketplaceInboxSnapshotsMappingsCommandsAndAuditPersist": true,
+    "marketplaceReconciliationReplayWithoutDuplicateAudit": true,
+    "pilotObservationAndMetricSnapshotPersist": true
+  },
+  "cleanup": {
+    "dropped": [
+      "copiloto_recovery_ef1769cd78c742a3bd1b947f53622ecb",
+      "copiloto_recovery_3d21272622ba4bd1aa483966db305a7c"
+    ],
+    "failed": []
+  },
+  "fixtureIds": {
+    "userId": "59d574ee-1084-4dc2-9406-0bdc804641ca",
+    "productId": "6383f97f-eaa6-4fa7-baef-47c738753559",
+    "orderId": "c38e28b3-7a15-4613-83b6-dbaf1d59feed",
+    "conversationId": "3f4f868d-ce50-40dc-a1ac-bdb850e644c3",
+    "inboundMessageId": "0a58c44b-97a7-44ef-8208-6427beae867c",
+    "outboundMessageId": "7a939ed8-809d-4e3a-9787-e68e0c35a7a7",
+    "channelEventId": "ab621889-02a2-41bd-8a5b-5a2267afd04b",
+    "channelConversationId": "b255ea56-b310-4379-8c52-5b48537ae514",
+    "channelOutboundId": "8c5faf2c-8e0e-4476-b31e-c9f96c72c91a",
+    "channelRunId": "b5bdf1bf-5a47-4562-a529-6931d643041a",
+    "marketplaceOrderId": "579002cc-abaa-488f-9222-c9c7309151de",
+    "marketplaceCommandId": "e4a1cc78-47c4-4a7f-84c8-ccd3e915154f",
+    "pilotRunId": "973205ad-388b-4ffc-b549-2ea52edcd741"
+  },
+  "sourceSnapshot": {
+    "users": {
+      "rowCount": 2,
+      "sha256": "8fcb42cd50fa1ff1af66be4ea0518db3d728b9e39aeeb024f85a4accb4be9239"
+    },
+    "auth_sessions": {
+      "rowCount": 1,
+      "sha256": "7f8cb9f79d0c1013204c30bba825484c182a3ae16211bb1f5c15e4b2fa7340e2"
+    },
+    "products": {
+      "rowCount": 1,
+      "sha256": "03ac2c4cea735147be0a3320a82194a58a3db8d9dd25630377e73109b322998c"
+    },
+    "orders": {
+      "rowCount": 2,
+      "sha256": "e16d0fbed1fa54b2cc65357c6fc3a57d0f627c49ab4374f324f6c00c7ef10704"
+    },
+    "order_items": {
+      "rowCount": 2,
+      "sha256": "5ed29a20b1528b3f3e2a4ae27aeb5201d5b11bd2f2f71884a630119e3a73e967"
+    },
+    "order_status_history": {
+      "rowCount": 4,
+      "sha256": "9d2517f0e6387f08fa33b8057a1e12d7cb71da9521ee857646dafd9997543612"
+    },
+    "api_operations": {
+      "rowCount": 2,
+      "sha256": "45687be464e0f7bc162d905c64d9a10ee6f1ac0cafb0faf777897fc9f1100818"
+    },
+    "conversations": {
+      "rowCount": 2,
+      "sha256": "c9ae97626c8821fe69938fe71f385789490d01f0f5a9e0fe774a09e8948177b0"
+    },
+    "messages": {
+      "rowCount": 3,
+      "sha256": "6526289b346868e1a35905657bfff655f3441452712dd2a5248d05198587239b"
+    },
+    "app_settings": {
+      "rowCount": 1,
+      "sha256": "d550f6b0168ea304e8f88b8db9fbbdece0217a7c89e6c78992c1d077c6018299"
+    },
+    "schema_migrations": {
+      "rowCount": 7,
+      "sha256": "1c1d84d4ebc7044e06f9f16bb359bcac910ea76dedf8aa73ff42664e1564e121"
+    },
+    "channel_events": {
+      "rowCount": 1,
+      "sha256": "a5a078c4e47a53c058633719592cebd95efa7983a8e7969e38164a5d446d7ae2"
+    },
+    "outbound_messages": {
+      "rowCount": 1,
+      "sha256": "6c7ab4b474f24349f5c5c4c0cce684db0b938b40312f1dc43121031b8c8f57d6"
+    },
+    "llm_runs": {
+      "rowCount": 1,
+      "sha256": "570afece59aa0811fd0f01f1782d6da467da3c1c90c66eb820363b9f5ce470a5"
+    },
+    "channel_receipts": {
+      "rowCount": 1,
+      "sha256": "9830b54825dccb498c47b39050a9e5af79866eb4d16cf68cdea515aab47ae954"
+    },
+    "marketplace_events": {
+      "rowCount": 1,
+      "sha256": "a4edd908628fd26a8307e76bcdabaf8115c05fb858bb1a5518bf2f975a2083ec"
+    },
+    "marketplace_orders": {
+      "rowCount": 1,
+      "sha256": "69b4ed69d616acf81d3a8eadb862dae906fdf343a3ed761b79282a9d8d88b1ce"
+    },
+    "marketplace_product_mappings": {
+      "rowCount": 1,
+      "sha256": "451a2a4a6958985e8645701744ac8b917418f5612a7ee9ae66f42d38439585ae"
+    },
+    "marketplace_commands": {
+      "rowCount": 1,
+      "sha256": "f08111b5aef7fd320de26392eba4628c9d6cdaac41839eb0176e9f0af735a528"
+    },
+    "marketplace_audit": {
+      "rowCount": 3,
+      "sha256": "600bbebc466047ba1c442b472a85522e2f9f9901cdc904b1de29b107131f8b29"
+    },
+    "pilot_runs": {
+      "rowCount": 1,
+      "sha256": "47be7ec76d559acbd4607db23eb99c111212f9703b4d31f1feaec0b75ac44d9c"
+    },
+    "marketplace_reconciliations": {
+      "rowCount": 1,
+      "sha256": "28ae4760f54347ceafc4ca3584f7da49b595b54cb387592b4dd795e352961f68"
+    }
+  },
+  "backup": {
+    "file": "copiloto_recovery_2026-11-03T02-09-19-385Z_e2994a1b-0305-46f2-8db3-494bb85a1233.dump",
+    "manifest": "copiloto_recovery_2026-11-03T02-09-19-385Z_e2994a1b-0305-46f2-8db3-494bb85a1233.dump.manifest.json",
+    "bytes": 89472,
+    "sha256": "f0c37eb68766ee123a0839433ec610777952a71ad5ac46f0f8115af8023aece6"
+  },
+  "restoredSnapshot": {
+    "users": {
+      "rowCount": 2,
+      "sha256": "8fcb42cd50fa1ff1af66be4ea0518db3d728b9e39aeeb024f85a4accb4be9239"
+    },
+    "auth_sessions": {
+      "rowCount": 1,
+      "sha256": "7f8cb9f79d0c1013204c30bba825484c182a3ae16211bb1f5c15e4b2fa7340e2"
+    },
+    "products": {
+      "rowCount": 1,
+      "sha256": "03ac2c4cea735147be0a3320a82194a58a3db8d9dd25630377e73109b322998c"
+    },
+    "orders": {
+      "rowCount": 2,
+      "sha256": "e16d0fbed1fa54b2cc65357c6fc3a57d0f627c49ab4374f324f6c00c7ef10704"
+    },
+    "order_items": {
+      "rowCount": 2,
+      "sha256": "5ed29a20b1528b3f3e2a4ae27aeb5201d5b11bd2f2f71884a630119e3a73e967"
+    },
+    "order_status_history": {
+      "rowCount": 4,
+      "sha256": "9d2517f0e6387f08fa33b8057a1e12d7cb71da9521ee857646dafd9997543612"
+    },
+    "api_operations": {
+      "rowCount": 2,
+      "sha256": "45687be464e0f7bc162d905c64d9a10ee6f1ac0cafb0faf777897fc9f1100818"
+    },
+    "conversations": {
+      "rowCount": 2,
+      "sha256": "c9ae97626c8821fe69938fe71f385789490d01f0f5a9e0fe774a09e8948177b0"
+    },
+    "messages": {
+      "rowCount": 3,
+      "sha256": "6526289b346868e1a35905657bfff655f3441452712dd2a5248d05198587239b"
+    },
+    "app_settings": {
+      "rowCount": 1,
+      "sha256": "d550f6b0168ea304e8f88b8db9fbbdece0217a7c89e6c78992c1d077c6018299"
+    },
+    "schema_migrations": {
+      "rowCount": 7,
+      "sha256": "1c1d84d4ebc7044e06f9f16bb359bcac910ea76dedf8aa73ff42664e1564e121"
+    },
+    "channel_events": {
+      "rowCount": 1,
+      "sha256": "a5a078c4e47a53c058633719592cebd95efa7983a8e7969e38164a5d446d7ae2"
+    },
+    "outbound_messages": {
+      "rowCount": 1,
+      "sha256": "6c7ab4b474f24349f5c5c4c0cce684db0b938b40312f1dc43121031b8c8f57d6"
+    },
+    "llm_runs": {
+      "rowCount": 1,
+      "sha256": "570afece59aa0811fd0f01f1782d6da467da3c1c90c66eb820363b9f5ce470a5"
+    },
+    "channel_receipts": {
+      "rowCount": 1,
+      "sha256": "9830b54825dccb498c47b39050a9e5af79866eb4d16cf68cdea515aab47ae954"
+    },
+    "marketplace_events": {
+      "rowCount": 1,
+      "sha256": "a4edd908628fd26a8307e76bcdabaf8115c05fb858bb1a5518bf2f975a2083ec"
+    },
+    "marketplace_orders": {
+      "rowCount": 1,
+      "sha256": "69b4ed69d616acf81d3a8eadb862dae906fdf343a3ed761b79282a9d8d88b1ce"
+    },
+    "marketplace_product_mappings": {
+      "rowCount": 1,
+      "sha256": "451a2a4a6958985e8645701744ac8b917418f5612a7ee9ae66f42d38439585ae"
+    },
+    "marketplace_commands": {
+      "rowCount": 1,
+      "sha256": "f08111b5aef7fd320de26392eba4628c9d6cdaac41839eb0176e9f0af735a528"
+    },
+    "marketplace_audit": {
+      "rowCount": 3,
+      "sha256": "600bbebc466047ba1c442b472a85522e2f9f9901cdc904b1de29b107131f8b29"
+    },
+    "pilot_runs": {
+      "rowCount": 1,
+      "sha256": "47be7ec76d559acbd4607db23eb99c111212f9703b4d31f1feaec0b75ac44d9c"
+    },
+    "marketplace_reconciliations": {
+      "rowCount": 1,
+      "sha256": "28ae4760f54347ceafc4ca3584f7da49b595b54cb387592b4dd795e352961f68"
+    }
+  },
+  "completedAt": "2026-11-03T02:09:24.635Z"
+}

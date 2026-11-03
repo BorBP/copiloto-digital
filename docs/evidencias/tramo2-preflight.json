@@ -1,0 +1,169 @@
+{
+  "kind": "integration_activation_preflight",
+  "formatVersion": 1,
+  "checkedAt": "2026-11-03T02:14:46.533Z",
+  "status": "pending_external_validation",
+  "channels": [
+    {
+      "name": "whatsapp",
+      "enabled": false,
+      "workerEnabled": false,
+      "configured": false,
+      "missingKeys": [
+        "WHATSAPP_APP_SECRET",
+        "WHATSAPP_VERIFY_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_GRAPH_VERSION"
+      ],
+      "realEndToEndVerified": false
+    },
+    {
+      "name": "uber_eats",
+      "enabled": false,
+      "workerEnabled": false,
+      "configured": false,
+      "missingKeys": [
+        "UBER_EATS_CLIENT_ID",
+        "UBER_EATS_CLIENT_SECRET",
+        "UBER_EATS_STORE_ID"
+      ],
+      "realEndToEndVerified": false,
+      "environment": "sandbox"
+    },
+    {
+      "name": "pedidosya",
+      "enabled": false,
+      "workerEnabled": false,
+      "configured": false,
+      "missingKeys": [
+        "PEDIDOSYA_USERNAME",
+        "PEDIDOSYA_PASSWORD",
+        "PEDIDOSYA_WEBHOOK_SECRET",
+        "PEDIDOSYA_REMOTE_ID"
+      ],
+      "realEndToEndVerified": false,
+      "officialOriginConfigured": true,
+      "environment": "sandbox"
+    }
+  ],
+  "llm": {
+    "provider": "rules",
+    "modelConfigured": false,
+    "keyConfigured": false,
+    "callBudgetConfigured": false,
+    "tokenBudgetConfigured": false,
+    "realEvaluationVerified": false,
+    "externalConfigured": false
+  },
+  "deployment": {
+    "domainConfigured": false
+  },
+  "configurationIssues": [
+    {
+      "component": "whatsapp",
+      "code": "MISSING_CONFIGURATION",
+      "key": "WHATSAPP_APP_SECRET"
+    },
+    {
+      "component": "whatsapp",
+      "code": "MISSING_CONFIGURATION",
+      "key": "WHATSAPP_VERIFY_TOKEN"
+    },
+    {
+      "component": "whatsapp",
+      "code": "MISSING_CONFIGURATION",
+      "key": "WHATSAPP_PHONE_NUMBER_ID"
+    },
+    {
+      "component": "whatsapp",
+      "code": "MISSING_CONFIGURATION",
+      "key": "WHATSAPP_ACCESS_TOKEN"
+    },
+    {
+      "component": "whatsapp",
+      "code": "MISSING_CONFIGURATION",
+      "key": "WHATSAPP_GRAPH_VERSION"
+    },
+    {
+      "component": "whatsapp",
+      "code": "CHANNEL_DISABLED"
+    },
+    {
+      "component": "whatsapp",
+      "code": "WORKER_DISABLED"
+    },
+    {
+      "component": "uber_eats",
+      "code": "MISSING_CONFIGURATION",
+      "key": "UBER_EATS_CLIENT_ID"
+    },
+    {
+      "component": "uber_eats",
+      "code": "MISSING_CONFIGURATION",
+      "key": "UBER_EATS_CLIENT_SECRET"
+    },
+    {
+      "component": "uber_eats",
+      "code": "MISSING_CONFIGURATION",
+      "key": "UBER_EATS_STORE_ID"
+    },
+    {
+      "component": "uber_eats",
+      "code": "CHANNEL_DISABLED"
+    },
+    {
+      "component": "uber_eats",
+      "code": "WORKER_DISABLED"
+    },
+    {
+      "component": "pedidosya",
+      "code": "MISSING_CONFIGURATION",
+      "key": "PEDIDOSYA_USERNAME"
+    },
+    {
+      "component": "pedidosya",
+      "code": "MISSING_CONFIGURATION",
+      "key": "PEDIDOSYA_PASSWORD"
+    },
+    {
+      "component": "pedidosya",
+      "code": "MISSING_CONFIGURATION",
+      "key": "PEDIDOSYA_WEBHOOK_SECRET"
+    },
+    {
+      "component": "pedidosya",
+      "code": "MISSING_CONFIGURATION",
+      "key": "PEDIDOSYA_REMOTE_ID"
+    },
+    {
+      "component": "pedidosya",
+      "code": "CHANNEL_DISABLED"
+    },
+    {
+      "component": "pedidosya",
+      "code": "WORKER_DISABLED"
+    },
+    {
+      "component": "deployment",
+      "code": "PUBLIC_HOST_NOT_CONFIGURED",
+      "key": "COPILOTO_DOMAIN"
+    }
+  ],
+  "endpoint": {
+    "attempted": false,
+    "ready": false,
+    "status": "not_requested"
+  },
+  "providerTrafficSent": false,
+  "realEndToEndVerified": false,
+  "productionReady": false,
+  "requiredEvidence": [
+    "whatsapp_signed_reception_and_reply",
+    "uber_originated_order_and_commercial_state",
+    "pedidosya_originated_order_and_commercial_state",
+    "provider_cancellations_and_recovery",
+    "operator_pilot_and_baseline"
+  ],
+  "note": "Configurado o /ready accesible no acredita un pedido recibido, permisos concedidos, envío externo ni piloto. No se envían pedidos ni credenciales."
+}

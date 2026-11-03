@@ -1,0 +1,191 @@
+{
+  "formatVersion": 1,
+  "kind": "stage2-technical-candidate",
+  "generatedAt": "2026-11-03T02:18:18.508Z",
+  "timezone": "America/Santiago",
+  "sourceCommit": "a7d14c4284edac608064895b803ee030e1f04cf4",
+  "branch": "codex/boris-validacion-entrega",
+  "productionAcceptanceComplete": false,
+  "validation": {
+    "typecheck": "passed",
+    "build": "passed",
+    "unit": {
+      "contracts": {
+        "tests": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0
+      },
+      "api": {
+        "tests": 88,
+        "passed": 88,
+        "failed": 0,
+        "skipped": 0
+      },
+      "desktop": {
+        "tests": 19,
+        "passed": 19,
+        "failed": 0,
+        "skipped": 0
+      },
+      "total": 132
+    },
+    "integration": {
+      "nodeReportedTests": 91,
+      "parentTests": 8,
+      "passed": 91,
+      "failed": 0,
+      "skipped": 0
+    },
+    "electron": {
+      "cases": 23,
+      "passed": 23,
+      "report": "tramo2-electron.json",
+      "cleanup": {
+        "databaseDropped": true,
+        "electronClosed": true,
+        "apiStopped": true,
+        "poolClosed": true,
+        "adminClosed": true,
+        "failures": []
+      }
+    },
+    "assistant": {
+      "provider": "rules",
+      "passed": 30,
+      "total": 30,
+      "report": "tramo2-asistente.json",
+      "realLlmInvoked": false
+    },
+    "recovery": {
+      "checks": 10,
+      "tables": 22,
+      "report": "tramo2-recovery.json",
+      "cleanup": {
+        "dropped": [
+          "copiloto_recovery_ef1769cd78c742a3bd1b947f53622ecb",
+          "copiloto_recovery_3d21272622ba4bd1aa483966db305a7c"
+        ],
+        "failed": []
+      }
+    },
+    "volume": {
+      "orders": 336,
+      "items": 1008,
+      "dataQueriesPerNonEmptyPage": 3,
+      "note": "Synthetic PostgreSQL fixture; no claim of restaurant peak capacity."
+    },
+    "deployment": {
+      "composeSyntax": "passed",
+      "linuxImage": {
+        "tag": "copiloto-api:tramo2-a7d14c4",
+        "id": "sha256:02b39df28c8501be723b7884f8c8bc330ec828afaec330a3bee7b2657d08bec8",
+        "builtLocally": true,
+        "published": false
+      },
+      "httpsDeployed": false
+    },
+    "localDatabase": {
+      "backupBeforeMigration": true,
+      "migrationsApplied": [
+        "006_pilot_measurements.sql",
+        "007_marketplace_reconciliation.sql"
+      ],
+      "providersActivated": false
+    },
+    "demo": {
+      "report": "tramo2-demo.json",
+      "chapters": 10,
+      "captionedDurationMs": 350003,
+      "video": {
+        "path": "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/page@a60b41accc864dbbfed74f0feaff9b51.webm",
+        "bytes": 18290431,
+        "sha256": "f1b1ae2a7431aa5acdf9410e7d7f33f16ee41b086ed4ac941ed9cd4d1e684fa9",
+        "audio": false,
+        "captions": true
+      },
+      "durationWithinFiveToSevenMinutes": true,
+      "audio": false
+    },
+    "windows": {
+      "manifest": "tramo2-windows-manifest.json",
+      "artifacts": [
+        {
+          "file": "Copiloto-Digital-0.1.0-x64-portable.exe",
+          "bytes": 101096803,
+          "sha256": "03e9d868efa306b24e8700b7f93cc11b001ac9ec037a183be1fc919522d7df4c"
+        },
+        {
+          "file": "Copiloto-Digital-0.1.0-x64-setup.exe",
+          "bytes": 111396863,
+          "sha256": "682a3a2b68fa306ff5dd5355776782c01c7ae94b6355dac669e59930fb1eab8b"
+        }
+      ],
+      "apiOrigin": "http://127.0.0.1:3001",
+      "signed": false,
+      "cleanMachineInstallationVerified": false
+    }
+  },
+  "publication": {
+    "pullRequest": "https://github.com/BorBP/copiloto-digital/pull/6",
+    "target": "test",
+    "merged": false,
+    "release": {
+      "url": "https://github.com/BorBP/copiloto-digital/releases/tag/untagged-66d1a9fc5d5c076a7a95",
+      "id": 432203712,
+      "draft": true,
+      "prerelease": true,
+      "tag": "tramo2-preview-a7d14c4",
+      "sourceCommit": "a7d14c4284edac608064895b803ee030e1f04cf4",
+      "assets": [
+        {
+          "name": "Copiloto-Digital-0.1.0-x64-portable.exe",
+          "bytes": 101096803,
+          "sha256": "03e9d868efa306b24e8700b7f93cc11b001ac9ec037a183be1fc919522d7df4c",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-66d1a9fc5d5c076a7a95/Copiloto-Digital-0.1.0-x64-portable.exe"
+        },
+        {
+          "name": "Copiloto-Digital-0.1.0-x64-setup.exe",
+          "bytes": 111396863,
+          "sha256": "682a3a2b68fa306ff5dd5355776782c01c7ae94b6355dac669e59930fb1eab8b",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-66d1a9fc5d5c076a7a95/Copiloto-Digital-0.1.0-x64-setup.exe"
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 1843,
+          "sha256": "4124cdae5c1b31cf48f9b0a07729e4ac60831ff8340c0e4dc69ae0e3dafc2d51",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-66d1a9fc5d5c076a7a95/manifest.json"
+        },
+        {
+          "name": "demo-tramo2-a7d14c4.webm",
+          "bytes": 18290431,
+          "sha256": "f1b1ae2a7431aa5acdf9410e7d7f33f16ee41b086ed4ac941ed9cd4d1e684fa9",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-66d1a9fc5d5c076a7a95/demo-tramo2-a7d14c4.webm"
+        },
+        {
+          "name": "demo-report.json",
+          "bytes": 3471,
+          "sha256": "ea94d440b6d7f7b9ca198e03a477f5a69addadae0b55ba685e4c64e2368194da",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-66d1a9fc5d5c076a7a95/demo-report.json"
+        }
+      ]
+    }
+  },
+  "pending": [
+    "Public HTTPS host and operational backup schedule",
+    "WhatsApp account and real reception/reply/callback validation",
+    "Uber Eats official access, mapping and sandbox/production activation",
+    "PedidosYa official POS access, mapping and sandbox/production activation",
+    "Optional remote LLM decision and authorized evaluation",
+    "Restaurant staff pilot, comparable baseline and observed six indicators",
+    "Installation and acceptance on another clean Windows PC",
+    "PR review, promotion and final stable release"
+  ],
+  "limitations": {
+    "realProvidersContacted": false,
+    "realRemoteLlmEvaluated": false,
+    "restaurantPilotVerified": false,
+    "businessSavingsMeasured": false,
+    "providerCostsMeasured": false
+  }
+}

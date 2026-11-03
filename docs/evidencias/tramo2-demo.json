@@ -1,0 +1,117 @@
+{
+  "kind": "synthetic-electron-demonstration",
+  "startedAt": "2026-11-03T02:09:01.357Z",
+  "sourceCommit": "a7d14c4284edac608064895b803ee030e1f04cf4",
+  "sourceHadUncommittedChanges": false,
+  "mode": "full-demonstration",
+  "realProvidersContacted": false,
+  "realLlmInvoked": false,
+  "restaurantPilotVerified": false,
+  "cleanWindowsInstallationVerified": false,
+  "captionsOnlyOverlay": true,
+  "chapters": [
+    {
+      "id": "01",
+      "title": "Un escritorio, tres roles",
+      "startedMs": 141,
+      "completedMs": 20001,
+      "status": "passed"
+    },
+    {
+      "id": "02",
+      "title": "Guardar y revisar el borrador",
+      "startedMs": 20001,
+      "completedMs": 55000,
+      "status": "passed"
+    },
+    {
+      "id": "03",
+      "title": "Catálogo agotado bloquea la confirmación",
+      "startedMs": 55000,
+      "completedMs": 80003,
+      "status": "passed"
+    },
+    {
+      "id": "04",
+      "title": "Confirmación humana para cocina",
+      "startedMs": 80003,
+      "completedMs": 105001,
+      "status": "passed"
+    },
+    {
+      "id": "05",
+      "title": "Cocina prepara y marca listo",
+      "startedMs": 105001,
+      "completedMs": 145002,
+      "status": "passed"
+    },
+    {
+      "id": "06",
+      "title": "Atención entrega y consulta historial",
+      "startedMs": 145002,
+      "completedMs": 165001,
+      "status": "passed"
+    },
+    {
+      "id": "07",
+      "title": "WhatsApp simulado y toma humana",
+      "startedMs": 165001,
+      "completedMs": 210002,
+      "status": "passed"
+    },
+    {
+      "id": "08",
+      "title": "Marketplace: importe externo y revisión",
+      "startedMs": 210002,
+      "completedMs": 265019,
+      "status": "passed"
+    },
+    {
+      "id": "09",
+      "title": "Métricas con cobertura y exportación CSV",
+      "startedMs": 265019,
+      "completedMs": 325020,
+      "status": "passed"
+    },
+    {
+      "id": "10",
+      "title": "Pendientes reales para cerrar la entrega",
+      "startedMs": 325020,
+      "completedMs": 350003,
+      "status": "passed"
+    }
+  ],
+  "screenshots": [
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-01.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-02.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-03.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-04.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-05.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-06.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-07.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-08.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-09.png",
+    "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-10.png"
+  ],
+  "video": {
+    "path": "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/page@a60b41accc864dbbfed74f0feaff9b51.webm",
+    "bytes": 18290431,
+    "sha256": "f1b1ae2a7431aa5acdf9410e7d7f33f16ee41b086ed4ac941ed9cd4d1e684fa9",
+    "audio": false,
+    "captions": true
+  },
+  "cleanup": {
+    "databaseDropped": true,
+    "electronClosed": true,
+    "apiStopped": true,
+    "poolClosed": true,
+    "adminClosed": true,
+    "failures": []
+  },
+  "rendererSha256": "9b76f621fcdd707390991cafa7083c2c5c9780bb215729675a9647bf75fc97e7",
+  "metricsExport": "tmp/system/d035dacbb6b84afd8e2a3c0142fad9db/demo-metrics.csv",
+  "captionedDurationMs": 350003,
+  "durationWithinFiveToSevenMinutes": true,
+  "status": "passed",
+  "completedAt": "2026-11-03T02:14:59.299Z"
+}
