@@ -1,5 +1,7 @@
 # Tramo 2 — preparación de activación, piloto y entrega
 
+**Actualización de seguridad — 9 de noviembre de 2026:** el código candidato pasa a **`2929fec`**, con 152 unitarias, 106 comprobaciones PostgreSQL, 23 E2E funcionales, 5 de seguridad y recuperación 10/22 aprobados. Consultar el [informe vigente](SEGURIDAD_SISTEMA.md), la [evidencia](evidencias/seguridad-sistema.json) y el [nuevo paquete Windows](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1). Los resultados y ejecutables de `a7d14c4` que siguen a continuación se conservan como históricos del tramo 2. La promoción a `test`, el entorno público, los proveedores reales y el nuevo PC siguen pendientes.
+
 Responsable: **Boris Baier**. Fecha local: **2 de noviembre de 2026**, America/Santiago. Rama: `codex/boris-validacion-entrega`, desde `test` (`93e6b3d`), que ya reúne el cierre técnico y la instalación desde cero. Código de aplicación probado: **`a7d14c4284edac608064895b803ee030e1f04cf4`**.
 
 **Estado: candidato técnico verificado y publicado para revisión en el [PR #6 hacia test](https://github.com/BorBP/copiloto-digital/pull/6).** Incluye regresión conjunta, demo grabada e instalador. La fusión conserva una aprobación externa y CI obligatorios; no se modificaron protecciones ni se fusionó este PR. Boris confirma que aún no dispone de backend HTTPS ni accesos de proveedores. La activación externa permanece pendiente y este candidato no constituye una versión estable de producción.

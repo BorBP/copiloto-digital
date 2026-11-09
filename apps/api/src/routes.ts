@@ -96,6 +96,9 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
     app.addHook('onClose', async () => { clearInterval(interval); await active; });
   }
   const loginAttempts = new Map<string, { started: number; count: number }>();
+  // Bound work globally as well as by IP. Distributed attempts must not fill
+  // the PostgreSQL queue or schedule unlimited scrypt operations in this API.
+  let loginsInFlight=0;
 
   app.post('/auth/login', async (request, reply) => {
     pool();
@@ -109,10 +112,17 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
     attempt.count++;
     loginAttempts.set(request.ip, attempt);
     const input = parse(loginSchema, request.body);
-    const session = await auth!.login(input.username, input.password);
-    if (!session) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Usuario o contraseña incorrectos.');
-    reply.header('Cache-Control', 'no-store');
-    return session;
+    if(loginsInFlight>=4){
+      reply.header('Retry-After','1');
+      throw new ApiError(429,'LOGIN_BUSY','El acceso está ocupado. Espera un momento e intenta nuevamente.');
+    }
+    loginsInFlight++;
+    try{
+      const session = await auth!.login(input.username, input.password);
+      if (!session) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Usuario o contraseña incorrectos.');
+      reply.header('Cache-Control', 'no-store');
+      return session;
+    }finally{loginsInFlight--;}
   });
   app.get('/auth/me', all, async (request, reply) => { reply.header('Cache-Control', 'no-store'); return request.actor; });
   app.post('/auth/logout', all, async (request, reply) => {

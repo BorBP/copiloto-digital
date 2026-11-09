@@ -37,16 +37,17 @@ test('login normalizes identity, returns only public user fields and stores only
   const passwordHash = await hashPassword(password);
   const writes: unknown[][] = [];
   const row = { id: '10000000-0000-4000-8000-000000000001', username: 'boris', display_name: 'Boris', role: 'admin', active: true, password_hash: passwordHash };
-  const pool = {
-    query: async (sql: string, params: unknown[]) => {
-      if (sql.includes('FROM users')) {
+  const query=async (sql: string, params: unknown[]) => {
+      if (sql.trim().startsWith('SELECT') && sql.includes('FROM users')) {
         assert.deepEqual(params, ['boris']);
         return { rows: [row] };
       }
-      writes.push(params);
-      return { rows: [] };
-    },
-  } as unknown as Pool;
+      if(sql.includes('WITH checked_user')){
+        writes.push(params);assert.equal(params[3],passwordHash);return{rows:[row]};
+      }
+      return{rows:[]};
+    };
+  const pool = {query,connect:async()=>({query,release(){}})} as unknown as Pool;
   const before = Date.now();
   const result = await createAuth(pool).login(' BORIS ', password);
   assert.ok(result);

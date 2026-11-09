@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-11-09T16:38:55.883Z",
+  "production": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "complete": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0
+  },
+  "modernMinimatch": "11.0.4",
+  "modernPatchGuardTests": 4,
+  "residual": [],
+  "historicalAudit": {
+    "dateLocal": "2026-11-03",
+    "complete": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 0,
+      "critical": 0
+    },
+    "reportedVersions": [
+      "3.1.5",
+      "5.1.9"
+    ]
+  },
+  "advisoryUpdate": {
+    "checkedDateLocal": "2026-11-09",
+    "updatedDate": "2026-11-04",
+    "affectedRange": ">=7.0.0 <11.0.1",
+    "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+  },
+  "assessment": "The current complete and production audits return zero advisories. The registry narrowed the affected range on November 4, excluding packaging versions 3.1.5/5.1.9; their callable API and lack of affected optimizer remain tested. No registry warning was suppressed.",
+  "source": "https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249"
+}

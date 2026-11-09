@@ -130,6 +130,41 @@ function ensureActive(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException('La generación fue cancelada.', 'AbortError');
 }
 
+// Bound the decoded response as it arrives. response.text() would buffer a
+// chunked or dishonest-length body completely before a subsequent size check.
+async function readProviderJson(response: Response, signal: AbortSignal): Promise<Record<string, any>> {
+  const limit = 1_000_000;
+  const length = response.headers.get('content-length');
+  if (length && /^\d+$/.test(length) && Number(length) > limit) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error('Response limit exceeded');
+  }
+  if (!response.body) throw new Error('Empty response');
+  const reader = response.body.getReader();
+  // A fixed buffer also bounds metadata when a peer produces many tiny chunks.
+  const bytes=Buffer.allocUnsafe(limit);
+  let total = 0;
+  const abort = () => { void reader.cancel().catch(() => {}); };
+  signal.addEventListener('abort', abort, { once: true });
+  try {
+    for (;;) {
+      ensureActive(signal);
+      const { value, done } = await reader.read();
+      ensureActive(signal);
+      if (done) break;
+      if (value.byteLength > limit-total) {
+        void reader.cancel().catch(() => {});
+        throw new Error('Response limit exceeded');
+      }
+      bytes.set(value,total);total+=value.byteLength;
+    }
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0,total)));
+  } finally {
+    signal.removeEventListener('abort', abort);
+    reader.releaseLock();
+  }
+}
+
 export function createRulesProvider(): AssistantProvider {
   return {
     name: 'rules', model: 'offline-exact-rules-v1',
@@ -164,6 +199,7 @@ const outputJsonSchema = {
 
 export function createOpenAIProvider(config: { apiKey: string; model: string; maxOutputTokens: number }, fetchImpl: typeof fetch = fetch): AssistantProvider {
   if (!config.apiKey.trim() || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/.test(config.model) ||
+    config.model === config.apiKey.trim() ||
     !Number.isInteger(config.maxOutputTokens) || config.maxOutputTokens < 1 || config.maxOutputTokens > 32768) {
     throw new AssistantProviderError('INVALID_PROVIDER_CONFIG', 'Revisa la configuración del proveedor de IA.');
   }
@@ -188,12 +224,13 @@ export function createOpenAIProvider(config: { apiKey: string; model: string; ma
         throw new AssistantProviderError('PROVIDER_UNAVAILABLE', 'El proveedor de IA no está disponible; se requiere revisión humana.');
       }
       ensureActive(signal);
-      if (!response.ok) throw new AssistantProviderError('PROVIDER_HTTP_ERROR', 'El proveedor de IA rechazó la solicitud; se requiere revisión humana.');
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => {});
+        throw new AssistantProviderError('PROVIDER_HTTP_ERROR', 'El proveedor de IA rechazó la solicitud; se requiere revisión humana.');
+      }
       let payload: Record<string, any>;
       try {
-        const body = await response.text();
-        if (body.length > 1_000_000) throw new Error();
-        payload = JSON.parse(body);
+        payload = await readProviderJson(response, signal);
       } catch { ensureActive(signal); throw new AssistantProviderError('INVALID_PROVIDER_RESPONSE', 'La respuesta del proveedor no pudo validarse.'); }
       ensureActive(signal);
       if (!payload || payload.status !== 'completed' || !Array.isArray(payload.output)) throw new AssistantProviderError('INCOMPLETE_PROVIDER_RESPONSE', 'El proveedor no completó una respuesta válida.');

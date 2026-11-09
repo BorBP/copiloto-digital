@@ -27,13 +27,20 @@ export async function configureRuntimeRole(environment = process.env) {
     const quoted = (await client.query('SELECT quote_ident($1) AS role,quote_literal($2) AS password,quote_ident(current_database()) AS database', [role, password])).rows[0];
     await client.query(`${exists.rowCount ? 'ALTER' : 'CREATE'} ROLE ${quoted.role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD ${quoted.password}`);
     await client.query(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
+    // A reused role can retain direct ACLs even after removing superuser and
+    // membership privileges. Reset its own grants before applying the policy.
+    await client.query(`REVOKE ALL PRIVILEGES ON SCHEMA public FROM ${quoted.role}`);
     await client.query(`REVOKE CREATE,TEMPORARY ON DATABASE ${quoted.database} FROM PUBLIC`);
     await client.query(`REVOKE CREATE,TEMPORARY ON DATABASE ${quoted.database} FROM ${quoted.role}`);
     await client.query(`GRANT CONNECT ON DATABASE ${quoted.database} TO ${quoted.role}`);
     await client.query(`GRANT USAGE ON SCHEMA public TO ${quoted.role}`);
+    await client.query(`REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM ${quoted.role}`);
+    await client.query(`REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM ${quoted.role}`);
     await client.query(`GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO ${quoted.role}`);
     await client.query(`GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO ${quoted.role}`);
     await client.query(`REVOKE INSERT,UPDATE,DELETE ON users,schema_migrations FROM ${quoted.role}`);
+    await client.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL PRIVILEGES ON TABLES FROM ${quoted.role}`);
+    await client.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL PRIVILEGES ON SEQUENCES FROM ${quoted.role}`);
     await client.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO ${quoted.role}`);
     await client.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE,SELECT ON SEQUENCES TO ${quoted.role}`);
     await client.query('COMMIT');

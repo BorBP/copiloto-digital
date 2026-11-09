@@ -1,0 +1,53 @@
+{
+  "kind": "isolated-desktop-security-regression",
+  "startedAt": "2026-11-03T15:00:33.442Z",
+  "sourceCommit": "2929fec5790881bb1a9b142696aaeb117fc12172",
+  "sourceWorkingTreeDirty": false,
+  "providersContacted": false,
+  "remoteLlmInvoked": false,
+  "cases": [
+    {
+      "id": "DSEC01",
+      "name": "Stored markup in products, messages and order notes remains inert text in Electron",
+      "status": "passed",
+      "elapsedMs": 534
+    },
+    {
+      "id": "DSEC02",
+      "name": "Renderer sandbox and CSP block Node integration and dynamic script execution",
+      "status": "passed",
+      "elapsedMs": 163
+    },
+    {
+      "id": "DSEC03",
+      "name": "Session tokens and passwords do not persist in local or session storage",
+      "status": "passed",
+      "elapsedMs": 290
+    },
+    {
+      "id": "DSEC04",
+      "name": "An injected recovery record fails closed and cannot dispatch to an external endpoint",
+      "status": "passed",
+      "elapsedMs": 291
+    },
+    {
+      "id": "DSEC05",
+      "name": "Untrusted navigation and popup requests cannot replace the trusted renderer",
+      "status": "passed",
+      "elapsedMs": 212
+    }
+  ],
+  "externalRequestsBlockedByHarness": 0,
+  "cleanup": {
+    "databaseDropped": true,
+    "electronClosed": true,
+    "apiStopped": true,
+    "poolClosed": true,
+    "adminClosed": true,
+    "failures": []
+  },
+  "sessionSecretsPersisted": false,
+  "tamperedRecoveryRejected": true,
+  "status": "passed",
+  "completedAt": "2026-11-03T15:00:39.785Z"
+}
