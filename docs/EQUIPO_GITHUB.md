@@ -1,139 +1,125 @@
 # Trabajo en equipo con GitHub
 
-Esta guía define el flujo de trabajo del Copiloto Digital. Repositorio privado: https://github.com/BorBP/copiloto-digital. El propietario debe dar acceso a cada integrante antes de que pueda clonarlo.
+El [repositorio privado del Copiloto Digital](https://github.com/BorBP/copiloto-digital) usa **`main` como única rama permanente**. Todo el trabajo anterior de backend, escritorio, canales, cierre técnico y seguridad se consolidó allí. Las antiguas ramas `dev`, `test`, `feature/*` y `codex/*` se retiraron; no recrearlas para continuar el trabajo.
 
-## Ramas y responsabilidades
+`main` contiene el candidato técnico integrado. Esto no certifica una versión productiva: siguen pendientes la instalación en otro PC, el servidor HTTPS, la activación de WhatsApp/Uber Eats/PedidosYa y el piloto del restaurante. Las evidencias anteriores conservan sus commits y nombres de rama como referencias históricas.
 
-Las ramas parten del mismo commit inicial para que todos dispongan de contratos, estructura y herramientas comunes. Su contenido se separa a medida que se integran cambios. Los nombres y responsables son una asignación provisional tomada del plan; el equipo puede ajustarla según su experiencia.
-
-| Rama | Responsable | Uso |
-|---|---|---|
-| `main` | Equipo | Versión entregable aprobada. |
-| `dev` | Equipo | Integración cotidiana del desarrollo. |
-| `test` | Equipo | Candidato que se somete a validación. |
-| `feature/db-orders` | Boris | PostgreSQL, API, pedidos, integridad y permisos. |
-| `feature/desktop-kitchen` | Fabián | Electron, atención, catálogo y tablero de cocina. |
-| `feature/channels-llm` | Sebastián | Adaptadores de canales, asistente, derivación y evaluación. |
+## Flujo actual
 
 ```text
-feature/* o fix/* → PR a dev → PR a test → PR a main
+main → rama temporal para una tarea → PR a main → revisión + quality → merge → borrar rama temporal
 ```
 
-Cada desarrollador trabaja en su propio clon, preferentemente fuera de carpetas sincronizadas. Una carpeta compartida en OneDrive no permite trabajar simultáneamente en ramas distintas: cambiar la rama cambia los archivos de esa carpeta para todos los procesos que la utilizan. Compartir el trabajo mediante commits, push y pull requests.
+Las ramas temporales se crean sólo cuando haya una tarea nueva. No existe una etapa permanente `dev` o `test`: las pruebas se ejecutan mediante los scripts y CI del repositorio. `main` sigue siendo el punto común para instalar, probar y comenzar la siguiente tarea.
+
+Cada integrante trabaja en **su propio clon**, preferentemente fuera de carpetas sincronizadas. Una carpeta compartida en OneDrive no permite trabajar simultáneamente en ramas distintas: cambiar de rama cambia los archivos de esa carpeta para todos los procesos que la utilizan. Compartir el trabajo mediante commits, push y pull requests.
 
 ## Preparar el clon de cada integrante
 
-Ejecutar una vez en la carpeta personal elegida:
+La cuenta de GitHub necesita acceso como colaborador. Ejecutar una vez en una carpeta personal:
 
 ```powershell
-git clone https://github.com/BorBP/copiloto-digital.git Copiloto_digital
+git clone --branch main https://github.com/BorBP/copiloto-digital.git Copiloto_digital
 Set-Location Copiloto_digital
-git fetch origin
+git branch --show-current
 ```
 
-Configurar la identidad real de cada integrante antes de su primer commit. No utilizar la identidad de otra persona:
+Debe mostrar `main`. Configurar la identidad real antes del primer commit:
 
 ```powershell
 git config user.name "Nombre del integrante"
 git config user.email "correo del integrante o correo privado de GitHub"
 ```
 
-Elegir solo la rama correspondiente; no ejecutar las tres alternativas seguidas:
+Continuar con la [instalación y configuración del README](../README.md). Cada PC conserva su propio `.env`; las credenciales no se incorporan al repositorio ni al ejecutable del escritorio.
 
-```powershell
-# Boris
-git switch --track origin/feature/db-orders
+## Actualizar un clon anterior
 
-# Fabián
-git switch --track origin/feature/desktop-kitchen
-
-# Sebastián
-git switch --track origin/feature/channels-llm
-```
-
-Si la rama local ya existe, usar `git switch <nombre-de-rama>`. Continuar con [la preparación del entorno](PRIMEROS_PASOS.md).
-
-## Rutina diaria
-
-Al iniciar, revisar si hay cambios locales antes de cambiar de rama o incorporar trabajo:
+Antes de cambiar de rama, revisar y guardar los cambios propios. No eliminar una rama local que tenga trabajo sin incorporar.
 
 ```powershell
 git status
-git fetch origin
-git switch feature/db-orders
-git pull --ff-only
-git merge origin/dev
+git remote set-branches origin '*'
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
 ```
 
-El ejemplo usa la rama de Boris; cada integrante sustituye su nombre de rama. `pull --ff-only` incorpora el avance de la misma rama remota sin generar un merge inesperado. `merge origin/dev` incorpora los cambios aprobados del resto del equipo. Si aparece un conflicto, revisar los archivos con el autor del cambio, resolverlos y ejecutar las verificaciones antes de confirmar la resolución.
+`set-branches` permite consultar `main` y futuras ramas temporales incluso si el clon se creó antes con `--single-branch test`. `fetch --prune` retira referencias a ramas remotas borradas; no elimina ramas locales ni archivos privados. Conservar `.env`, respaldos y datos PostgreSQL. Si `pull --ff-only` informa divergencia, inspeccionar el historial con el equipo antes de continuar.
 
-Si `pull --ff-only` informa divergencia, detener esa operación, inspeccionar `git log --oneline --graph --all` y acordar la integración. No resolver mediante `reset --hard` o force push.
+## Desarrollar una tarea nueva
 
-Trabajar en cambios pequeños y comprobables. Antes de subirlos:
+Partir de `main` actualizada y crear una rama temporal con nombre de tarea. El ejemplo usa `codex/ajuste-pedido`; cada tarea utiliza un nombre nuevo:
 
 ```powershell
-pnpm typecheck
-pnpm test
-pnpm build
+git switch main
+git pull --ff-only origin main
+git switch -c codex/ajuste-pedido
+```
+
+Mantener los cambios pequeños y comprobables. Antes de subirlos:
+
+```powershell
+pnpm.cmd check
 git status
 git diff
 ```
 
-Añadir únicamente los archivos del cambio. Por ejemplo, para una tarea del backend:
+Ejecutar además las pruebas de integración/Electron/recuperación que correspondan al cambio, usando una base de pruebas y sin contactar proveedores reales por defecto. Añadir únicamente los archivos de la tarea; por ejemplo:
 
 ```powershell
 git add apps/api packages/contracts db
 git diff --cached
-git commit -m "feat: agregar validación de borradores"
-git push -u origin feature/db-orders
+git commit -m "fix: validar cantidades del pedido"
+git push -u origin codex/ajuste-pedido
 ```
 
-Crear en GitHub un pull request con base `dev` y compare `feature/db-orders`. Para los otros módulos, usar sus ramas. Después del primer push con `-u`, basta `git push`.
+Revisar el contenido de `git diff --cached` antes del commit. Guardar el lockfile con los cambios de dependencias. No incluir `.env`, tokens, conversaciones reales, volcados, respaldos ni temporales.
 
-El lockfile se guarda junto con cualquier cambio de dependencias. Revisar `.env`, claves, conversaciones reales, volcados de base de datos y archivos temporales antes de confirmar: no deben formar parte del commit.
+Crear un pull request con **base `main`** y la rama temporal como comparación. Si `main` avanzó mientras se trabajaba, incorporar sus cambios en la rama de la tarea, resolver conflictos y repetir las verificaciones afectadas:
 
-## Revisión y promoción de versiones
+```powershell
+git fetch origin
+git merge origin/main
+```
 
-Cada pull request incluye:
+La publicación habitual se hace por PR. No resolver divergencias mediante `reset --hard` ni force push sobre `main`; la consolidación solicitada es una operación excepcional, no el flujo diario.
 
-- Problema y comportamiento esperado.
-- Cambios realizados y vínculo a la tarea o issue.
-- Pasos concretos para probar y resultado observado.
-- Migraciones o configuración necesarias.
-- Limitaciones, simuladores utilizados y pendientes.
+## Revisión y cierre de la tarea
 
-Otro integrante revisa el cambio y verifica que las comprobaciones requeridas pasen. El autor atiende las observaciones antes del merge. Los cambios de contratos y base de datos se coordinan primero para evitar que los módulos evolucionen con campos incompatibles.
+Cada PR describe el problema, el comportamiento resultante, la validación realizada, las migraciones/configuración necesarias y las limitaciones. Identificar expresamente los simuladores usados y las pruebas reales pendientes.
 
-Para validar un hito:
+Para fusionar a `main` se requiere:
 
-1. Integrar los PR aprobados en `dev`.
-2. Abrir PR de `dev` a `test` y anotar el commit candidato.
-3. Comprobar instalación, migraciones, pruebas y recorrido de atención a cocina.
-4. Si hay errores, corregirlos en `fix/<tarea>` desde `dev`, integrar a `dev` y promover otra vez a `test`.
-5. Con el candidato aprobado, abrir PR de `test` a `main`.
-6. Etiquetar la entrega aprobada, por ejemplo `v0.1.0`, y documentar lo que funciona.
+- **Una aprobación de otro colaborador.** El autor atiende las observaciones antes del merge.
+- **El check `quality` aprobado**, con la rama actualizada según la protección del repositorio.
+- Las verificaciones adicionales que correspondan al cambio, con resultados y evidencia en el PR.
 
-Durante el cierre, `dev` también recibe únicamente correcciones del candidato. No mantener arreglos exclusivos de `test`. Usar merges entre las ramas permanentes para conservar la relación entre commits y volver a comprobar el candidato después de cada modificación.
+Coordinar primero los cambios de contratos y base de datos para que API y escritorio mantengan los mismos campos y estados.
 
-El nombre `test` identifica una rama; las pruebas deben ejecutarse mediante los scripts y workflows del repositorio.
+Después del merge, borrar la rama remota temporal desde el PR y actualizar el clon:
 
-## Protección de ramas
+```powershell
+git switch main
+git pull --ff-only origin main
+git fetch origin --prune
+git branch -d codex/ajuste-pedido
+```
 
-La persona administradora configura reglas o rulesets de GitHub para `main`, `dev` y `test` cuando el plan y los permisos del repositorio lo permitan:
+Si Git impide borrar la rama local por considerarla sin integrar, revisar el commit/PR antes de eliminarla; puede haber trabajo pendiente o un merge por squash. No mantener ramas permanentes por integrante ni volver a abrir las ramas históricas.
 
-- Exigir pull request y al menos una aprobación de otra persona.
-- Exigir comprobaciones de CI disponibles y satisfactorias.
-- Impedir eliminación y force push en las ramas permanentes.
-- Limitar cambios directos y documentar cualquier excepción necesaria.
+## Protección de main y entregas
 
-La existencia de este archivo no activa las protecciones. Deben comprobarse en la configuración del remoto. Si el plan no permite aplicarlas automáticamente, mantener el procedimiento de revisión y registrar la aprobación en cada PR.
+Mantener en GitHub la revisión de un colaborador, el check obligatorio `quality`, las restricciones de actualización y la prohibición de force push/eliminación para `main`. La documentación no activa esas reglas: el administrador debe comprobarlas en el remoto y restaurarlas al terminar cualquier excepción autorizada.
 
-## Primer trabajo por integrante
+Las versiones se identifican mediante commits, tags y releases con su manifest de paquete. Etiquetar una entrega estable sólo después de aceptar las pruebas del entorno correspondiente. La presencia del código en `main`, un CI aprobado o un instalador generado no sustituye las pruebas del nuevo PC, HTTPS, proveedores y piloto real.
 
-| Integrante | Tarea inicial | Evidencia para el PR |
-|---|---|---|
-| Boris | Revisar migración inicial, contrato de pedidos y estado de salud del backend. | Migración reproducible y comprobación de la API. |
-| Fabián | Revisar arranque de Electron y navegación de Atención, Cocina y Catálogo. | Ventana ejecutable y capturas de las vistas. |
-| Sebastián | Preparar eventos ficticios de canales y reglas de derivación del asistente. | Entradas de prueba, salida esperada y distinción entre simulación e integración real. |
+## Responsabilidad por módulos
 
-Consultar el [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md) para criterios de aceptación y cronograma.
+| Integrante | Área de referencia |
+|---|---|
+| Boris | PostgreSQL, API, pedidos, permisos, operación e integración final. |
+| Fabián | Electron, atención, catálogo y tablero de cocina. |
+| Sebastián | Canales, asistente, derivación y evaluación. |
+
+La asignación de módulos no implica ramas permanentes. Cada nueva tarea sigue el mismo PR a `main`. Consultar el [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md), el [avance del tramo 2](AVANCE_TRAMO2_BORIS.md) y el [informe de seguridad](SEGURIDAD_SISTEMA.md) para los pendientes funcionales y sus evidencias.

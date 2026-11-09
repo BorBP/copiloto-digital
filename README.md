@@ -2,7 +2,9 @@
 
 Aplicación de escritorio Windows para atención, pedidos y cocina, con API y PostgreSQL. El candidato reúne el backend de Boris, el escritorio de Fabián, los canales/asistente de Sebastián y el cierre técnico de Boris.
 
-**Rama de destino para probar el sistema completo: `test`.** Repositorio privado: [BorBP/copiloto-digital](https://github.com/BorBP/copiloto-digital). La promoción se realiza por PR; comprobar que esté fusionado antes de instalar desde `test`.
+**Rama para descargar y probar el sistema completo: `main`, única rama permanente.** Repositorio privado: [BorBP/copiloto-digital](https://github.com/BorBP/copiloto-digital). El trabajo de las antiguas ramas `dev`, `test`, `feature/*` y `codex/*` se consolidó en `main`; esas ramas se retiraron. Los cambios futuros usan ramas temporales y PR a `main`, según la [guía del equipo](docs/EQUIPO_GITHUB.md).
+
+`main` contiene el candidato técnico integrado y sus correcciones de seguridad. Su nombre no acredita una entrega productiva: siguen pendientes la instalación en otro PC, el servidor HTTPS, la activación de proveedores y el piloto real.
 
 Esta guía prepara **todo en un mismo PC nuevo**, con datos ficticios y sin credenciales externas. El instalador de Copiloto incluye sólo el escritorio: también necesita API y PostgreSQL activos. `127.0.0.1` identifica el PC donde se ejecuta cada componente.
 
@@ -31,20 +33,20 @@ docker info --format '{{.OSType}}'
 
 Se espera Node `v24.x`, pnpm `11.25.0`, Compose disponible y motor **`linux`**. Si Docker no responde, abrir Docker Desktop. Se utiliza el método [oficial de pnpm mediante npm](https://pnpm.io/installation), con nuestra versión explícita. Los ejemplos usan `npm.cmd` y `pnpm.cmd` para invocar directamente los ejecutables Windows.
 
-## 2. Descargar la rama de pruebas
+## 2. Descargar el sistema desde main
 
 La cuenta de GitHub del PC necesita acceso al repositorio privado. Git Credential Manager puede abrir el navegador para iniciar sesión; no se agregan tokens a la URL del clon.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\source" | Out-Null
 Set-Location "$env:USERPROFILE\source"
-git clone --branch test --single-branch https://github.com/BorBP/copiloto-digital.git
+git clone --branch main https://github.com/BorBP/copiloto-digital.git
 Set-Location .\copiloto-digital
 git branch --show-current
 git log -1 --oneline
 ```
 
-Debe mostrar `test`. Usar una carpeta local corta como la del ejemplo. Si el clon ya existe, seguir la sección de actualización y conservar `.env` y los datos.
+Debe mostrar `main`. Usar una carpeta local corta como la del ejemplo. Si el clon ya existe, seguir la sección de actualización y conservar `.env` y los datos. No volver a crear las ramas retiradas para instalar o probar.
 
 Todos los comandos siguientes se ejecutan en la **raíz `copiloto-digital`**, donde están `package.json` y `compose.yaml`.
 
@@ -132,8 +134,8 @@ pnpm.cmd --filter @copiloto/desktop start
 
 **Mediante instalador o portable:**
 
-1. Descargar `Copiloto-Digital-0.1.0-x64-setup.exe` y `manifest.json` del candidato indicado en el PR de promoción o en [Releases](https://github.com/BorBP/copiloto-digital/releases). Los borradores requieren una cuenta con acceso. También están los artefactos `windows-preview-*` del [workflow CI](https://github.com/BorBP/copiloto-digital/actions).
-2. Revisar en el manifiesto que `apiOrigin` sea `http://127.0.0.1:3001` para esta instalación autónoma y que el paquete corresponda al candidato de `test`. Si su commit es anterior, comprobar en el PR que sólo hayan cambiado guía/helpers; si cambió la aplicación, generar el paquete actualizado.
+1. Descargar `Copiloto-Digital-0.1.0-x64-setup.exe` y `manifest.json` del candidato indicado en el [informe de seguridad](docs/SEGURIDAD_SISTEMA.md) o en [Releases](https://github.com/BorBP/copiloto-digital/releases). Los borradores requieren una cuenta con acceso. También están los artefactos `windows-preview-*` del [workflow CI](https://github.com/BorBP/copiloto-digital/actions) de `main`.
+2. Revisar en el manifiesto que `apiOrigin` sea `http://127.0.0.1:3001` para esta instalación autónoma y que el paquete corresponda al código de aplicación integrado en `main`. Si su commit es anterior, comprobar en el historial qué cambió desde ese commit; si cambió la aplicación, generar el paquete actualizado. Una consolidación de ramas o un cambio sólo documental no regenera el ejecutable por sí mismo.
 3. Comparar su SHA-256 con la entrada del archivo en el manifiesto:
 
 ```powershell
@@ -173,17 +175,21 @@ pnpm.cmd --filter @copiloto/api start
 
 Abrir Copiloto desde su acceso directo o iniciar el escritorio compilado en otra terminal. No repetir preparación de `.env`, semilla ni usuarios.
 
-Para actualizar, cerrar escritorio/API y conservar un respaldo si hay datos importantes:
+Para actualizar, cerrar escritorio/API y conservar un respaldo si hay datos importantes. Revisar primero `git status`: guardar y revisar los cambios propios antes de cambiar de rama. Conservar `.env`, los demás archivos privados de configuración y el volumen PostgreSQL.
+
+Los comandos siguientes también permiten actualizar un clon antiguo descargado con `--single-branch test`: amplían las ramas que ese clon consulta y eliminan sólo referencias remotas obsoletas, sin borrar archivos privados ni ramas locales.
 
 ```powershell
-git switch test
-git pull --ff-only origin test
+git remote set-branches origin '*'
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd db:migrate
 pnpm.cmd build
 ```
 
-Reiniciar API y escritorio; si se usa instalador, instalar el paquete correspondiente. `docker compose stop postgres` conserva el volumen. **No usar `down -v`** para actualizar o resolver errores: elimina los datos del volumen.
+Reiniciar API y escritorio; si se usa instalador, instalar el paquete correspondiente. No copiar `.env.example` sobre un `.env` existente ni repetir semilla/usuarios para actualizar. Si Git informa divergencia, revisar el historial con el equipo antes de continuar. `docker compose stop postgres` conserva el volumen. **No usar `down -v`** para actualizar o resolver errores: elimina los datos del volumen.
 
 ## Resolver problemas frecuentes
 
