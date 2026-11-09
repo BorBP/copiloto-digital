@@ -1,0 +1,173 @@
+{
+  "kind": "integrated-electron-system-test",
+  "startedAt": "2026-11-03T14:59:39.805Z",
+  "sourceCommit": "2929fec5790881bb1a9b142696aaeb117fc12172",
+  "mode": "synthetic-local-rules",
+  "realProvidersContacted": false,
+  "cases": [
+    {
+      "id": "S01",
+      "name": "Electron real carga el renderer con sandbox, CSP y API/PostgreSQL conectados",
+      "status": "passed",
+      "elapsedMs": 475
+    },
+    {
+      "id": "S02",
+      "name": "Crear dos líneas, guardar borrador y editar cantidades recalcula en servidor",
+      "status": "passed",
+      "elapsedMs": 879
+    },
+    {
+      "id": "S03",
+      "name": "Agotado en catálogo bloquea confirmación en interfaz y se recupera",
+      "status": "passed",
+      "elapsedMs": 459
+    },
+    {
+      "id": "S04",
+      "name": "Precio modificado exige revisar y recalcular antes de confirmar",
+      "status": "passed",
+      "elapsedMs": 478
+    },
+    {
+      "id": "S05",
+      "name": "Cocina recibe solo confirmados, prepara y marca listo sin permiso de entrega",
+      "status": "passed",
+      "elapsedMs": 643
+    },
+    {
+      "id": "S06",
+      "name": "Atención entrega con historial y precios persistidos",
+      "status": "passed",
+      "elapsedMs": 678
+    },
+    {
+      "id": "S07",
+      "name": "Sesión expirada conserva el formulario al reautenticar al mismo usuario",
+      "status": "passed",
+      "elapsedMs": 537
+    },
+    {
+      "id": "S08",
+      "name": "Respuesta perdida después del commit se reintenta sin duplicar la comanda",
+      "status": "passed",
+      "elapsedMs": 411
+    },
+    {
+      "id": "S09",
+      "name": "Caída real de API conserva notas y permite guardar tras reinicio",
+      "status": "passed",
+      "elapsedMs": 3516
+    },
+    {
+      "id": "S10",
+      "name": "CLI de los tres canales genera borradores visibles sin conexión externa",
+      "status": "passed",
+      "elapsedMs": 1645
+    },
+    {
+      "id": "S11",
+      "name": "Sugerencia manual se copia exactamente en Electron sin registrar envío",
+      "status": "passed",
+      "elapsedMs": 747
+    },
+    {
+      "id": "S12",
+      "name": "Tomar conversación cancela respuesta pendiente y reactivar no la resucita",
+      "status": "passed",
+      "elapsedMs": 5383
+    },
+    {
+      "id": "S13",
+      "name": "Pausa global bloquea automatización y simulación posterior registra una sola salida",
+      "status": "passed",
+      "elapsedMs": 965
+    },
+    {
+      "id": "S14",
+      "name": "Reiniciar API y Electron conserva pedidos guardados y exige nuevo login",
+      "status": "passed",
+      "elapsedMs": 2072
+    },
+    {
+      "id": "S15",
+      "name": "Delivery exige dirección antes de guardar y conserva el dato en PostgreSQL",
+      "status": "passed",
+      "elapsedMs": 582
+    },
+    {
+      "id": "S16",
+      "name": "Otro usuario no hereda el formulario sin guardar de la sesión expirada",
+      "status": "passed",
+      "elapsedMs": 757
+    },
+    {
+      "id": "S17",
+      "name": "Atención rechaza y cancela con motivo e historial; cocina no recibe estas acciones",
+      "status": "passed",
+      "elapsedMs": 1780
+    },
+    {
+      "id": "S18",
+      "name": "Cierre protege una operación incierta y reinicio conserva la misma solicitud sólo para su usuario",
+      "status": "passed",
+      "elapsedMs": 5343
+    },
+    {
+      "id": "S19",
+      "name": "El escritorio muestra un evento fallido y permite derivarlo a revisión sin repetir generación",
+      "status": "passed",
+      "elapsedMs": 1259
+    },
+    {
+      "id": "S20",
+      "name": "Fixture de marketplace conserva importe externo y exige revisión humana antes de cocina",
+      "status": "passed",
+      "elapsedMs": 4768
+    },
+    {
+      "id": "S21",
+      "name": "Pedido conserva su conversación de origen y atención evalúa una respuesta útil registrada",
+      "status": "passed",
+      "elapsedMs": 1286
+    },
+    {
+      "id": "S22",
+      "name": "Métricas separa simulaciones, exporta sin convertir datos ausentes en cero y restringe cocina",
+      "status": "passed",
+      "elapsedMs": 1896
+    },
+    {
+      "id": "S23",
+      "name": "Sólo administración concilia una operación incierta con evidencia y sin reenviarla",
+      "status": "passed",
+      "elapsedMs": 1391
+    }
+  ],
+  "screenshots": [
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/01-atencion.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/02-borrador.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/03-cocina-listo.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/04-entregado.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/05-sugerencia-manual.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/06-simulacion.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/07-reinicio-persistente.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/08-reinicio-operacion-recuperada.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/09-incidencia-visible.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/10-marketplace-revision-humana.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/11-trazabilidad-respuesta-util.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/12-metricas-cobertura-periodo.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/13-conciliacion-verificada-formulario.png",
+    "tmp/system/25b9821ed7e54dcbbf21a7cc82809ae0/14-conciliacion-persistida.png"
+  ],
+  "cleanup": {
+    "databaseDropped": true,
+    "electronClosed": true,
+    "apiStopped": true,
+    "poolClosed": true,
+    "adminClosed": true,
+    "failures": []
+  },
+  "status": "passed",
+  "completedAt": "2026-11-03T15:00:22.527Z"
+}

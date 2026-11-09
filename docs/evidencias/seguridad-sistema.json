@@ -1,0 +1,244 @@
+{
+  "formatVersion": 1,
+  "kind": "authorized-local-security-assessment",
+  "dateLocal": "2026-11-09",
+  "originalTestDateLocal": "2026-11-03",
+  "timezone": "America/Santiago",
+  "generatedAt": "2026-11-09T16:38:55.893Z",
+  "sourceCommit": "2929fec5790881bb1a9b142696aaeb117fc12172",
+  "baselineCommit": "3b1b97ab4c8a98ace535b6876d70839e980c0090",
+  "scope": {
+    "localApi": true,
+    "syntheticPostgres": true,
+    "electron": true,
+    "realProvidersAttacked": false,
+    "productionHostTested": false,
+    "operationalDataModified": false
+  },
+  "fixes": [
+    {
+      "id": "SEC-01",
+      "area": "authentication",
+      "state": "fixed",
+      "proof": "Old credential login could commit after support reset; now both interleavings and REPEATABLE READ default configurations are tested with shared locking, explicit READ COMMITTED and final hash/activity recheck."
+    },
+    {
+      "id": "SEC-02",
+      "area": "availability",
+      "state": "bounded",
+      "proof": "Controlled distributed attempts reached twelve database lookups before; now four proceed and eight receive HTTP429 before DB/KDF. Per-process guard; not volumetric DoS certification."
+    },
+    {
+      "id": "SEC-03",
+      "area": "provider-response",
+      "state": "fixed",
+      "proof": "2.4MB synthetic stream was fully consumed before; now reads abort at 1,000,000 bytes with bounded buffer, UTF8 and cancellation checks."
+    },
+    {
+      "id": "SEC-04",
+      "area": "backup-manifest",
+      "state": "fixed",
+      "proof": "Four previous integrity regressions now pass; canonical metadata is verified before retention. Local manipulation prerequisite."
+    },
+    {
+      "id": "SEC-05",
+      "area": "runtime-role",
+      "state": "fixed",
+      "proof": "Preexisting CREATE/TRUNCATE/TRIGGER/sequence and default grants are revoked before minimal grants. Tested only on owned temporary database and role."
+    }
+  ],
+  "hardening": [
+    {
+      "area": "desktop-token-target",
+      "remoteUiExploitConfirmed": false,
+      "proof": "Real loopback receiver previously got synthetic Bearer on another port through malformed library path; now rejected before fetch. Renderer CSP already provided a second boundary."
+    },
+    {
+      "area": "model-key-alias",
+      "remoteAuthBypass": false,
+      "proof": "Rejects administrative key/model confusion before status/usage metadata."
+    }
+  ],
+  "controls": [
+    "SQL injection and literal SQL data",
+    "Mass assignment and forged role",
+    "Known draft ID access by kitchen",
+    "Stored XSS and CSP/sandbox",
+    "Navigation and popups",
+    "No credential persistence and tampered journal",
+    "SSRF callback and HMAC/JWT algorithm boundaries"
+  ],
+  "validation": {
+    "typecheck": "passed",
+    "build": "passed",
+    "unit": {
+      "contracts": {
+        "tests": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0
+      },
+      "api": {
+        "tests": 106,
+        "passed": 106,
+        "failed": 0,
+        "skipped": 0
+      },
+      "desktop": {
+        "tests": 21,
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0
+      },
+      "total": 152
+    },
+    "postgres": {
+      "nodeReportedTests": 106,
+      "parentTests": 11,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    "dependenciesTests": 4,
+    "functionalElectron": {
+      "cases": 23,
+      "passed": 23,
+      "report": "seguridad-funcional.json",
+      "cleanup": {
+        "databaseDropped": true,
+        "electronClosed": true,
+        "apiStopped": true,
+        "poolClosed": true,
+        "adminClosed": true,
+        "failures": []
+      }
+    },
+    "securityElectron": {
+      "cases": 5,
+      "passed": 5,
+      "report": "seguridad-electron.json",
+      "cleanup": {
+        "databaseDropped": true,
+        "electronClosed": true,
+        "apiStopped": true,
+        "poolClosed": true,
+        "adminClosed": true,
+        "failures": []
+      }
+    },
+    "recovery": {
+      "checks": 10,
+      "tables": 22,
+      "report": "seguridad-recuperacion.json",
+      "cleanup": {
+        "dropped": [
+          "copiloto_recovery_b5a9e9dae9fb4f89979dc8631c19db3a",
+          "copiloto_recovery_828417deaf9746a99d2e395445c3be53"
+        ],
+        "failed": []
+      }
+    },
+    "secrets": {
+      "scannedTextFiles": 185,
+      "candidates": 0,
+      "privateEnvFilesTracked": 0,
+      "report": "seguridad-secretos.json"
+    },
+    "dependencies": {
+      "checkedAt": "2026-11-09T16:38:55.883Z",
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0
+      },
+      "complete": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0
+      },
+      "modernMinimatch": "11.0.4",
+      "modernPatchGuardTests": 4,
+      "residual": [],
+      "historicalAudit": {
+        "dateLocal": "2026-11-03",
+        "complete": {
+          "info": 0,
+          "low": 0,
+          "moderate": 1,
+          "high": 0,
+          "critical": 0
+        },
+        "reportedVersions": [
+          "3.1.5",
+          "5.1.9"
+        ]
+      },
+      "advisoryUpdate": {
+        "checkedDateLocal": "2026-11-09",
+        "updatedDate": "2026-11-04",
+        "affectedRange": ">=7.0.0 <11.0.1",
+        "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+      },
+      "assessment": "The current complete and production audits return zero advisories. The registry narrowed the affected range on November 4, excluding packaging versions 3.1.5/5.1.9; their callable API and lack of affected optimizer remain tested. No registry warning was suppressed.",
+      "source": "https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249"
+    }
+  },
+  "distribution": {
+    "manifest": "seguridad-windows-manifest.json",
+    "artifacts": [
+      {
+        "file": "Copiloto-Digital-0.1.0-x64-portable.exe",
+        "bytes": 101094112,
+        "sha256": "198997c4a47be75ee326797c0097b3a749d93c82adc14fd9c71726a37f4351b3"
+      },
+      {
+        "file": "Copiloto-Digital-0.1.0-x64-setup.exe",
+        "bytes": 111397023,
+        "sha256": "9dbf1621cf86dea1ff153e15103371d16edf85067dcc2e1ce735c80b1834f9af"
+      }
+    ],
+    "release": {
+      "url": "https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1",
+      "id": 439379764,
+      "draft": true,
+      "prerelease": true,
+      "tag": "seguridad-preview-2929fec",
+      "sourceCommit": "2929fec5790881bb1a9b142696aaeb117fc12172",
+      "assets": [
+        {
+          "name": "Copiloto-Digital-0.1.0-x64-portable.exe",
+          "bytes": 101094112,
+          "sha256": "198997c4a47be75ee326797c0097b3a749d93c82adc14fd9c71726a37f4351b3",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-cb18d0cbb5984b42a6e1/Copiloto-Digital-0.1.0-x64-portable.exe"
+        },
+        {
+          "name": "Copiloto-Digital-0.1.0-x64-setup.exe",
+          "bytes": 111397023,
+          "sha256": "9dbf1621cf86dea1ff153e15103371d16edf85067dcc2e1ce735c80b1834f9af",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-cb18d0cbb5984b42a6e1/Copiloto-Digital-0.1.0-x64-setup.exe"
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 1843,
+          "sha256": "86eaa312efd7e0af6668a767383eda4f1fb65a2f431e32f3567ffa220a09cec2",
+          "url": "https://github.com/BorBP/copiloto-digital/releases/download/untagged-cb18d0cbb5984b42a6e1/manifest.json"
+        }
+      ]
+    },
+    "pullRequest": "https://github.com/BorBP/copiloto-digital/pull/7",
+    "integrationTarget": "codex/boris-validacion-entrega",
+    "testBranchProtectionChanged": false
+  },
+  "limitations": [
+    "Source fixes require updating/restarting API and desktop and re-running runtime role provisioning by operations.",
+    "Zero registry advisories at audit time does not establish absence of unknown or newly published vulnerabilities.",
+    "No actual public HTTPS host, provider activation, physical Windows compromise, volumetric attacks or restaurant pilot tested.",
+    "Pattern scans do not prove all secrets/history absent.",
+    "No migrations or real operational credential changes were performed.",
+    "No claim of absence of all vulnerabilities."
+  ]
+}

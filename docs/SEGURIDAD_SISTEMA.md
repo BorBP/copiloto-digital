@@ -1,6 +1,6 @@
-# Revisión y pruebas de seguridad — 3 de noviembre de 2026
+# Revisión y pruebas de seguridad — cierre del 9 de noviembre de 2026
 
-Responsable: **Boris Baier**. Base revisada: `3b1b97ab4c8a98ace535b6876d70839e980c0090`. Rama de corrección: `codex/auditoria-seguridad`. Alcance autorizado: código del proyecto, API/PostgreSQL de pruebas y Electron con datos sintéticos. No se ejecutaron ataques contra WhatsApp, Uber Eats, PedidosYa, OpenAI, GitHub ni infraestructura ajena. npm/GitHub se consultaron únicamente para avisos y versiones de dependencias.
+Responsable: **Boris Baier**. Ensayos de aplicación ejecutados el **3 de noviembre**; cierre, paquete y auditoría de dependencias actualizados el **9 de noviembre de 2026** (America/Santiago). Código probado: **`2929fec5790881bb1a9b142696aaeb117fc12172`**. Base revisada: `3b1b97ab4c8a98ace535b6876d70839e980c0090`. Rama de corrección: `codex/auditoria-seguridad`. Alcance autorizado: código del proyecto, API/PostgreSQL de pruebas y Electron con datos sintéticos. No se ejecutaron ataques contra WhatsApp, Uber Eats, PedidosYa, OpenAI, GitHub ni infraestructura ajena. npm/GitHub se consultaron únicamente para avisos y versiones de dependencias.
 
 ## Hallazgos corregidos
 
@@ -20,9 +20,9 @@ Las prioridades siguientes son una evaluación del proyecto, no puntuaciones CVS
 - **Clave confundida con modelo:** se rechaza configurar la API key como identificador del modelo, evitando publicarla como metadata de estado/ejecución. Depende de una equivocación administrativa; no es un fallo de autenticación remoto.
 - **minimatch:** se actualizaron las dependencias modernas 9/10 del empaquetador a **11.0.4** mediante override limitado. El caso controlado de ocho grupos producía 256 entradas ignorando un límite de 32; la versión corregida respeta el límite. El CI comprueba ese comportamiento y la compatibilidad de las ramas antiguas.
 
-El [aviso del mantenedor](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) identifica la amplificación del optimizador de globparts; el [parche oficial](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8) limita expansión y comparaciones. El [registro de GitHub/npm](https://github.com/advisories/GHSA-g3hv-75wg-m249) declara un rango más amplio `<11.0.1`.
+El [aviso del mantenedor](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) identifica la amplificación del optimizador de globparts; el [parche oficial](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8) limita expansión y comparaciones. El [registro de GitHub/npm](https://github.com/advisories/GHSA-g3hv-75wg-m249), actualizado el **4 de noviembre**, acotó el rango a `>=7.0.0 <11.0.1`.
 
-**Aviso residual declarado:** la auditoría completa sigue reportando un aviso moderado para `minimatch` **3.1.5 y 5.1.9**, transitivos del empaquetador. Esas ramas no contienen el optimizador `firstPhasePreProcess` afectado; las pruebas lo verifican sobre las dependencias realmente resueltas. Se conservan porque sus consumidores requieren la API CommonJS invocable. No se ignoró ni suprimió el aviso del registro. La auditoría de dependencias de producción devuelve **cero avisos** a la fecha de ejecución. Esto no cubre todo Chromium/Electron, el sistema operativo ni vulnerabilidades publicadas después.
+**Resultado actualizado:** el 9 de noviembre, las auditorías **completa y de producción devuelven cero avisos**. El 3 de noviembre la completa todavía reportaba un aviso moderado para `minimatch` **3.1.5 y 5.1.9**, transitivos del empaquetador. El registro corrigió después el rango afectado y ya excluye esas versiones. Se conservan el resultado histórico y las pruebas que confirman que esas ramas no contienen `firstPhasePreProcess` y mantienen la API CommonJS invocable que requieren sus consumidores. No se ignoró ni suprimió ningún aviso. Cero avisos del registro no cubre todo Chromium/Electron, el sistema operativo ni vulnerabilidades desconocidas o publicadas después.
 
 ## Controles de ataque comprobados
 
@@ -51,7 +51,26 @@ pnpm.cmd security:desktop
 
 Las suites PostgreSQL nunca sustituyen `TEST_DATABASE_URL` por la base operativa. Los casos de permisos necesitan privilegios administrativos únicamente en el clúster de pruebas para crear/eliminar sus propias bases y roles. Una prueba omitida no cuenta como aprobada. Los scripts de soporte siguen usando la cuenta administrativa; no entregar esas credenciales al escritorio.
 
-La evidencia final se consolida en `docs/evidencias/seguridad-sistema.json`, con el commit del código, resultados, avisos residuales y límites. Los logs de reproducción permanecen en `tmp/` y no se publican con tokens o datos personales. Las capturas y la demo del tramo 2 anterior siguen siendo históricas; el nuevo paquete debe identificarse por su propio manifest.
+La evidencia final está en [seguridad-sistema.json](evidencias/seguridad-sistema.json), con el commit del código, resultados, evolución de los avisos y límites. Los logs de reproducción permanecen en `tmp/` y no se publican con tokens o datos personales. Las capturas y la demo del tramo 2 anterior siguen siendo históricas; el nuevo paquete debe identificarse por su propio manifest.
+
+
+| Validación del código 2929fec | Resultado |
+|---|---|
+| Tipos y compilación | Aprobados. |
+| Unitarias | **152/152**: contratos 25, API 106 y escritorio 21; cero omisiones. |
+| PostgreSQL | **106/106** comprobaciones reportadas por Node, incluidos contenedores; cero omisiones. |
+| Dependencias | **4/4** controles de amplificación y compatibilidad. Auditorías completa y de producción: cero avisos el 9 de noviembre. |
+| Electron funcional | **23/23** recorridos; [reporte](evidencias/seguridad-funcional.json). |
+| Electron seguridad | **5/5** recorridos; [reporte](evidencias/seguridad-electron.json). |
+| Recuperación | **10 controles y 22 tablas**, sin diferencias de hashes tras restaurar; [reporte](evidencias/seguridad-recuperacion.json). |
+| Secretos | Sin candidatos en 185 archivos de texto ni archivos privados de entorno versionados; alcance limitado a los patrones descritos. |
+| Windows | Instalador y portable x64 del código probado, con [manifest SHA-256](evidencias/seguridad-windows-manifest.json), árbol limpio, API local y sin firma de editor. |
+
+Las bases y procesos creados por las suites se eliminaron/cerraron correctamente. El paquete sólo distribuye el escritorio: el backend y los scripts requieren su propia actualización. La instalación en otro PC sigue pendiente.
+
+[Candidato Windows corregido en borrador](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1), visible para cuentas con acceso al repositorio privado. Los candidatos anteriores se conservan como históricos.
+
+El [PR #7](https://github.com/BorBP/copiloto-digital/pull/7) reúne las correcciones y evidencias para el candidato del tramo 2. La promoción a `test` se gestiona en el [PR #6](https://github.com/BorBP/copiloto-digital/pull/6), con revisión de otro colaborador y CI obligatorios. No se modifican las protecciones de `test`, `dev` ni `main`.
 
 ## Aplicación y límites
 
