@@ -1,0 +1,50 @@
+{
+  "kind": "educational-message-simulator",
+  "generatedAt": "2026-11-10T13:09:35.556Z",
+  "version": "0.1.0",
+  "signed": false,
+  "apiUrl": "http://127.0.0.1:3002",
+  "realWhatsApp": false,
+  "sources": [
+    {
+      "file": "electron/bridge.cjs",
+      "sha256": "3e974783458cdeddd5afb963ac1a66b7ffb6d43ac4f6ec7d9079c7d5c7f0c3a6"
+    },
+    {
+      "file": "electron/main.cjs",
+      "sha256": "40a469a1d78822aa48acf37b0f38814735a2e06d9f3da526ade38a4c82f176e2"
+    },
+    {
+      "file": "electron/preload.cjs",
+      "sha256": "73e04adcc5f9aad7a2d91db7f285b6f9db99d6fc0d1e5c6fdb3c1656c28401b1"
+    },
+    {
+      "file": "electron/store.cjs",
+      "sha256": "b272438ebe602f8103d52ca9cae9e5fc1f25fd0d4b2bbf27969d54757eefbb50"
+    },
+    {
+      "file": "dist/assets/index-CWaoQbMp.js",
+      "sha256": "c1ece81141a8e001f5f625ea8ba33e4ffe90f32c9e9a1bae624a4fe1a9703001"
+    },
+    {
+      "file": "dist/assets/index-yMAOb2l1.css",
+      "sha256": "3589c49772a5a2cba65228654fb354b1a8b73d5bdae948939759c2b17f81bcf9"
+    },
+    {
+      "file": "dist/index.html",
+      "sha256": "0d6ed3bb449d2b3c438a4da5ee949b997e27d2ff36c9c5287604a3499295361c"
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "Simulador-Copiloto-0.1.0-x64-portable.exe",
+      "bytes": 101131242,
+      "sha256": "8cc6ec0fb3437bf222f9b4ac498e46337125fd4f30b497f513ddfc21cd28abf6"
+    },
+    {
+      "file": "Simulador-Copiloto-0.1.0-x64-setup.exe",
+      "bytes": 111368175,
+      "sha256": "b1eef3c6ad51a95784dccf07227e8b2c028d65d1d785561136818304a7c23a4c"
+    }
+  ]
+}

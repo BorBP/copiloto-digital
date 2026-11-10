@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-11-10T14:05:02.561Z",
+  "kind": "reported-order-spelling-fix",
+  "status": "passed",
+  "apiTests": 119,
+  "postgresNodeReportedTests": 116,
+  "apiReady": true,
+  "assistantPaused": false,
+  "affectedDemoConversationResumed": true,
+  "existingDemoHistoryPreserved": true,
+  "oldMessagesReprocessed": false,
+  "ordersCreatedByRepair": 0,
+  "realProvidersContacted": false,
+  "cases": [
+    "Both exact reported messages stay automatic",
+    "Known spelling corrections, vegetarian plural and contextual chicken family",
+    "Four products retained while asking fries total and delivery address",
+    "Clarification creates one 47900 CLP draft with seven fries",
+    "Replay does not duplicate the draft",
+    "Dietary restrictions, allergens and unsupported modifications still require staff review"
+  ],
+  "scope": "Local source and demo API; no GitHub publication"
+}

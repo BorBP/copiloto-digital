@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Api, ApiError, WriteQueue, type Write } from './api';
 import { pendingStore } from './recovery';
 import type { Channel, ChannelEvent, Conversation, MarketplaceCommand, MarketplaceEvent, MarketplaceOrder, Message, Order, OrderHistory, OutboundResponse, Settings, Snapshot, User } from './types';
@@ -36,6 +36,8 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   const [historyOrder, setHistoryOrder] = useState<Order | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   const [marketplaceDirty, setMarketplaceDirty] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const replyDirty = Object.values(replyDrafts).some(value => value.length > 0);
   const reading = useRef<number | null>(null);
   const generation = useRef(0);
   const sessionError = useRef(onUnauthorized);
@@ -74,7 +76,7 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   }, [refresh, expired]);
 
   useEffect(() => {
-    const state = { dirty: editing !== undefined || closingOrder !== null || marketplaceDirty, pending: !!queue.current.pending, running: busy };
+    const state = { dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty, pending: !!queue.current.pending, running: busy };
     window.copiloto?.setCloseState(state);
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!state.dirty && !state.pending && !state.running) return;
@@ -82,18 +84,24 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
     };
     window.addEventListener('beforeunload', beforeUnload);
     return () => { window.removeEventListener('beforeunload', beforeUnload); window.copiloto?.setCloseState({ dirty: false, pending: false, running: false }); };
-  }, [busy, editing, closingOrder, marketplaceDirty]);
+  }, [busy, editing, closingOrder, marketplaceDirty, replyDirty]);
 
   async function write(request?: Write, onSaved?: (result: unknown) => void): Promise<boolean> {
     if (queue.current.running || expired) return false;
     generation.current++;
     setBusy(true); setError(''); setNotice('');
-    window.copiloto?.setCloseState({ dirty: editing !== undefined || closingOrder !== null || marketplaceDirty, pending: true, running: true });
+    window.copiloto?.setCloseState({ dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty, pending: true, running: true });
     const target = request ?? queue.current.pending;
     try {
       const result = await queue.current.run(api, request);
       onSaved?.(result);
       if (target && (target.path === '/orders' || /^\/orders\/[^/]+$/.test(target.path))) setEditing(undefined);
+      const replyTarget = target?.path.match(/^\/conversations\/([^/]+)\/reply-simulated$/);
+      if (replyTarget) setReplyDrafts(current => {
+        const next = { ...current };
+        if (next[replyTarget[1]!] === (target!.body as { body: string }).body) delete next[replyTarget[1]!];
+        return next;
+      });
       setNotice('Cambio guardado por el servidor.');
       await refresh();
       return true;
@@ -121,10 +129,10 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
     <aside className="sidebar"><div className="brand"><span className="brand-icon" aria-hidden="true">C</span><span>Copiloto<span className="brand-subtitle">DIGITAL</span></span></div>
       <p className="sidebar-label">ESPACIO DE TRABAJO</p><nav aria-label="Navegación principal">{navigation.filter((item) => attention || !['atencion', 'metricas'].includes(item.id)).map((item) => <button key={item.id} className={`nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-mark" aria-hidden="true">{item.mark}</span>{item.title}</button>)}</nav>
       <div className="sidebar-footer"><strong>{user.displayName}</strong><span className="sidebar-footer-note">{user.role === 'admin' ? 'Administración' : user.role === 'cocina' ? 'Cocina' : 'Atención'}</span>
-        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined || marketplaceDirty} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
+        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined || marketplaceDirty || replyDirty} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
       </div>
     </aside>
-    <main className="main-content"><header className="page-header"><div><p className="eyebrow">OPERACIÓN DEL LOCAL</p><h1>{navigation.find((item) => item.id === view)?.title}</h1><p className="page-intro">Cada pedido revisado. Cada paso a la vista.</p></div>
+    <main className="main-content" tabIndex={0} aria-label="Contenido de Copiloto Digital"><header className="page-header"><div><p className="eyebrow">OPERACIÓN DEL LOCAL</p><h1>{navigation.find((item) => item.id === view)?.title}</h1><p className="page-intro">Cada pedido revisado. Cada paso a la vista.</p></div>
       <div className="connection"><span className={`badge ${connected ? 'badge-success' : 'badge-warning'}`} role="status">{connected ? 'Conectado' : 'Sin conexión · datos sin actualizar'}</span><span className="small-text">{updated ? `Última lectura ${updated}` : 'Esperando al servidor'}</span><button disabled={refreshing || busy} onClick={() => void refresh()}>{refreshing ? 'Actualizando…' : 'Actualizar'}</button></div></header>
       {error && <div className="error-message notification" role="alert">{error}</div>}
       {notice && <div className="success-message notification" role="status">{notice}</div>}
@@ -152,16 +160,17 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
           {!failedEvents.length && <p className="empty-state">No hay entradas con fallos o revisión humana en este canal.</p>}
         </section>
         <section className="panel"><div className="section-header"><div><h2>Bandeja de atención</h2><p>Los mensajes se muestran cuando un canal o simulador los registra en la API.</p></div></div>
-          <div className="conversation-list">{filteredConversations.map((item) => <article key={item.id} className="conversation"><div className="conversation-body"><div className="conversation-title"><h3>{item.externalCustomerId}</h3><span className="channel-label">{channels[item.channel]}</span><span className="badge badge-warning">{item.mode === 'human' ? 'Atención humana' : 'Modo automático'}</span></div><p>Actualizada hace {age(item.updatedAt)}</p></div><button aria-expanded={conversation?.id === item.id} onClick={() => setConversation(item)}>Ver mensajes</button></article>)}{!filteredConversations.length && <p className="empty-state">No hay conversaciones en este canal.</p>}</div>
+          <div className="conversation-list">{filteredConversations.map((item) => <article key={item.id} className="conversation"><div className="conversation-body"><div className="conversation-title"><h3>{item.externalCustomerId}</h3><span className="channel-label">{channels[item.channel]}</span><span className="badge badge-warning">{item.mode === 'human' ? 'Atención humana' : 'Modo automático'}</span></div><p>Actualizada hace {age(item.updatedAt)}</p></div><button aria-expanded={conversation?.id === item.id} aria-controls={`conversation-messages-${item.id}`} onClick={() => setConversation(item)}>Ver mensajes</button></article>)}{!filteredConversations.length && <p className="empty-state">No hay conversaciones en este canal.</p>}</div>
         </section>
-        {activeConversation && <ConversationPanel api={api} conversation={activeConversation} disabled={disabled} onClose={() => setConversation(null)} onWrite={write} onUnauthorized={onUnauthorized} />}
+        {activeConversation && <ConversationPanel key={activeConversation.id} api={api} conversation={activeConversation} disabled={disabled} onClose={() => setConversation(null)} onWrite={write} onUnauthorized={onUnauthorized}
+          replyDraft={replyDrafts[activeConversation.id] ?? ''} onReplyDraft={value => setReplyDrafts(current => ({ ...current, [activeConversation.id]: value }))} />}
       </>}
 
       {view === 'cocina' && <section aria-labelledby="kitchen-title"><div className="section-header"><div><h2 id="kitchen-title">Tablero de pedidos</h2><p>Solo pedidos confirmados. Los borradores permanecen en atención.</p></div></div>
         <div className="kitchen-grid">{kitchenStatuses.map((status) => {
           const orders = data.orders.filter((o) => o.status === status).sort((a, b) => (a.confirmedAt ?? a.createdAt).localeCompare(b.confirmedAt ?? b.createdAt));
           return <section className="kitchen-column" key={status} aria-label={statuses[status]}><div className="column-heading"><h3>{statuses[status]}</h3><span className="count">{orders.length}</span></div>
-            {orders.map((order) => <OrderCard key={order.id} order={order}>{nextStatus(order, user.role) && <button className="primary" disabled={disabled} onClick={() => transition(order)}>{order.status === 'confirmado' ? 'Iniciar preparación' : order.status === 'preparando' ? 'Marcar listo' : 'Marcar entregado'}</button>}{attention && <div className="card-actions">{canCloseOrder(order, user.role, 'cancelado') && <button disabled={disabled} onClick={() => setClosingOrder({ order, target: 'cancelado' })}>Cancelar pedido</button>}<button onClick={() => setHistoryOrder(order)}>Ver historial</button></div>}</OrderCard>)}
+            {orders.map((order) => <OrderCard key={order.id} order={order}>{nextStatus(order, user.role) && <button className="primary" disabled={disabled} onClick={() => transition(order)}>{order.status === 'confirmado' ? 'Iniciar preparación' : order.status === 'preparando' ? 'Marcar listo' : nextStatus(order,user.role)==='en_reparto' ? 'Enviar a reparto' : 'Marcar entregado'}</button>}{attention && <div className="card-actions">{canCloseOrder(order, user.role, 'cancelado') && <button disabled={disabled} onClick={() => setClosingOrder({ order, target: 'cancelado' })}>Cancelar pedido</button>}<button onClick={() => setHistoryOrder(order)}>Ver historial</button></div>}</OrderCard>)}
             {!orders.length && <p className="empty-state">Sin pedidos</p>}
           </section>;
         })}</div>
@@ -355,6 +364,7 @@ function OrderCard({ order, children }: { order: Order; children?: React.ReactNo
   return <article className="order-card"><div className="order-top"><strong title={order.id}>#{shortId(order.id)}</strong><span className="small-text">Hace {age(order.confirmedAt ?? order.createdAt)}</span></div>
     <div className="conversation-title"><span className="channel-label">{channels[order.channel]}</span><span className="badge badge-neutral">{statuses[order.status]}</span></div>
     {order.externalOrderId && <p>Referencia: {order.externalOrderId}</p>}
+    {order.status==='confirmado' && order.kitchenPosition!=null && <p className="order-note"><strong>Puesto {order.kitchenPosition} en la fila de espera de cocina</strong></p>}
     <ul className="order-lines">{order.items.map((item, index) => <li key={index}><strong>{item.quantity} × {item.productName}</strong><span>{money(item.unitPriceClp * item.quantity)}</span>{item.notes && <p className="order-note">{item.notes}</p>}</li>)}</ul>
     <p className="order-note"><strong>{order.deliveryMode === 'retiro' ? 'Retiro en local' : 'Delivery'}</strong>{order.deliveryAddress && ` · ${order.deliveryAddress}`}</p>
     {order.notes && <p className="order-note">{order.notes}</p>}
@@ -365,9 +375,10 @@ function OrderCard({ order, children }: { order: Order; children?: React.ReactNo
   </article>;
 }
 
-function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUnauthorized }: {
+function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUnauthorized, replyDraft, onReplyDraft }: {
   api: Api; conversation: Conversation; disabled: boolean; onClose: () => void;
   onWrite: (request: Write) => Promise<boolean>; onUnauthorized: () => void;
+  replyDraft: string; onReplyDraft: (value: string) => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [outbound, setOutbound] = useState<OutboundResponse[]>([]);
@@ -375,6 +386,8 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
   const [copyError, setCopyError] = useState('');
   const [copyNotice, setCopyNotice] = useState('');
   const [usefulSelections, setUsefulSelections] = useState<Record<string, string>>({});
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { panel.current?.scrollIntoView({ block: 'start' }); }, []);
   const reload = useRef<() => Promise<void>>(async () => {});
   const unauthorized = useRef(onUnauthorized); unauthorized.current = onUnauthorized;
   useEffect(() => {
@@ -412,6 +425,14 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
     if (saved) await reload.current();
   }
 
+  async function replySimulated(event: FormEvent) {
+    event.preventDefault();
+    if (disabled || !replyDraft.trim() || !conversation.simulation || conversation.mode !== 'human') return;
+    const saved = await onWrite({ path: `/conversations/${conversation.id}/reply-simulated`, method: 'POST',
+      body: { externalMessageId: `human-sim:${crypto.randomUUID()}`, body: replyDraft } });
+    if (saved) await reload.current();
+  }
+
   const outboundLabel = (response: OutboundResponse) => {
     if (response.status === 'suggested') return 'Sugerencia · no enviada';
     if (response.status === 'uncertain') return 'Resultado incierto · revisa el proveedor';
@@ -423,8 +444,10 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
     if (response.status === 'sent') return 'Envío registrado por el proveedor';
     return 'Respuesta pendiente';
   };
-  return <section className="panel message-panel"><div className="section-header"><div><h2>Mensajes · {conversation.externalCustomerId}</h2><p>{channels[conversation.channel]} · {conversation.mode === 'human' ? 'Atención humana' : 'Modo automático'}</p></div><div className="card-actions"><button disabled={disabled} onClick={() => void onWrite({ path: `/conversations/${conversation.id}/${conversation.mode === 'human' ? 'resume' : 'takeover'}`, method: 'POST', body: undefined })}>{conversation.mode === 'human' ? 'Reactivar conversación' : 'Tomar conversación'}</button><button onClick={onClose}>Cerrar mensajes</button></div></div>
-    {error && <p className="error-message" role="alert">{error}</p>}<div className="messages">{messages.map((message) => <article className={`message ${message.direction}`} key={message.id}><span className="small-text">{message.direction === 'inbound' ? 'Cliente' : 'Registro de salida'} · {new Date(message.receivedAt).toLocaleString('es-CL')}</span><p>{message.body}</p>
+  return <section ref={panel} id={`conversation-messages-${conversation.id}`} className="panel message-panel"><div className="section-header"><div><h2>Mensajes · {conversation.externalCustomerId}</h2><p>{channels[conversation.channel]} · {conversation.mode === 'human' ? 'Atención humana' : 'Modo automático'}</p></div><div className="card-actions"><button disabled={disabled} onClick={() => void onWrite({ path: `/conversations/${conversation.id}/${conversation.mode === 'human' ? 'resume' : 'takeover'}`, method: 'POST', body: undefined })}>{conversation.mode === 'human' ? 'Reactivar conversación' : 'Tomar conversación'}</button><button onClick={onClose}>Cerrar mensajes</button></div></div>
+    {error && <p className="error-message" role="alert">{error}</p>}
+    <details className="message-group" open><summary><span className="message-group-title">Historial de mensajes</span><span className="count">{messages.length}</span></summary>
+    <div className="messages">{messages.map((message) => <article className={`message ${message.direction}`} key={message.id}><span className="small-text">{message.direction === 'inbound' ? 'Cliente' : 'Registro de salida'} · {new Date(message.receivedAt).toLocaleString('es-CL')}</span><p>{message.body}</p>
       {message.direction === 'inbound' && (message.usefulResponse ? <p className="small-text useful-assessed">Respuesta útil evaluada · {message.firstUsefulResponseAt ? new Date(message.firstUsefulResponseAt).toLocaleString('es-CL') : 'registro conservado'}</p> : <div className="useful-assessment">
         <label>Respuesta útil para consulta #{shortId(message.id)}<select aria-label={`Respuesta útil para consulta #${shortId(message.id)}`} disabled={disabled} value={usefulSelections[message.id] ?? ''} onChange={event => setUsefulSelections(current => ({ ...current, [message.id]: event.target.value }))}>
           <option value="">Seleccionar respuesta registrada</option>{messages.filter(candidate => candidate.direction === 'outbound' && Date.parse(candidate.receivedAt) >= Date.parse(message.receivedAt)).map(candidate =>
@@ -435,8 +458,19 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
           if (saved) await reload.current();
         }}>Marcar respuesta útil</button>
       </div>)}
-    </article>)}{!messages.length && <p className="empty-state">No hay mensajes para mostrar.</p>}</div>
-    <div className="section-header"><div><h3>Respuestas preparadas</h3><p>El estado de una respuesta es independiente del estado del pedido.</p></div></div>
+    </article>)}{!messages.length && <p className="empty-state">No hay mensajes para mostrar.</p>}</div></details>
+    {conversation.simulation && <details className="message-group" open={conversation.mode==='human'||!!replyDraft}><summary><span className="message-group-title">Respuesta humana al cliente virtual</span>{replyDraft && <span className="badge badge-warning">Borrador</span>}</summary>
+    <form className="simulated-reply" onSubmit={event => void replySimulated(event)}>
+      <p className="small-text">Entrega local simulada. No envía mensajes a WhatsApp ni cambia el estado de un pedido.</p>
+      {conversation.mode !== 'human' && <p className="small-text">Toma la conversación para responder al cliente virtual.</p>}
+      <label htmlFor={`human-reply-${conversation.id}`}>Respuesta simulada</label>
+      <textarea id={`human-reply-${conversation.id}`} maxLength={4000} rows={3} disabled={disabled || conversation.mode !== 'human'}
+        value={replyDraft} onChange={event => onReplyDraft(event.target.value)} placeholder="Escribe la respuesta del personal…" />
+      <div className="card-actions"><button className="primary" type="submit" disabled={disabled || conversation.mode !== 'human' || !replyDraft.trim()}>Enviar respuesta simulada</button>
+        <button type="button" disabled={disabled || !replyDraft} onClick={() => onReplyDraft('')}>Descartar respuesta</button></div>
+    </form></details>}
+    <details className="message-group"><summary><span className="message-group-title">Respuestas preparadas</span><span className="count">{outbound.length}</span></summary>
+    <p className="message-group-hint">El estado de una respuesta es independiente del estado del pedido.</p>
     {copyError && <p className="error-message" role="alert">{copyError}</p>}
     {copyNotice && <p className="success-message" role="status">{copyNotice}</p>}
     <div className="messages">{outbound.map((response) => <article className="message outbound" key={response.id}>
@@ -451,6 +485,6 @@ function ConversationPanel({ api, conversation, disabled, onClose, onWrite, onUn
         {((response.mode === 'simulated' && response.status === 'pending') || (response.mode !== 'manual' && response.status === 'failed')) &&
           <button className="primary" type="button" disabled={disabled} onClick={() => void dispatch(response)}>{response.status === 'failed' ? 'Reintentar respuesta' : 'Ejecutar simulación'}</button>}
       </div>
-    </article>)}{!outbound.length && <p className="empty-state">No hay respuestas preparadas para esta conversación.</p>}</div>
+    </article>)}{!outbound.length && <p className="empty-state">No hay respuestas preparadas para esta conversación.</p>}</div></details>
   </section>;
 }

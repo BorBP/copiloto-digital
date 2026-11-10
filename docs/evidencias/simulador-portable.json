@@ -1,0 +1,13 @@
+{
+  "kind": "portable-executable-smoke-cdp",
+  "realProvidersContacted": false,
+  "status": "passed",
+  "launcherPid": 28840,
+  "checks": [
+    "portable extracted and launched",
+    "SQLite profile created",
+    "authenticated demo API",
+    "menu roundtrip",
+    "renderer screenshot"
+  ]
+}

@@ -152,8 +152,10 @@ test('ten simulated channel orders reach delivery only after human confirmation'
       const delivery = await app.inject({ method: 'POST', url: `/channels/outbound/${outbox[0].id}/dispatch`, headers: headers('atencion'), payload: {} });
       status(delivery, 200); assert.equal(delivery.json().status, 'simulated'); assert.equal(delivery.json().attempts, 1);
     }
-    const outgoing = await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND direction='outbound'", [event.conversationId]);
-    assert.equal(outgoing.rowCount, 1); assert.match(outgoing.rows[0].body, /SIMULACIÓN/);
+    const outgoing = await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND external_message_id=$2", [event.conversationId,'outbound:'+outbox[0].id]);
+    assert.equal(outgoing.rowCount, 1); assert.match(outgoing.rows[0].body, /borrador para revisión/); assert.doesNotMatch(outgoing.rows[0].body, /\[SIMULACIÓN/);
+    const progress=await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND external_message_id LIKE 'outbound:order-status:%'",[event.conversationId]);
+    assert.equal(progress.rowCount,channel==='whatsapp'?4:0);
     assert.equal((await pool.query('SELECT count(*)::int AS count FROM orders WHERE idempotency_key=$1', [event.id])).rows[0].count, 1);
   }
 

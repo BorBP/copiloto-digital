@@ -9,13 +9,15 @@ export interface Order {
   deliveryMode: 'retiro' | 'delivery'; deliveryAddress: string | null; notes: string;
   totalClp: number; version: number; createdAt: string; confirmedAt: string | null;
   estimatedMinutes: number | null;
+  kitchenPosition?: number | null;
+  dispatchedAt?: string | null;
   marketplace?: { id: string; storeId: string; externalOrderId: string; externalStatus: string; acceptanceStatus: string;
     currency: string; moneyScale: number; totalAmount: number; financialMismatch: boolean; reviewRequired: boolean };
   items: { productId: string; productName: string; unitPriceClp: number; quantity: number; notes: string }[];
 }
 export interface Conversation {
   id: string; channel: Channel; externalCustomerId: string; mode: 'automatic' | 'human';
-  assignedTo: string | null; updatedAt: string;
+  assignedTo: string | null; updatedAt: string; simulation?: boolean;
 }
 export interface Message { id: string; body: string; direction: 'inbound' | 'outbound'; receivedAt: string;
   firstUsefulResponseAt?: string | null; usefulResponse?: { messageId: string; markedBy: string; markedAt: string } | null }

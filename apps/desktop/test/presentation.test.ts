@@ -3,20 +3,23 @@ import test from 'node:test';
 import { age, canCloseOrder, kitchenStatuses, nextStatus, providerMoney } from '../src/presentation.ts';
 
 test('kitchen excludes drafts and exposes only forward actions authorized for the role', () => {
-  assert.deepEqual(kitchenStatuses, ['confirmado', 'preparando', 'listo', 'entregado']);
+  assert.deepEqual(kitchenStatuses, ['confirmado', 'preparando', 'listo', 'en_reparto', 'entregado']);
   assert.equal(nextStatus({ status: 'borrador' }, 'cocina'), null);
   assert.equal(nextStatus({ status: 'pendiente_revision' }, 'atencion'), null);
   assert.equal(nextStatus({ status: 'confirmado' }, 'cocina'), 'preparando');
   assert.equal(nextStatus({ status: 'preparando' }, 'cocina'), 'listo');
   assert.equal(nextStatus({ status: 'listo' }, 'cocina'), null);
   assert.equal(nextStatus({ status: 'listo' }, 'atencion'), 'entregado');
+  assert.equal(nextStatus({status:'listo',deliveryMode:'delivery'},'atencion'),'en_reparto');
+  assert.equal(nextStatus({status:'en_reparto',deliveryMode:'delivery'},'atencion'),'entregado');
+  assert.equal(nextStatus({status:'en_reparto'},'cocina'),null);
 });
 
 test('only attention/admin can reject drafts or cancel active orders; terminal states cannot change', () => {
   for (const role of ['atencion', 'admin'] as const) {
     assert.equal(canCloseOrder({ status: 'borrador' }, role, 'rechazado'), true);
     assert.equal(canCloseOrder({ status: 'confirmado' }, role, 'rechazado'), false);
-    for (const status of ['borrador', 'pendiente_revision', 'confirmado', 'preparando', 'listo'] as const) assert.equal(canCloseOrder({ status }, role, 'cancelado'), true);
+    for (const status of ['borrador', 'pendiente_revision', 'confirmado', 'preparando', 'listo', 'en_reparto'] as const) assert.equal(canCloseOrder({ status }, role, 'cancelado'), true);
     for (const status of ['entregado', 'rechazado', 'cancelado'] as const) assert.equal(canCloseOrder({ status }, role, 'cancelado'), false);
   }
   assert.equal(canCloseOrder({ status: 'preparando' }, 'cocina', 'cancelado'), false);

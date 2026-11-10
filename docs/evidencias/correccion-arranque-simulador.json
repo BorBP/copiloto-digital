@@ -1,0 +1,20 @@
+{
+  "cause": "Interactive Electron spawned with windowsHide:true",
+  "correction": "windowsHide:false and simulator hidden-test flag removed",
+  "windows": [
+    {
+      "visibleWindowHandle": 527934,
+      "processId": 5904,
+      "title": "Copiloto Digital"
+    },
+    {
+      "visibleWindowHandle": 1511596,
+      "processId": 32936,
+      "title": "Simulador de mensajería · DEMO"
+    }
+  ],
+  "verifiedAtUtc": "2026-11-10T01:08:14.7019792Z",
+  "kind": "actual-cmd-launcher-smoke",
+  "scope": "Delivered 02 and 03 cmd launchers; no data changes",
+  "apiReady": true
+}

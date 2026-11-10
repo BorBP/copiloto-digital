@@ -1,0 +1,169 @@
+{
+  "kind": "simulator-copilot-local-readiness",
+  "preparedDateLocal": "2026-11-09",
+  "intendedTestDateLocal": "2026-11-10",
+  "timezone": "America/Santiago",
+  "generatedAt": "2026-11-10T00:35:46.180Z",
+  "status": "passed",
+  "source": {
+    "baseCommit": "5511114e3a9b2b87788aaf281f32070899c940bc",
+    "workingTreeChanges": true,
+    "publishedToGithub": false,
+    "mainFiles": [
+      {
+        "file": "apps/api/src/conversations.ts",
+        "sha256": "ad591506520e583a34d74c56009600b14132207877c9008e90713162210fa2e7"
+      },
+      {
+        "file": "apps/api/src/routes.ts",
+        "sha256": "0649035b7d7d65ff442aab5a84a577c2fee34cf48e27f40a547401a073b462ac"
+      },
+      {
+        "file": "apps/desktop/src/workspace.tsx",
+        "sha256": "7442e73b7e737e7db6a8f9cb2d75205c1b62f5cb4a83336e5f4dcf074a02edd6"
+      },
+      {
+        "file": "apps/desktop/src/recovery.ts",
+        "sha256": "835addc0a4af0592d33b7bf4062df8960c45b31f8b1b6c463811137b5a3d7e98"
+      },
+      {
+        "file": "apps/desktop/src/types.ts",
+        "sha256": "cf2cdb0c19d68d06a001110efef931d84c4842feb7e68a864c17ff29c199f778"
+      },
+      {
+        "file": "apps/desktop/src/styles.css",
+        "sha256": "5aebf8603de18de59364031a1ae773a3f2ba4efe6f7923d9b78502374a1efc30"
+      },
+      {
+        "file": "packages/contracts/src/index.ts",
+        "sha256": "927fa876854c4c5807f0b1ff0b4682f1f86556f810567ee41a7e337b984e9056"
+      },
+      {
+        "file": "scripts/demo-lib.mjs",
+        "sha256": "1b0fdfe615144834615e2408b6800af40f66aff896bd720f9669d9661d57ce1a"
+      },
+      {
+        "file": "scripts/demo-prepare.mjs",
+        "sha256": "082db43ac4943592a1e127e4ac34adfe4cdbb0b76b7e52fd9df28f4f6feb661f"
+      },
+      {
+        "file": "scripts/demo-start.mjs",
+        "sha256": "64ea77ea528bf14c910e61035e1000688aeeb554ea0aab660fcd49ee1da74c0a"
+      },
+      {
+        "file": "scripts/demo-desktop.mjs",
+        "sha256": "c0a3ac1d657b7a2cf18876ad4ef99e2ad40121851bb74d8b300db89e64f3c7b5"
+      },
+      {
+        "file": "scripts/demo-status.mjs",
+        "sha256": "7c1ce5d1430206bc3c736cdc9cfd7739371b66a550ad63e19e806ec29ebc6d2a"
+      }
+    ],
+    "simulatorVersion": "0.1.0",
+    "simulatorPackagedSources": [
+      {
+        "file": "electron/bridge.cjs",
+        "sha256": "3e974783458cdeddd5afb963ac1a66b7ffb6d43ac4f6ec7d9079c7d5c7f0c3a6"
+      },
+      {
+        "file": "electron/main.cjs",
+        "sha256": "40a469a1d78822aa48acf37b0f38814735a2e06d9f3da526ade38a4c82f176e2"
+      },
+      {
+        "file": "electron/preload.cjs",
+        "sha256": "73e04adcc5f9aad7a2d91db7f285b6f9db99d6fc0d1e5c6fdb3c1656c28401b1"
+      },
+      {
+        "file": "electron/store.cjs",
+        "sha256": "b272438ebe602f8103d52ca9cae9e5fc1f25fd0d4b2bbf27969d54757eefbb50"
+      },
+      {
+        "file": "dist/assets/index-BT25W_Sv.css",
+        "sha256": "6218b1ee9525a7f1cc829f9ac85588031199edc94eb2b540f04048fa9da3fa31"
+      },
+      {
+        "file": "dist/assets/index-DmLAgQOZ.js",
+        "sha256": "0207e0b07fe1e92eddf20f492e91a317e22da85d815260237c9b0f5fa7fa625b"
+      },
+      {
+        "file": "dist/index.html",
+        "sha256": "6c01c533f1350518ae2dc8df5fcece2a317a4e9755ff9597c8a5ef13dad895af"
+      }
+    ]
+  },
+  "environment": {
+    "api": "http://127.0.0.1:3002",
+    "postgres": "copiloto_simulador_demo",
+    "privateConfiguration": ".env.demo (ignored)",
+    "operationalProfileUsed": false,
+    "realProvidersContacted": false,
+    "remoteLlmInvoked": false
+  },
+  "validation": {
+    "copilotUnit": 153,
+    "copilotPostgresNodeReported": 111,
+    "copilotTypes": "passed",
+    "copilotBuild": "passed",
+    "demoConfigurationTests": 3,
+    "simulatorBridgeStorageTests": 6,
+    "simulatorTypes": "passed",
+    "simulatorBuild": "passed",
+    "twoWindowsCases": 10,
+    "twoWindowsReport": "simulador-dos-ventanas.json",
+    "portableSmoke": [
+      "portable extracted and launched",
+      "SQLite profile created",
+      "authenticated demo API",
+      "menu roundtrip",
+      "renderer screenshot"
+    ],
+    "portableReport": "simulador-portable.json",
+    "dependencyProduction": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "dependencyComplete": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    }
+  },
+  "delivered": [
+    "Independent sibling project Simulador_WhatsApp",
+    "Dark desktop chat UI, three fictional clients and filters",
+    "Authenticated simulated inbound and actual dispatched replies",
+    "Human reply composer with durable idempotency and actor evidence",
+    "SQLite campaign persistence and retry after restart/lost acknowledgement",
+    "Six synthetic non-text cards routed to human review",
+    "Dedicated demo database/API/accounts and launchers",
+    "Windows x64 setup/portable and SHA256 manifest"
+  ],
+  "distribution": {
+    "manifest": "simulador-windows-manifest.json",
+    "signed": false,
+    "artifacts": [
+      {
+        "file": "Simulador-Copiloto-0.1.0-x64-portable.exe",
+        "bytes": 101124164,
+        "sha256": "8eacf68069296ea008c655af3aea5d768a379767e9e8b95389b0576591e2006f"
+      },
+      {
+        "file": "Simulador-Copiloto-0.1.0-x64-setup.exe",
+        "bytes": 111368150,
+        "sha256": "eb0191f13a6b52f1571a82fc9500364e1295014582d5cffe5aaea3909387aa3f"
+      }
+    ]
+  },
+  "limitations": [
+    "Multimedia uses local synthetic cards and explicit human-review text; no real file transfer/OCR/transcription.",
+    "Assistant processes self-contained messages without conversational memory.",
+    "No real Meta/WhatsApp accounts, public HTTPS or external phones were exercised.",
+    "Other-PC installation and restaurant pilot remain pending.",
+    "Source changes are local, not yet published to GitHub; file fingerprints identify the tested code."
+  ]
+}
