@@ -110,6 +110,16 @@ Requiere la carpeta hermana del simulador con sus dependencias y build, PostgreS
 
 Validación de esta actualización: **173 pruebas unitarias** (25 contratos, 126 API y 22 escritorio), **125 comprobaciones PostgreSQL** y **8 casos con ambas ventanas**, todos aprobados y sin omisiones. Tipos/build aprobados. La migración 009 se aplicó sólo a las bases demo/pruebas y la API demo se reinició; no se borró historial ni se publicaron cambios en GitHub. Para ver la columna y el botón nuevos, cerrar Copiloto y abrirlo otra vez con `02-Abrir-Copiloto.cmd`; el simulador ya instalado recibe los avisos mediante su sincronización normal. [Evidencia y huellas de código](evidencias/avisos-pedido-y-emojis.json).
 
+## Retomar una conversación automática
+
+`📍retiro` identifica la modalidad, no un producto. El caso «2 🌭, 2 🍟 y 2🥤 📍retiro» propone tres líneas por **13.000 CLP** con el catálogo inicial. Admite la aclaración «solo era para referenciar el pedido a retiro» y responde a «tomaron entonces mi pedido» recordando que aún falta confirmar, sin pasar innecesariamente a modo humano. «Sip» sirve como afirmación sólo cuando hay una propuesta completa esperando confirmación.
+
+Al pulsar **Reactivar conversación** en un chat exclusivamente simulado, el backend emite un mensaje local y recupera una propuesta no atendida de los últimos 30 minutos. Conserva el carrito durante una derivación no crítica y puede reconstruir uno que una versión anterior descartó; refleja las aclaraciones seguras recibidas mientras atendía el personal. Antes de crear un borrador exige una **confirmación nueva del cliente**. No reprocesa eventos, no crea un pedido al reactivar ni revive respuestas de un ciclo anterior. Repetir la solicitud de reactivación no duplica el mensaje.
+
+No recupera propuestas vencidas, productos desconocidos o agotados, solicitudes con alergias/restricciones ni un pedido que ya se creó. En esos casos pide un mensaje nuevo para continuar. La pausa global suprime el aviso, y las conversaciones reales/manuales no reciben esta entrega simulada. La recuperación utiliza reglas locales y catálogo vigente, sin llamar a un LLM remoto ni aumentar sus reservas.
+
+Validación: **128 pruebas de API**, **133 comprobaciones PostgreSQL** sin fallos ni omisiones y **10 casos con ambas ventanas**. Las pruebas cubren el texto reportado, confirmación posterior, reactivaciones concurrentes, persistencia tras reiniciar el servicio, vencimiento, alergias, disponibilidad e independencia entre clientes. No requiere migración adicional a la 009. [Evidencia de reactivación](evidencias/recuperacion-conversacion.json).
+
 ## Menú fijo y mensajes desplegables
 
 El menú lateral ocupa la altura de la ventana y conserva navegación, usuario y cierre de sesión visibles. El panel derecho concentra el desplazamiento; el historial ya no tiene una segunda barra vertical dentro de la página. En cada conversación hay secciones desplegables para **Historial de mensajes**, **Respuesta humana al cliente virtual** y **Respuestas preparadas**, con contadores donde corresponde. El historial se abre inicialmente; la respuesta humana se abre al tomar la conversación o recuperar un borrador. Plegar una sección y cerrar/reabrir el panel conservan el texto en edición durante la sesión. Las secciones admiten teclado y las actualizaciones periódicas no las despliegan de nuevo.

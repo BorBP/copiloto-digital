@@ -243,7 +243,9 @@ export class ChannelService {
             const saved = await insertDraft(client, technicalActor, draft); orderId = saved.id;
           }
         }
-        if(output.intent==='order' || output.requiresHuman)await client.query('UPDATE conversations SET pending_order=$2::jsonb,pending_order_at=CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END,pending_order_epoch=automation_epoch,pending_order_version=pending_order_version+1 WHERE id=$1',[row.conversation_id,output.reason==='collecting_order' && !output.requiresHuman ? JSON.stringify(output) : null]);
+        const preserveCart=output.requiresHuman&&output.reason==='provider_requested_human'&&this.provider.name==='rules'&&pendingOrder?.success&&pendingOrder.data.items.length>0;
+        if(preserveCart)await client.query('UPDATE conversations SET pending_order_version=pending_order_version+1 WHERE id=$1',[row.conversation_id]);
+        else if(output.intent==='order' || output.requiresHuman)await client.query('UPDATE conversations SET pending_order=$2::jsonb,pending_order_at=CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END,pending_order_epoch=automation_epoch,pending_order_version=pending_order_version+1 WHERE id=$1',[row.conversation_id,output.reason==='collecting_order' && !output.requiresHuman ? JSON.stringify(output) : null]);
         if (output.requiresHuman) await client.query("UPDATE conversations SET mode='human',assigned_to=NULL,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1", [row.conversation_id]);
         const suggested = input.mode === 'manual' || output.requiresHuman;
         await client.query(`INSERT INTO outbound_messages(event_id,conversation_id,channel,mode,recipient,body,status,operation_key,conversation_epoch,settings_version,catalog_hash)

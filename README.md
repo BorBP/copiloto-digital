@@ -11,6 +11,7 @@ Esta guía prepara **todo en un mismo PC nuevo**, con datos ficticios y sin cred
 ## Funcionalidades incluidas
 
 - Pedidos por conversación: cantidades, plurales, aclaraciones y contexto por cliente durante 30 minutos. Pregunta por información pendiente antes de crear el borrador.
+- Reactivación de chats simulados: recupera una propuesta reciente sin pedido creado, incorpora aclaraciones recibidas durante atención humana y solicita una confirmación nueva. No reprocesa eventos antiguos ni recupera pedidos vencidos o solicitudes que requieren revisión por seguridad.
 - Pedidos con emojis: propone los productos de la carta, consulta variantes ambiguas y espera **«sí, confirmo»** del cliente antes de crear el borrador. La confirmación de Atención para cocina sigue siendo independiente.
 - Cocina y delivery: confirmado → preparando → listo → en reparto → entregado. Atención registra la salida mediante **Enviar a reparto**; los retiros pasan de listo a entregado.
 - En la demostración, el cliente recibe automáticamente su puesto en la fila de espera y los avisos de preparación, pedido listo, salida y entrega. Las filas de pedidos simulados y operativos están separadas. No se comunica seguimiento GPS ni se certifica envío a WhatsApp real.
@@ -26,6 +27,10 @@ Set-Location "$env:USERPROFILE\source"
 git clone https://github.com/BorBP/copiloto-digital.git Copiloto_digital
 git clone https://github.com/BorBP/simulador-whatsapp-copiloto.git Simulador_WhatsApp
 Set-Location .\Copiloto_digital
+if (-not (Test-Path .\scripts\demo-prepare.mjs)) {
+  git fetch origin codex/simulador-pedidos-demo
+  git switch --track origin/codex/simulador-pedidos-demo
+}
 node scripts/prepare-local.mjs
 pnpm.cmd install --frozen-lockfile
 docker compose up -d --wait postgres
@@ -36,7 +41,7 @@ pnpm.cmd install --frozen-lockfile
 pnpm.cmd build
 ```
 
-Si los clones ya existen, actualizarlos conservando los archivos privados; no repetir `git clone` sobre ellos. La estructura queda así:
+Mientras el [PR #8](https://github.com/BorBP/copiloto-digital/pull/8) espera aprobación, la comprobación anterior selecciona la rama que contiene la demo cuando todavía no está en `main`. Una vez integrada, no cambia de rama. Si los clones ya existen, actualizarlos conservando los archivos privados; no repetir `git clone` sobre ellos. La estructura queda así:
 
 ```text
 source/

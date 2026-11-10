@@ -4,6 +4,8 @@ const esc=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const clean=(s:string)=>s.replace(/\s*\((?:demo|simulacion|simulación|prueba)\)/gi,'').trim();
 const quantities:Record<string,number>={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
 const amount='[0-9]{1,3}|unos|unas|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez';
+const deliveryClarification=/^(?:solo era para referenciar el pedido a|lo quiero(?: para)?|el pedido es(?: para)?|es(?: para)?|prefiero|quiero(?: para)?|era(?: para)?)\s+(retiro|delivery|a domicilio|para llevar)[.!? ]*$/;
+export const isDeliveryClarification=(text:string)=>deliveryClarification.test(norm(text));
 function orderText(text:string,catalog:Product[],pending?:AssistantOutput|null){
   let value=norm(clean(text)).replace(/\bquuero\b/g,'quiero').replace(/\b(?:hanrroll|hanroll|handrroll)(s)?\b/g,(_m,s)=>'handroll'+(s??''));
   value=value.replace(/\bdo(?=\s+(?:handrolls?|completos?|bebidas?|papas)\b)/g,'dos');
@@ -102,24 +104,32 @@ const emojiFamilies:Record<string,RegExp>={
 const decorative=/[👍👌😊🙂😋🤤🙏❤👋✅]|\uFE0F/gu;
 export function needsEmojiInterpretation(text:string,pending?:AssistantOutput|null){
   if(/\b(?:menu|carta|catalogo|precio|precios|cuanto cuesta|cuanto vale|disponibilidad)\b/.test(norm(text)))return false;
-  return /\p{Extended_Pictographic}|[0-9]\uFE0F?\u20E3/u.test(text)||!!pending?.missingFields.some(f=>f==='emojiConfirmation'||f.startsWith('emojiChoice:'));
+  return /\p{Extended_Pictographic}|[0-9]\uFE0F?\u20E3/u.test(text)||!!pending?.missingFields.some(f=>f==='emojiConfirmation'||f==='resumeConfirmation'||f.startsWith('emojiChoice:'));
 }
 
 // A pictogram is a proposal, never an instruction to silently add an item.
 // Ambiguous/unlisted food asks for a catalog name; the customer confirms the
 // final interpretation before a draft can be inserted.
 export function collectOrder(text:string,catalog:Product[],pending?:AssistantOutput|null):AssistantOutput{
+  if(pending){const clarified=deliveryClarification.exec(norm(text));if(clarified)text=clarified[1];}
   if(!needsEmojiInterpretation(text,pending))return collectTextOrder(text,catalog,pending);
-  const normalized=norm(text);const waiting=!!pending?.missingFields.includes('emojiConfirmation');
-  const yes=/^(?:si(?:,? confirmo)?|confirmo(?: el pedido)?|correcto)[.! ]*$/.test(normalized);
+  const normalized=norm(text);const confirmationFields=['emojiConfirmation','resumeConfirmation'];
+  const waiting=!!pending?.missingFields.some(field=>confirmationFields.includes(field));
+  const yes=/^(?:si(?:,? confirmo)?|sip|confirmo(?: el pedido)?|correcto)[.! ]*$/.test(normalized);
   if(waiting&&yes){
-    if(pending!.missingFields.some(f=>f!=='emojiConfirmation'))return {...pending!,replyDraft:'Antes de confirmar necesito los datos pendientes.\n\n'+pending!.replyDraft};
+    if(pending!.missingFields.some(f=>!confirmationFields.includes(f)))return {...pending!,replyDraft:('Antes de confirmar necesito los datos pendientes.\n\n'+pending!.replyDraft.replace(/^Antes de confirmar necesito los datos pendientes\.\n\n/,'')).slice(0,4000)};
     return {...pending!,missingFields:[],reason:'draft_requires_confirmation',replyDraft:''};
   }
+  if(waiting&&/^(?:tomaron(?: entonces)? mi pedido|(?:ya )?(?:tomaron|recibieron|registraron) (?:mi |el )?pedido|esta (?:tomado|registrado|confirmado) (?:mi |el )?pedido)[¿?!. ]*$/.test(normalized.replace(/^¿/,'')))
+    return {...pending!,replyDraft:('Todavía no he creado el pedido. Revisa la propuesta y completa los datos pendientes; después responde «sí, confirmo».\n\n'+pending!.replyDraft.replace(/^Todavía no he creado el pedido\.[\s\S]*?\n\n/,'')).slice(0,4000)};
   if(waiting&&/^no[.! ]*$/.test(normalized))return {...empty(),reason:'collecting_order',missingFields:['productAndQuantity'],replyDraft:'De acuerdo. Indícame los productos y cantidades correctos para preparar otra propuesta.'};
   let value=text.replace(/([0-9])\uFE0F?\u20E3/gu,'$1');
   const choices=new Map<string,number>();
   for(const field of pending?.missingFields??[]){const match=/^emojiChoice:([a-f0-9]+):(\d+)$/.exec(field);if(match)choices.set(match[1],Number(match[2]));}
+  // Map pins mark location/modality, never food. Also repair pending proposals
+  // created by the earlier version that asked which product the pin represented.
+  choices.delete('1f4cd');choices.delete('1f4cc');
+  value=value.replace(/[📍📌]\uFE0F?/gu,' ');
   const previousChoices=new Set(choices.keys());const newChoices=new Set<string>();
   let inferred=/[0-9]\uFE0F?\u20E3/u.test(text);
   const familyProducts=(symbol:string)=>catalog.filter(p=>emojiFamilies[symbol]?.test(norm(clean(p.name))));
@@ -157,7 +167,8 @@ export function collectOrder(text:string,catalog:Product[],pending?:AssistantOut
   if(output.items.some(i=>!catalog.some(p=>p.id.toLowerCase()===i.productId)))return handoff('unknown_product');
   if(!inferred&&!waiting&&!markers.length)return output;
   output.reason='collecting_order';
-  output.missingFields=[...output.missingFields.filter(f=>f!=='emojiConfirmation'&&!f.startsWith('emojiChoice:')),...markers,'emojiConfirmation'];
+  const confirmation=pending?.missingFields.includes('resumeConfirmation')?'resumeConfirmation':'emojiConfirmation';
+  output.missingFields=[...output.missingFields.filter(f=>!confirmationFields.includes(f)&&!f.startsWith('emojiChoice:')),...markers,confirmation];
   const lines=output.items.map(i=>'• '+i.quantity+' x '+clean(catalog.find(p=>p.id.toLowerCase()===i.productId)!.name));
   for(const field of output.missingFields.filter(f=>f.startsWith('quantity:')))lines.push('• '+clean(catalog.find(p=>p.id.toLowerCase()===field.slice(9))?.name??'Producto')+' — cantidad por indicar');
   const questions=[...choices].map(([code,quantity])=>{

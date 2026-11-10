@@ -30,6 +30,7 @@ const send=async text=>{
   await sp.getByLabel('Mensaje',{exact:true}).fill(text);await sp.getByRole('button',{name:'Enviar mensaje',exact:true}).click();
   await expect.poll(async()=>(await state()).messages.filter(m=>m.direction==='inbound').length).toBe(before+1);
   await expect.poll(async()=>(await state()).messages.filter(m=>m.direction==='inbound').at(-1)?.status).toBe('completed');
+  await expect.poll(async()=>(await state()).busy).toBe(false);
   return (await state()).messages.filter(m=>m.direction==='inbound').at(-1);
 };
 const card=id=>dp.locator('.order-card').filter({has:dp.locator('strong[title="'+id+'"]')});
@@ -139,6 +140,24 @@ try{
     await panel.locator('details.message-group[open] > summary').evaluateAll(elements=>elements.forEach(element=>element.click()));
     await panel.scrollIntoViewIfNeeded();await shot('05-secciones-mensajes',dp);
     await panel.getByRole('button',{name:'Cerrar mensajes',exact:true}).click();await expect(panel).toHaveCount(0);
+  });
+  await step('Reported pin order resumes in both windows and waits for a new customer confirmation',async()=>{
+    await sp.getByRole('button',{name:'Abrir chat de Valentina · Cliente demo',exact:true}).click();
+    const proposal=await send('2 🌭, 2 🍟 y 2🥤 📍retiro');assert.equal(proposal.orderId,null);
+    assert.equal((await send('solo era para referenciar el pedido a retiro')).orderId,null);
+    await view('Atención');const runId=(await state()).runId;
+    const item=dp.locator('.conversation-list .conversation').filter({hasText:'sim:'+runId+':cliente-003'});
+    await item.getByRole('button',{name:'Ver mensajes',exact:true}).click();const panel=dp.locator('.message-panel');
+    await panel.getByRole('button',{name:'Tomar conversación',exact:true}).click();await expect(panel.getByRole('button',{name:'Reactivar conversación',exact:true})).toBeVisible();
+    await panel.getByRole('button',{name:'Reactivar conversación',exact:true}).click();
+    await notice('cliente-003',/Retomé la atención automática/);
+    const event=await request('/channels/events/'+proposal.eventId);
+    assert.equal(Number((await pool.query('SELECT count(*) FROM orders WHERE conversation_id=$1',[event.conversationId])).rows[0].count),0);
+    await expect(sp.locator('.message-bubble').filter({hasText:'Retomé la atención automática'}).last()).toBeInViewport({ratio:1});await shot('06-retomar-pedido');
+    assert.equal((await send('tomaron entonces mi pedido')).orderId,null);
+    const yes=await send('sí, confirmo');assert.ok(yes.orderId);const draft=await request('/orders/'+yes.orderId);
+    assert.equal(draft.status,'borrador');assert.equal(draft.totalClp,13000);assert.equal(draft.confirmedBy,null);
+    assert.equal(Number((await pool.query('SELECT count(*) FROM orders WHERE conversation_id=$1',[event.conversationId])).rows[0].count),1);
   });
   report.status='passed';
 }catch(error){report.status='failed';report.error=String(error.message).replaceAll(password,'[oculto]').replaceAll(token??'never-a-token','[oculto]').slice(0,1500);console.error(report.error);process.exitCode=1;

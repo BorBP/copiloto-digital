@@ -39,3 +39,14 @@ test('multiple ambiguous figures can be clarified individually or replaced with 
   const clarified=await answer('Handroll de pollo',first);assert.equal(clarified.requiresHuman,false);assert.equal(clarified.missingFields.filter(f=>f.startsWith('emojiChoice:')).length,1);assert.equal(clarified.items[0]?.quantity,2);
   const replacement=await answer('quiero 3 completos italianos para retiro',first);assert.equal(replacement.requiresHuman,false);assert.deepEqual(replacement.missingFields,['emojiConfirmation']);assert.equal(replacement.items.length,1);assert.equal(replacement.items[0]?.quantity,3);
 });
+test('location pin, natural pickup clarification and status question retain the reported emoji cart',async()=>{
+  const first=await answer('2 🌭, 2 🍟 y 2🥤 📍retiro');assert.equal(first.requiresHuman,false);assert.equal(first.deliveryMode,'retiro');assert.deepEqual(first.missingFields,['emojiConfirmation']);assert.match(first.replyDraft,/13\.000 CLP/);assert.doesNotMatch(first.replyDraft,/inequívoco para 📍/);
+  const clarified=await answer('solo era para referenciar el pedido a retiro',first);assert.equal(clarified.requiresHuman,false);assert.deepEqual(clarified.items,first.items);
+  const status=await answer('tomaron entonces mi pedido',clarified);assert.equal(status.requiresHuman,false);assert.match(status.replyDraft,/Todavía no he creado el pedido/);
+  const confirmed=await answer('sip',status);assert.equal(confirmed.requiresHuman,false);assert.equal(confirmed.missingFields.length,0);assert.equal(confirmed.items.length,3);
+});
+test('resumed text orders require fresh confirmation after completing missing delivery data',async()=>{
+  const first=await answer('2 completos italianos');const resumed={...first,missingFields:[...first.missingFields,'resumeConfirmation']};
+  const pickup=await answer('es para retiro',resumed);assert.equal(pickup.requiresHuman,false);assert.deepEqual(pickup.missingFields,['resumeConfirmation']);
+  const yes=await answer('sí, confirmo',pickup);assert.equal(yes.requiresHuman,false);assert.equal(yes.missingFields.length,0);
+});

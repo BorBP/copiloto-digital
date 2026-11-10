@@ -1,4 +1,4 @@
-import {collectOrder,isOrderRequest,catalogSafetyText,needsEmojiInterpretation} from './order-language.js';
+import {collectOrder,isOrderRequest,catalogSafetyText,needsEmojiInterpretation,isDeliveryClarification} from './order-language.js';
 import { assistantOutputSchema, type AssistantOutput, type Product } from '@copiloto/contracts';
 
 export interface AssistantInput {
@@ -168,7 +168,7 @@ export function createRulesProvider(): AssistantProvider {
     async generate(input, signal) {
       ensureActive(signal);
       const safety = inspectSafety(input.text,input.catalog);
-      const continuation=!!input.pendingOrder && (/^(?:para )?(?:retiro|delivery|a domicilio|para llevar)\b/.test(normalize(input.text)) || /^(?:[0-9]{1,3}|un|una|uno|dos|tres|cuatro|cinco)(?: porcion(?:es)?(?: (?:para )?retiro)?)?[.! ]*$/.test(normalize(input.text)));
+      const continuation=!!input.pendingOrder && (isDeliveryClarification(input.text)||/^(?:para )?(?:retiro|delivery|a domicilio|para llevar)\b/.test(normalize(input.text)) || /^(?:[0-9]{1,3}|un|una|uno|dos|tres|cuatro|cinco)(?: porcion(?:es)?(?: (?:para )?retiro)?)?[.! ]*$/.test(normalize(input.text)));
       const faq = !safety && !continuation ? catalogAnswer(input.text, input.catalog, input.estimatedMinutes) : null;
       const output = safety ? handoff(safety) : faq
         ? { ...baseOutput(), intent: 'faq' as const, requiresHuman: false, reason: 'catalog_faq', replyDraft: faq }

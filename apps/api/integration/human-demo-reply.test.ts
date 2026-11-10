@@ -72,7 +72,8 @@ test('human replies are authenticated, durable and confined to synthetic WhatsAp
     await app.inject({ method: 'POST', url: `/conversations/${id}/resume`, headers: headers() });
     assert.equal((await reply(id, body)).json().data.id, first.json().data.id);
     const saved = await pool.query('SELECT count(*)::int AS count FROM messages WHERE conversation_id=$1 AND direction=$2', [id, 'outbound']);
-    assert.equal(saved.rows[0].count, 1);
+    assert.equal(saved.rows[0].count, 2);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM messages WHERE conversation_id=$1 AND external_message_id LIKE 'outbound:resume:%'",[id])).rows[0].count,1);
     const audit = await pool.query('SELECT actor_id,response FROM api_operations WHERE actor_id=$1 AND idempotency_key=$2', [actors.atencion, body.externalMessageId.slice(10)]);
     assert.equal(audit.rowCount, 1); assert.equal(audit.rows[0].response.id, first.json().data.id);
     assert.equal((await pool.query('SELECT count(*)::int AS count FROM outbound_messages WHERE conversation_id=$1', [id])).rows[0].count, 0);

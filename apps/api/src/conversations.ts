@@ -1,8 +1,10 @@
 import type { Pool } from 'pg';
+import {randomUUID} from 'node:crypto';
 import type { AssistantSettingsUpdate, ConversationCreate, MessageCreate, SimulatedReply } from '@copiloto/contracts';
 import type { Actor } from './auth.js';
 import { fingerprint, transaction } from './database.js';
 import { ApiError, expectVersion, notFound } from './errors.js';
+import {prepareResumedOrder} from './channels/resume-order.js';
 
 type Row = Record<string, any>;
 const conversation = (row: Row) => ({ id: row.id as string, channel: row.channel as string,
@@ -41,12 +43,24 @@ export async function createConversation(pool: Pool, input: ConversationCreate) 
 
 export async function setConversationMode(pool: Pool, actor: Actor, id: string, mode: 'automatic' | 'human') {
   return transaction(pool, async client => {
-    await client.query('SELECT id FROM app_settings WHERE id=1 FOR SHARE');
+    const settings=(await client.query('SELECT id,assistant_paused FROM app_settings WHERE id=1 FOR SHARE')).rows[0];
+    const before=(await client.query('SELECT * FROM conversations WHERE id=$1 FOR UPDATE',[id])).rows[0];
+    if(!before)notFound('Conversación');
+    if(before.mode===mode&&(mode==='automatic'||before.assigned_to===actor.id))
+      return conversation((await client.query(conversationSelect+' WHERE c.id=$1',[id])).rows[0]);
     const result = await client.query('UPDATE conversations SET mode=$2,assigned_to=$3,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1 RETURNING *',
       [id, mode, mode === 'human' ? actor.id : null]);
     if (!result.rowCount) notFound('Conversación');
     await client.query("UPDATE outbound_messages SET status='cancelled',last_error='CONVERSATION_MODE_CHANGED',updated_at=now() WHERE conversation_id=$1 AND status IN ('pending','sending')", [id]);
-    return conversation((await client.query(conversationSelect + ' WHERE c.id=$1', [id])).rows[0]);
+    const data=conversation((await client.query(conversationSelect + ' WHERE c.id=$1', [id])).rows[0]);
+    if(mode==='automatic'&&data.simulation&&!settings.assistant_paused){
+      const pending=await prepareResumedOrder(client,result.rows[0]);
+      await client.query(`UPDATE conversations SET pending_order=$2::jsonb,pending_order_at=CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END,
+        pending_order_epoch=automation_epoch,pending_order_version=pending_order_version+1 WHERE id=$1`,[id,pending?JSON.stringify(pending):null]);
+      await client.query(`INSERT INTO messages(conversation_id,channel,external_message_id,direction,body) VALUES($1,'whatsapp',$2,'outbound',$3)`,
+        [id,'outbound:resume:'+randomUUID(),pending?.replyDraft??'La atención automática está activa nuevamente. No se creó un pedido al reactivar. Para continuar, envíame el pedido completo con productos, cantidades y retiro o delivery.']);
+    }
+    return data;
   });
 }
 
