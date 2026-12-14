@@ -5,13 +5,15 @@ import { readEnvironment } from './env.js';
 const env = readEnvironment();
 const pool = env.databaseUrl ? new pg.Pool({
   connectionString: env.databaseUrl,
-  max: 5,
+  max: env.dbPoolMax,
   connectionTimeoutMillis: 3000,
-  query_timeout: 3000,
+  // Supera el statement_timeout de PostgreSQL (10s) para que PG aborte limpiamente antes que el cliente.
+  query_timeout: 12000,
 }) : undefined;
 
 const app = createApp({
   logger: true,
+  trustProxy: env.trustProxy,
   ...(pool ? { pool } : {}),
 });
 

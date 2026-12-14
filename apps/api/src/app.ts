@@ -1,4 +1,6 @@
 import Fastify from 'fastify';
+import type { FastifyHttpOptions } from 'fastify';
+import type { Server } from 'node:http';
 import type { Pool } from 'pg';
 import { ApiError } from './errors.js';
 import { registerRoutes } from './routes.js';
@@ -10,22 +12,36 @@ export interface AppOptions {
   pool?: Pool;
   checkDatabase?: () => Promise<void>;
   logger?: boolean;
+  trustProxy?: boolean | string | string[];
   allowedOrigins?: string[];
   channels?: ChannelOptions;
   marketplaces?: MarketOptions;
 }
 
+function isPgTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.message === 'Query read timeout'
+    || error.message.includes('timeout exceeded when trying to connect')
+    || error.message.includes('Connection terminated due to connection timeout');
+}
+
 export function createApp(options: AppOptions = {}) {
-  const app = Fastify({ logger: options.logger ? {
-    redact: ['req.headers.authorization', 'req.headers.cookie', 'password', 'token'],
-    serializers: { req: (request: { method: string; url: string; ip: string }) => ({ method: request.method, url: request.url.split('?')[0], remoteAddress: request.ip }) },
-  } : false, bodyLimit: 64 * 1024 });
+  const fastifyOptions: FastifyHttpOptions<Server> = {
+    logger: options.logger ? {
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'password', 'token'],
+      serializers: { req: (request: { method: string; url: string; ip: string }) => ({ method: request.method, url: request.url.split('?')[0], remoteAddress: request.ip }) },
+    } : false,
+    trustProxy: options.trustProxy ?? false,
+    bodyLimit: 64 * 1024,
+  };
+  const app = Fastify<Server>(fastifyOptions);
 
   // The renderer is local (file:// -> Origin null), or Vite's fixed development origin.
   // No cookie authentication and no wildcard origin. API clients without Origin are allowed.
   const origins = new Set(options.allowedOrigins ?? ['http://127.0.0.1:5173', 'null']);
   app.addHook('onRequest', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
+    reply.header('X-Content-Type-Options', 'nosniff');
     const origin = request.headers.origin;
     if (!origin) return;
     if (!origins.has(origin)) throw new ApiError(403, 'ORIGIN_NOT_ALLOWED', 'El origen de la aplicación no está permitido.');
@@ -54,7 +70,7 @@ export function createApp(options: AppOptions = {}) {
       if (cause.code === '23505') { status = 409; code = 'DUPLICATE'; message = 'Ya existe un registro con ese identificador.'; }
       else if (['23514', '22003', '22P02'].includes(cause.code ?? '')) { status = 422; code = 'VALIDATION_ERROR'; message = 'Uno de los valores no es válido.'; }
       else if (cause.code === '23503') { status = 409; code = 'REFERENCE_CONFLICT'; message = 'Una referencia del registro no está disponible.'; }
-      else if (['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', '57P01', '55P03', '57014', '42P01', '42703'].includes(cause.code ?? '')) {
+      else if (['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', '08001', '08003', '08006', '57P01', '55P03', '57014', '42P01', '42703'].includes(cause.code ?? '') || isPgTimeoutError(error)) {
         status = 503; code = 'DATABASE_UNAVAILABLE'; message = 'PostgreSQL no está disponible o necesita migraciones. Intenta nuevamente.';
       } else if (cause.statusCode && cause.statusCode >= 400 && cause.statusCode < 500) {
         status = cause.statusCode; code = 'INVALID_REQUEST'; message = 'La solicitud no es válida.';

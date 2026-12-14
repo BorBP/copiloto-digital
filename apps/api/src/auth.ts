@@ -60,6 +60,12 @@ export function hashSessionToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+// Elimina sesiones vencidas para evitar crecimiento indefinido de auth_sessions.
+export async function cleanupExpiredSessions(pool: Pick<Pool, 'query'>): Promise<number> {
+  const result = await pool.query('DELETE FROM auth_sessions WHERE expires_at < now()');
+  return result.rowCount ?? 0;
+}
+
 interface UserRow {
   id: string;
   username: string;

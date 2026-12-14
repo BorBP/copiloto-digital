@@ -7,14 +7,13 @@ COPY packages ./packages
 COPY apps ./apps
 RUN pnpm install --frozen-lockfile --ignore-scripts
 RUN pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api build
+# Empaqueta solo dependencias de producción y artefactos compilados + scripts de mantenimiento.
+RUN pnpm --filter @copiloto/api --prod deploy --legacy /prod/api
 
 FROM node:24-bookworm-slim
 ENV NODE_ENV=production API_HOST=0.0.0.0 API_PORT=3001
 WORKDIR /app
-# Preserve pnpm's virtual-store symlinks. No .env or local data is copied.
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/apps/api ./apps/api
-COPY --from=build --chown=node:node /app/packages/contracts ./packages/contracts
+COPY --from=build --chown=node:node /prod/api ./apps/api
 COPY --chown=node:node db/migrations ./db/migrations
 USER node
 EXPOSE 3001
