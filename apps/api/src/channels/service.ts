@@ -214,7 +214,13 @@ export class ChannelService {
           if (runId) await client.query("UPDATE llm_runs SET status='cancelled',error_code='AUTOMATION_CHANGED' WHERE id=$1", [runId]);
           return;
         }
-        if(output.intent==='order' && (current.conversation.pending_order_version??0)!==(snapshot.conversation.pending_order_version??0))throw new Error('CONVERSATION_CHANGED');
+        // Si el borrador provisional cambió mientras respondía el asistente, cancelar
+        // este evento igual que AUTOMATION_CHANGED sin derivar la conversación a humano.
+        if (output.intent === 'order' && (current.conversation.pending_order_version ?? 0) !== (snapshot.conversation.pending_order_version ?? 0)) {
+          await client.query("UPDATE channel_events SET status='cancelled',reason='CONVERSATION_CHANGED',lease_until=NULL,updated_at=now() WHERE id=$1", [id]);
+          if (runId) await client.query("UPDATE llm_runs SET status='cancelled',error_code='CONVERSATION_CHANGED' WHERE id=$1", [runId]);
+          return;
+        }
         const pendingOrder=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
         const freshCatalog = await readCatalog(client, true);
         if (!output.requiresHuman) output = validateAssistantOutput(output, freshCatalog, input.text, current.settings.estimated_minutes, pendingOrder?.success ? pendingOrder.data : null);

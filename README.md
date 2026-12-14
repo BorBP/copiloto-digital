@@ -27,10 +27,6 @@ Set-Location "$env:USERPROFILE\source"
 git clone https://github.com/BorBP/copiloto-digital.git Copiloto_digital
 git clone https://github.com/BorBP/simulador-whatsapp-copiloto.git Simulador_WhatsApp
 Set-Location .\Copiloto_digital
-if (-not (Test-Path .\scripts\demo-prepare.mjs)) {
-  git fetch origin codex/simulador-pedidos-demo
-  git switch --track origin/codex/simulador-pedidos-demo
-}
 node scripts/prepare-local.mjs
 pnpm.cmd install --frozen-lockfile
 docker compose up -d --wait postgres
@@ -41,7 +37,7 @@ pnpm.cmd install --frozen-lockfile
 pnpm.cmd build
 ```
 
-Mientras el [PR #8](https://github.com/BorBP/copiloto-digital/pull/8) espera aprobación, la comprobación anterior selecciona la rama que contiene la demo cuando todavía no está en `main`. Una vez integrada, no cambia de rama. Si los clones ya existen, actualizarlos conservando los archivos privados; no repetir `git clone` sobre ellos. La estructura queda así:
+La demo ya está integrada en `main`. Si los clones ya existen, actualizarlos conservando los archivos privados; no repetir `git clone` sobre ellos. La estructura queda así:
 
 ```text
 source/

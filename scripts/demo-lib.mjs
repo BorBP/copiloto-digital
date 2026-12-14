@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,6 +80,13 @@ export async function assertDemoMarker(pool) {
 export async function safeReport(filename, value) {
   await mkdir(path.join(root, 'tmp'), { recursive: true });
   await writeFile(path.join(root, 'tmp', filename), JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+}
+
+export function resolveSimulatorBaseDir(env = process.env, platform = process.platform, homeDir = homedir()) {
+  // Evita fallos en macOS/Linux donde APPDATA no está definido.
+  if (platform === 'win32') return env.APPDATA?.trim() || null;
+  if (platform === 'darwin') return homeDir ? path.posix.join(homeDir, 'Library', 'Application Support') : null;
+  return env.XDG_CONFIG_HOME?.trim() || (homeDir ? path.posix.join(homeDir, '.config') : null);
 }
 
 export function reportFailure(error) {

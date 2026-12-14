@@ -52,5 +52,28 @@ test('natural WhatsApp orders survive clarification, restart and replay without 
       const expired=await incoming('sí, confirmo',client);assert.equal(expired.event.orderId,null);
     });
     await t.test('expired context does not resurrect a cart',async()=>{const client=randomUUID();const first=await incoming('3 bebidas',client);await pool!.query("UPDATE conversations SET pending_order_at=now()-interval '31 minutes' WHERE id=$1",[first.event.conversationId]);const next=await incoming('retiro',client);assert.equal(next.event.orderId,null);assert.equal((await pool!.query('SELECT count(*)::int AS n FROM orders WHERE conversation_id=$1',[first.event.conversationId])).rows[0].n,0);});
+    await t.test('concurrent pending_order_version change cancels event with CONVERSATION_CHANGED without forcing human mode',async()=>{
+      const client=randomUUID();
+      const saved=await service.ingest({channel:'whatsapp',mode:'simulated',externalEventId:randomUUID(),externalCustomerId:client,occurredAt:new Date().toISOString(),text:'Quiero 1 completo italiano para retiro'});
+      const racingService=new ChannelService(pool!,{
+        config,
+        provider:{
+          name:'rules',
+          model:'rules-v1',
+          async generate(){
+            await pool!.query('UPDATE conversations SET pending_order_version=pending_order_version+1 WHERE id=$1',[saved.event.conversationId]);
+            return{output:{intent:'order',items:[{productId:'10000000-0000-4000-8000-000000000007',quantity:1,notes:''}],deliveryMode:'retiro',deliveryAddress:null,missingFields:[],requiresHuman:false,reason:'draft_ready',replyDraft:'Borrador listo.'}};
+          },
+        },
+      });
+      const processed=await racingService.process(saved.event.id);
+      assert.equal(processed.status,'cancelled');
+      assert.equal(processed.reason,'CONVERSATION_CHANGED');
+      const conv=(await pool!.query('SELECT mode FROM conversations WHERE id=$1',[saved.event.conversationId])).rows[0];
+      assert.equal(conv.mode,'automatic');
+      const run=(await pool!.query('SELECT status,error_code FROM llm_runs WHERE event_id=$1',[saved.event.id])).rows[0];
+      assert.equal(run.status,'cancelled');
+      assert.equal(run.error_code,'CONVERSATION_CHANGED');
+    });
   }finally{if(pool)await pool.end();if(!/^copiloto_language_[a-f0-9]{32}$/.test(name))throw Error('Unexpected database name');await maintenance.query('DROP DATABASE IF EXISTS "'+name+'"');await maintenance.end();}
 });

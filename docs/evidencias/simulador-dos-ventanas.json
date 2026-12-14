@@ -56,12 +56,12 @@
     }
   ],
   "screenshots": [
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\01-chat-conectado.png",
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\02-copiloto-mensajes.png",
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\03-cocina-listo.png",
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\04-respuesta-humana.png",
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\05-adjuntos-revision.png",
-    "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\simulator-e2e\\a6aaa873-adf9-48bc-9cce-23940648845e\\06-reinicio-conservado.png"
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/01-chat-conectado.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/02-copiloto-mensajes.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/03-cocina-listo.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/04-respuesta-humana.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/05-adjuntos-revision.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/06-reinicio-conservado.png"
   ],
   "cleanup": {
     "simulatorClosed": true,

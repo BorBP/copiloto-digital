@@ -7,11 +7,21 @@ const simulated = `(EXISTS(SELECT 1 FROM channel_events e WHERE e.conversation_i
 export const waitingQueueSql = `SELECT o.id,row_number() OVER (PARTITION BY ${simulated}
   ORDER BY o.confirmed_at NULLS LAST,o.id)::integer AS position FROM orders o WHERE o.status='confirmado'`;
 
-// Always acquire settings -> queue -> order -> conversation. Every kitchen
-// transition uses this lock, so two transitions cannot publish conflicting ranks.
-export async function lockKitchenQueue(client: PoolClient) {
+// Llaves consultivas separadas para evitar que tráfico simulado bloquee cocina operativa.
+const OPERATIONAL_QUEUE_LOCK = 2701041;
+const SIMULATED_QUEUE_LOCK = 2701042;
+
+// Orden estricto: app_settings -> candado consultivo por cola -> orders (ORDER BY id) -> conversations (ORDER BY id).
+export async function lockKitchenQueue(client: PoolClient, orderId: string): Promise<{ simulated: boolean }> {
   await client.query('SELECT id FROM app_settings WHERE id=1 FOR SHARE');
-  await client.query('SELECT pg_advisory_xact_lock(2701041)');
+  const result = await client.query(
+    `SELECT (o.conversation_id IS NOT NULL AND ${simulated}) AS is_simulated FROM orders o WHERE o.id=$1`,
+    [orderId],
+  );
+  if (!result.rowCount) return { simulated: false };
+  const isSimulated = Boolean(result.rows[0].is_simulated);
+  await client.query('SELECT pg_advisory_xact_lock($1)', [isSimulated ? SIMULATED_QUEUE_LOCK : OPERATIONAL_QUEUE_LOCK]);
+  return { simulated: isSimulated };
 }
 
 export function progressText(order: {id:string;status:string;delivery_mode:string}, position:number|null) {
@@ -28,25 +38,40 @@ export function progressText(order: {id:string;status:string;delivery_mode:strin
   return messages[order.status]?title+messages[order.status]:null;
 }
 
-export async function notifyOrderProgress(client:PoolClient, changedId:string) {
-  // These are local simulated deliveries, not provider calls. Live/manual chats
-  // cannot enter this path. Persisting state and message in the order transaction
-  // gives retry/restart durability without depending on a browser or worker.
-  if((await client.query('SELECT assistant_paused FROM app_settings WHERE id=1')).rows[0]?.assistant_paused)return;
-  const rows=(await client.query(`SELECT o.id,o.status,o.delivery_mode,o.conversation_id,
+export async function notifyOrderProgress(client: PoolClient, changedId: string) {
+  // Son avisos simulados locales; las conversaciones reales o manuales nunca entran aquí.
+  // Se confirman en la misma transacción del pedido para preservar atomicidad ante fallos.
+  if ((await client.query('SELECT assistant_paused FROM app_settings WHERE id=1')).rows[0]?.assistant_paused) return;
+  const rows = (await client.query(`SELECT o.id,o.status,o.delivery_mode,o.conversation_id,
     o.customer_notification_status,o.customer_notification_position,q.position
     FROM orders o LEFT JOIN (${waitingQueueSql}) q ON q.id=o.id
     WHERE o.channel='whatsapp' AND o.conversation_id IS NOT NULL AND ${simulated}
-      AND (o.status='confirmado' OR o.id=$1) ORDER BY o.conversation_id,o.id`,[changedId])).rows;
-  for(const order of rows){
-    const position=order.position??null;
-    if(order.customer_notification_status===order.status&&order.customer_notification_position===position)continue;
-    const body=progressText(order,position);if(!body)continue;
-    const conversation=(await client.query('SELECT mode FROM conversations WHERE id=$1 FOR UPDATE',[order.conversation_id])).rows[0];
-    if(conversation?.mode!=='automatic')continue;
+      AND (o.status='confirmado' OR o.id=$1) ORDER BY o.id`, [changedId])).rows;
+  const pending = rows
+    .map((order) => {
+      const position = order.position ?? null;
+      const body = progressText(order, position);
+      return { order, position, body };
+    })
+    .filter(({ order, position, body }) =>
+      Boolean(body) &&
+      (order.customer_notification_status !== order.status || order.customer_notification_position !== position),
+    );
+  if (!pending.length) return;
+  // Bloquear siempre orders ORDER BY id antes de conversations ORDER BY id para eliminar riesgo de deadlock.
+  const orderIds = [...new Set(pending.map(({ order }) => order.id as string))].sort();
+  await client.query('SELECT id FROM orders WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [orderIds]);
+  const conversationIds = [...new Set(pending.map(({ order }) => order.conversation_id as string))].sort();
+  const conversations = (await client.query(
+    'SELECT id,mode FROM conversations WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+    [conversationIds],
+  )).rows;
+  const conversationMode = new Map<string, string>(conversations.map((row) => [row.id as string, row.mode as string]));
+  for (const { order, position, body } of pending) {
+    if (conversationMode.get(order.conversation_id) !== 'automatic') continue;
     await client.query(`INSERT INTO messages(conversation_id,channel,external_message_id,direction,body)
-      VALUES($1,'whatsapp',$2,'outbound',$3)`,[order.conversation_id,'outbound:order-status:'+randomUUID(),body]);
-    await client.query('UPDATE orders SET customer_notification_status=$2,customer_notification_position=$3 WHERE id=$1',[order.id,order.status,position]);
-    await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1',[order.conversation_id]);
+      VALUES($1,'whatsapp',$2,'outbound',$3)`, [order.conversation_id, 'outbound:order-status:' + randomUUID(), body]);
+    await client.query('UPDATE orders SET customer_notification_status=$2,customer_notification_position=$3 WHERE id=$1', [order.id, order.status, position]);
+    await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1', [order.conversation_id]);
   }
 }

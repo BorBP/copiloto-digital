@@ -36,7 +36,7 @@ Proyecto innovacion/
     └── release/                     # Ejecutables generados, ignorados en Git
 ```
 
-Ruta prevista: `C:\Users\bale_\OneDrive\Documentos\Proyecto innovacion\Simulador_WhatsApp`. Este documento se guarda en el proyecto actual; la carpeta hermana y sus archivos se crearán en la implementación. Tendrá dependencias, configuración, perfil Electron y datos propios. Si se versiona, tendrá su propio repositorio y `main`; no es necesario recrear las ramas retiradas del Copiloto.
+Ruta prevista: `<carpeta-proyectos>/simulador-whatsapp-copiloto` (carpeta hermana junto a `copiloto-digital`). Este documento se guarda en el proyecto actual; la carpeta hermana y sus archivos se crearán en la implementación. Tendrá dependencias, configuración, perfil Electron y datos propios. Si se versiona, tendrá su propio repositorio y `main`; no es necesario recrear las ramas retiradas del Copiloto.
 
 Tecnología propuesta: **Electron + React + TypeScript + Vite**, usando como referencia las versiones ya validadas del Copiloto y un lockfile propio. Persistencia **SQLite local**, accesible sólo desde el proceso principal/servicio interno. La primera tarea debe validar el driver y su empaquetado Windows antes de depender de él.
 

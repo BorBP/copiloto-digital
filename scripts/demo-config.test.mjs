@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { localDatabaseUrl, validateDemoConfiguration, childEnvironment, fixedEnvironment } from './demo-lib.mjs';
+import { localDatabaseUrl, validateDemoConfiguration, childEnvironment, fixedEnvironment, resolveSimulatorBaseDir } from './demo-lib.mjs';
 
 const configuration = () => ({ DEMO_PROFILE: 'copiloto_simulador_v1',
   DATABASE_URL: 'postgresql://demo:synthetic@127.0.0.1:55432/copiloto_simulador_demo', ...fixedEnvironment,
@@ -23,4 +23,11 @@ test('child environment preserves only fixed demo identity and empties provider 
   assert.equal(result.API_PORT, '3002'); assert.equal(result.LLM_PROVIDER, 'rules');
   assert.equal(result.OPENAI_API_KEY, ''); assert.equal(result.ADMIN_DATABASE_URL, '');
   assert.equal(result.WHATSAPP_SEND_ENABLED, 'false');
+});
+test('simulator base dir resolves cleanly across Windows, macOS and Linux without crashing when APPDATA is unset', () => {
+  assert.equal(resolveSimulatorBaseDir({ APPDATA: 'C:\\Users\\demo\\AppData\\Roaming' }, 'win32', '/home/demo'), 'C:\\Users\\demo\\AppData\\Roaming');
+  assert.equal(resolveSimulatorBaseDir({}, 'win32', '/home/demo'), null);
+  assert.equal(resolveSimulatorBaseDir({}, 'darwin', '/Users/demo'), '/Users/demo/Library/Application Support');
+  assert.equal(resolveSimulatorBaseDir({ XDG_CONFIG_HOME: '/tmp/xdg' }, 'linux', '/home/demo'), '/tmp/xdg');
+  assert.equal(resolveSimulatorBaseDir({}, 'linux', '/home/demo'), '/home/demo/.config');
 });

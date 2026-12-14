@@ -10,8 +10,9 @@ async function check() {
   if (process.argv.slice(2).some(arg => arg !== '--check-only')) throw new DemoError('Uso: node scripts/demo-status.mjs [--check-only]');
   const pool = new Pool({ connectionString: config.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 });
   try { await assertDemoMarker(pool); } finally { await pool.end(); }
+  const checkedDateLocal = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
   const report = { kind: 'simulator-demo-readiness', checkedAt: new Date().toISOString(),
-    intendedTestDateLocal: '2026-11-10', timezone: 'America/Santiago',
+    checkedDateLocal, timezone: 'America/Santiago',
     sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim(),
     sourceWorkingTreeDirty: !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim(),
     apiUrl: config.COPILOTO_API_URL, dedicatedDatabase: 'copiloto_simulador_demo', checkOnly,

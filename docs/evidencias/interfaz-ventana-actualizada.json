@@ -3,7 +3,7 @@
   "checkedAt": "2026-11-10T14:52:35.450Z",
   "status": "passed",
   "previousApplication": "tmp/demo-desktop/2a86e06ed3ac499988b59adaad5e9c6c/app",
-  "runningApplication": "C:\\Users\\bale_\\OneDrive\\Documentos\\Proyecto innovacion\\Copiloto_digital\\tmp\\demo-desktop\\044601658b2e4ce99b6efb8f6b5554d1\\app",
+  "runningApplication": "tmp/demo-desktop/044601658b2e4ce99b6efb8f6b5554d1/app",
   "actualLauncher": "Simulador_WhatsApp/02-Abrir-Copiloto.cmd",
   "apiUrl": "http://127.0.0.1:3002",
   "oldWindowClosedNormally": true,

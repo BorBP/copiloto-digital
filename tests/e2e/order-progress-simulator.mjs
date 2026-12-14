@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
+import {existsSync} from 'node:fs';
 import {readFile,readdir,mkdir,writeFile,cp} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -9,7 +10,13 @@ import {Pool,loadDemoConfiguration,fixedEnvironment,root} from '../../scripts/de
 
 // Separate database, API port and both Electron profiles. The user's open apps
 // and message history are never used or reset by this regression.
-const simRoot=path.resolve(root,'../Simulador_WhatsApp');
+// Resuelve el simulador hermano aceptando ambos nombres de carpeta o SIMULATOR_ROOT.
+const simCandidates=[
+  process.env.SIMULATOR_ROOT,
+  path.resolve(root,'../simulador-whatsapp-copiloto'),
+  path.resolve(root,'../Simulador_WhatsApp'),
+].filter(Boolean);
+const simRoot=simCandidates.find(candidate=>existsSync(path.join(candidate,'package.json'))) ?? path.resolve(root,'../simulador-whatsapp-copiloto');
 const req=createRequire(path.join(simRoot,'package.json'));
 const desktopReq=createRequire(path.join(root,'apps/desktop/package.json'));
 const {_electron:electron}=req('playwright');const {expect}=req('playwright/test');

@@ -101,6 +101,16 @@ test('local order progress reaches the right customer atomically without provide
         order=await confirm(order);assert.equal((await notices(order.conversationId!)).length,0);
       }
     });
+    await t.test('schema hardening enforces pending_order invariants, notification statuses and hot-path indexes',async()=>{
+      const convId=(await pool!.query('SELECT id FROM conversations LIMIT 1')).rows[0].id as string;
+      const orderId=(await pool!.query('SELECT id FROM orders LIMIT 1')).rows[0].id as string;
+      await assert.rejects(pool!.query("UPDATE conversations SET pending_order='[]'::jsonb,pending_order_at=now() WHERE id=$1",[convId]));
+      await assert.rejects(pool!.query("UPDATE conversations SET pending_order='{}'::jsonb,pending_order_at=NULL WHERE id=$1",[convId]));
+      await assert.rejects(pool!.query("UPDATE conversations SET pending_order_version=-1 WHERE id=$1",[convId]));
+      await assert.rejects(pool!.query("UPDATE orders SET customer_notification_status='estado_invalido' WHERE id=$1",[orderId]));
+      const indexes=(await pool!.query("SELECT indexname FROM pg_indexes WHERE schemaname='public' AND indexname IN ('orders_confirmed_queue','channel_events_conversation_created_at')")).rows.map(r=>r.indexname).sort();
+      assert.deepEqual(indexes,['channel_events_conversation_created_at','orders_confirmed_queue']);
+    });
   }finally{
     if(pool)await pool.end();assert.match(name,/^copiloto_progress_[a-f0-9]{32}$/);
     await maintenance.query('DROP DATABASE IF EXISTS "'+name+'"');await maintenance.end();
