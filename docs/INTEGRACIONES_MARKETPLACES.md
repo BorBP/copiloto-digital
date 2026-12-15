@@ -4,11 +4,11 @@ Implementación del tramo 1, 2 de noviembre de 2026. Las rutas guardan eventos d
 
 ## Entrada y transporte
 
-| Canal | Entrada del backend | Comprobación |
-|---|---|---|
-| Uber Eats | `POST /webhooks/uber-eats` | Firma SHA-256 de bytes originales con secreto de aplicación y local esperado del evento. |
-| PedidosYa | `POST /webhooks/pedidosya/order/:remoteId` | JWT HS512, secreto de entorno, claim `service=middleware` y local remoto esperado. |
-| PedidosYa: estados | `PUT /webhooks/pedidosya/remoteId/:remoteId/remoteOrder/:remoteOrderId/posOrderStatus` | La misma autenticación; identificador del pedido devuelto durante el acuse. |
+| Canal              | Entrada del backend                                                                    | Comprobación                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Uber Eats          | `POST /webhooks/uber-eats`                                                             | Firma SHA-256 de bytes originales con secreto de aplicación y local esperado del evento. |
+| PedidosYa          | `POST /webhooks/pedidosya/order/:remoteId`                                             | JWT HS512, secreto de entorno, claim `service=middleware` y local remoto esperado.       |
+| PedidosYa: estados | `PUT /webhooks/pedidosya/remoteId/:remoteId/remoteOrder/:remoteOrderId/posOrderStatus` | La misma autenticación; identificador del pedido devuelto durante el acuse.              |
 
 Las URLs base se registran con el proveedor para que sus rutas POS lleguen a estas rutas. Las respuestas de acuse se producen después de guardar el evento; no aceptan comercialmente ni confirman la cocina. PedidosYa recibe `remoteResponse.remoteOrderId` para correlacionar estados posteriores.
 
@@ -20,18 +20,18 @@ Los modificadores, ingredientes retirados e instrucciones se conservan para revi
 
 Todas las opciones están desactivadas por defecto. No colocar secretos en el escritorio, variables `VITE_*`, fixtures ni Git. La tabla enumera nombres y finalidad; los valores reales se entregan mediante el entorno privado del backend.
 
-| Variable | Finalidad |
-|---|---|
-| `UBER_EATS_ENABLED` | Habilita la recepción/transporte de Uber al establecer `true`. |
-| `UBER_EATS_ENVIRONMENT` | `sandbox` por defecto o `production` explícito. |
-| `UBER_EATS_CLIENT_ID`, `UBER_EATS_CLIENT_SECRET` | Credenciales de aplicación. El secreto también verifica las notificaciones. |
-| `UBER_EATS_STORE_ID` | Local autorizado que admite este despliegue de un solo local. |
-| `PEDIDOSYA_ENABLED` | Habilita PedidosYa al establecer `true`. |
-| `PEDIDOSYA_API_ORIGIN` | Origen HTTPS oficial concedido. Por defecto `https://integration-middleware.stg.restaurant-partners.com`; producción se configura tras confirmar su región. |
-| `PEDIDOSYA_USERNAME`, `PEDIDOSYA_PASSWORD` | Credenciales de POS Middleware para obtener token. |
-| `PEDIDOSYA_WEBHOOK_SECRET` | Secreto específico del entorno que verifica el JWT HS512 entrante. |
-| `PEDIDOSYA_REMOTE_ID` | Identidad del local en nuestro POS. |
-| `PEDIDOSYA_CURRENCY` | Moneda del contrato/local; por defecto `CLP`. No se deduce del símbolo. |
+| Variable                                         | Finalidad                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UBER_EATS_ENABLED`                              | Habilita la recepción/transporte de Uber al establecer `true`.                                                                                              |
+| `UBER_EATS_ENVIRONMENT`                          | `sandbox` por defecto o `production` explícito.                                                                                                             |
+| `UBER_EATS_CLIENT_ID`, `UBER_EATS_CLIENT_SECRET` | Credenciales de aplicación. El secreto también verifica las notificaciones.                                                                                 |
+| `UBER_EATS_STORE_ID`                             | Local autorizado que admite este despliegue de un solo local.                                                                                               |
+| `PEDIDOSYA_ENABLED`                              | Habilita PedidosYa al establecer `true`.                                                                                                                    |
+| `PEDIDOSYA_API_ORIGIN`                           | Origen HTTPS oficial concedido. Por defecto `https://integration-middleware.stg.restaurant-partners.com`; producción se configura tras confirmar su región. |
+| `PEDIDOSYA_USERNAME`, `PEDIDOSYA_PASSWORD`       | Credenciales de POS Middleware para obtener token.                                                                                                          |
+| `PEDIDOSYA_WEBHOOK_SECRET`                       | Secreto específico del entorno que verifica el JWT HS512 entrante.                                                                                          |
+| `PEDIDOSYA_REMOTE_ID`                            | Identidad del local en nuestro POS.                                                                                                                         |
+| `PEDIDOSYA_CURRENCY`                             | Moneda del contrato/local; por defecto `CLP`. No se deduce del símbolo.                                                                                     |
 
 El worker general se habilita con `MARKETPLACES_WORKER_ENABLED=true` y permanece separado de las opciones de cada proveedor. Para producción deben registrarse backend HTTPS, local y permisos; no basta copiar credenciales. El alta/vinculación de la aplicación de Uber se realiza con el programa oficial; este conector no sustituye ese proceso.
 

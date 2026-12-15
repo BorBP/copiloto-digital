@@ -20,7 +20,11 @@ export function loadRootEnvironment() {
 
 export function parseDatabaseUrl(value) {
   let url;
-  try { url = new URL(value); } catch { throw new PostgresToolError('Define una URL PostgreSQL válida y una base explícita.'); }
+  try {
+    url = new URL(value);
+  } catch {
+    throw new PostgresToolError('Define una URL PostgreSQL válida y una base explícita.');
+  }
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || url.hash) {
     throw new PostgresToolError('Define una URL PostgreSQL válida y una base explícita.');
   }
@@ -29,9 +33,13 @@ export function parseDatabaseUrl(value) {
   try {
     username = decodeURIComponent(url.username);
     database = decodeURIComponent(url.pathname.slice(1));
-  } catch { throw new PostgresToolError('La identidad PostgreSQL contiene una codificación inválida.'); }
+  } catch {
+    throw new PostgresToolError('La identidad PostgreSQL contiene una codificación inválida.');
+  }
   if (!databaseIdentifier.test(database) || !userIdentifier.test(username)) {
-    throw new PostgresToolError('Indica usuario y nombre de base PostgreSQL explícitos con identificadores simples.');
+    throw new PostgresToolError(
+      'Indica usuario y nombre de base PostgreSQL explícitos con identificadores simples.',
+    );
   }
   return { url, username, database };
 }
@@ -47,7 +55,12 @@ export function assertInsideWorkspace(root, target) {
   const absoluteRoot = path.resolve(root);
   const absoluteTarget = path.resolve(target);
   const relative = path.relative(absoluteRoot, absoluteTarget);
-  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+  if (
+    !relative ||
+    relative === '..' ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
     throw new PostgresToolError('La salida debe permanecer dentro de la carpeta del proyecto.');
   }
   return absoluteTarget;
@@ -61,10 +74,16 @@ export async function prepareOutputDirectory(relativeDirectory, root = workspace
   let current = path.resolve(root);
   for (const segment of path.relative(current, candidate).split(path.sep)) {
     current = path.join(current, segment);
-    try { await mkdir(current); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
+    try {
+      await mkdir(current);
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+    }
     const metadata = await lstat(current);
     if (!metadata.isDirectory() || metadata.isSymbolicLink()) {
-      throw new PostgresToolError('La carpeta de salida no puede contener enlaces ni archivos intermedios.');
+      throw new PostgresToolError(
+        'La carpeta de salida no puede contener enlaces ni archivos intermedios.',
+      );
     }
     assertInsideWorkspace(canonicalRoot, await realpath(current));
   }
@@ -77,7 +96,9 @@ export function newRecoveryDatabase() {
 
 export function assertOwnedRecoveryDatabase(database, created) {
   if (!recoveryIdentifier.test(database) || !(created instanceof Set) || !created.has(database)) {
-    throw new PostgresToolError('Solo se permite operar sobre bases temporales creadas por esta ejecución.');
+    throw new PostgresToolError(
+      'Solo se permite operar sobre bases temporales creadas por esta ejecución.',
+    );
   }
   return database;
 }
@@ -88,7 +109,8 @@ export function quoteRecoveryDatabase(database, created) {
 }
 
 export function databaseUrlFor(base, database) {
-  if (!recoveryIdentifier.test(database)) throw new PostgresToolError('Nombre temporal de recuperación inválido.');
+  if (!recoveryIdentifier.test(database))
+    throw new PostgresToolError('Nombre temporal de recuperación inválido.');
   const parsed = parseDatabaseUrl(base);
   parsed.url.pathname = `/${database}`;
   return parsed.url.toString();
@@ -97,78 +119,146 @@ export function databaseUrlFor(base, database) {
 export function canonicalJson(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+      .join(',')}}`;
   }
   return JSON.stringify(value);
 }
 
 export function snapshotDigest(rows) {
   const normalized = rows.map(canonicalJson).sort();
-  return { rowCount: normalized.length, sha256: createHash('sha256').update(canonicalJson(normalized)).digest('hex') };
+  return {
+    rowCount: normalized.length,
+    sha256: createHash('sha256').update(canonicalJson(normalized)).digest('hex'),
+  };
 }
 
-export async function runCommand(executable, args, { cwd = workspaceRoot, env = process.env, stage = 'operación externa', timeoutMs = 120_000 } = {}) {
-  if (typeof executable !== 'string' || !Array.isArray(args) || args.some((value) => typeof value !== 'string')) {
+export async function runCommand(
+  executable,
+  args,
+  { cwd = workspaceRoot, env = process.env, stage = 'operación externa', timeoutMs = 120_000 } = {},
+) {
+  if (
+    typeof executable !== 'string' ||
+    !Array.isArray(args) ||
+    args.some((value) => typeof value !== 'string')
+  ) {
     throw new PostgresToolError('Los argumentos de proceso deben ser cadenas separadas.');
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { cwd, env, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(executable, args, {
+      cwd,
+      env,
+      shell: false,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let settled = false;
     const finish = (error, result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      error ? reject(error) : resolve(result);
+      if (error) reject(error);
+      else resolve(result);
     };
     // Never forward subprocess stderr; it could contain connection information.
-    child.stdout.on('data', (chunk) => { if (stdout.length < 1_000_000) stdout += chunk.toString(); });
+    child.stdout.on('data', (chunk) => {
+      if (stdout.length < 1_000_000) stdout += chunk.toString();
+    });
     child.stderr.on('data', () => {});
     const timer = setTimeout(() => {
       child.kill();
       finish(new PostgresToolError(`Tiempo agotado durante ${stage}.`));
     }, timeoutMs);
     child.on('error', () => finish(new PostgresToolError(`No fue posible iniciar ${stage}.`)));
-    child.on('close', (code) => code === 0
-      ? finish(null, stdout.trim())
-      : finish(new PostgresToolError(`Falló ${stage}; revisa el servicio y sus permisos.`)));
+    child.on('close', (code) =>
+      code === 0
+        ? finish(null, stdout.trim())
+        : finish(new PostgresToolError(`Falló ${stage}; revisa el servicio y sus permisos.`)),
+    );
   });
 }
 
 export async function resolvePostgresContainer(environment = process.env) {
-  if (environment.RECOVERY_POSTGRES_CONTAINER) return validateContainer(environment.RECOVERY_POSTGRES_CONTAINER);
-  const id = await runCommand('docker', ['compose', 'ps', '-q', 'postgres'], { stage: 'la detección del contenedor PostgreSQL' });
+  if (environment.RECOVERY_POSTGRES_CONTAINER)
+    return validateContainer(environment.RECOVERY_POSTGRES_CONTAINER);
+  const id = await runCommand('docker', ['compose', 'ps', '-q', 'postgres'], {
+    stage: 'la detección del contenedor PostgreSQL',
+  });
   return validateContainer(id);
 }
 
 export async function verifyCluster({ container, connectionString }) {
   validateContainer(container);
   const { username, database } = parseDatabaseUrl(connectionString);
-  const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 5_000, query_timeout: 5_000 });
+  const pool = new pg.Pool({
+    connectionString,
+    max: 1,
+    connectionTimeoutMillis: 5_000,
+    query_timeout: 5_000,
+  });
   pool.on('error', () => {}); // Subsequent queries fail through the sanitized path.
   let expected;
   try {
-    const result = await pool.query('SELECT system_identifier::text AS identity FROM pg_control_system()');
+    const result = await pool.query(
+      'SELECT system_identifier::text AS identity FROM pg_control_system()',
+    );
     expected = result.rows[0]?.identity;
   } catch {
-    throw new PostgresToolError('No se pudo verificar el clúster de la URL PostgreSQL; revisa acceso y permiso a pg_control_system().');
-  } finally { await pool.end(); }
-  const actual = await runCommand('docker', ['exec', container, 'psql', '-X', '-A', '-t', '-U', username, '-d', database,
-    '-c', 'SELECT system_identifier::text FROM pg_control_system()'], { stage: 'la identificación del clúster PostgreSQL' });
+    throw new PostgresToolError(
+      'No se pudo verificar el clúster de la URL PostgreSQL; revisa acceso y permiso a pg_control_system().',
+    );
+  } finally {
+    await pool.end();
+  }
+  const actual = await runCommand(
+    'docker',
+    [
+      'exec',
+      container,
+      'psql',
+      '-X',
+      '-A',
+      '-t',
+      '-U',
+      username,
+      '-d',
+      database,
+      '-c',
+      'SELECT system_identifier::text FROM pg_control_system()',
+    ],
+    { stage: 'la identificación del clúster PostgreSQL' },
+  );
   assertClusterIdentity(expected, actual);
 }
 
 export function assertClusterIdentity(expected, actual) {
-  if (typeof expected !== 'string' || !/^\d+$/.test(expected) || !/^\d+$/.test(actual) || expected !== actual) {
-    throw new PostgresToolError('El contenedor y la URL no identifican el mismo clúster PostgreSQL; operación cancelada.');
+  if (
+    typeof expected !== 'string' ||
+    !/^\d+$/.test(expected) ||
+    !/^\d+$/.test(actual) ||
+    expected !== actual
+  ) {
+    throw new PostgresToolError(
+      'El contenedor y la URL no identifican el mismo clúster PostgreSQL; operación cancelada.',
+    );
   }
 }
 
-export async function createDump({ container, connectionString, outputDirectory, prefix = 'copiloto_backup' }) {
+export async function createDump({
+  container,
+  connectionString,
+  outputDirectory,
+  prefix = 'copiloto_backup',
+}) {
   validateContainer(container);
   const { username, database } = parseDatabaseUrl(connectionString);
   await verifyCluster({ container, connectionString });
-  if (!/^copiloto_(backup|recovery)$/.test(prefix)) throw new PostgresToolError('Prefijo de respaldo inválido.');
+  if (!/^copiloto_(backup|recovery)$/.test(prefix))
+    throw new PostgresToolError('Prefijo de respaldo inválido.');
   const directory = assertInsideWorkspace(workspaceRoot, outputDirectory);
   const canonicalDirectory = await realpath(directory);
   assertInsideWorkspace(await realpath(workspaceRoot), canonicalDirectory);
@@ -178,27 +268,47 @@ export async function createDump({ container, connectionString, outputDirectory,
   // Reserve this unique output; docker cp can only replace the file we created.
   const reserved = await open(outputPath, 'wx', 0o600);
   await reserved.close();
-  await runCommand('docker', ['exec', container, 'pg_dump', '-U', username, '-d', database, '-Fc', '-f', containerPath], { stage: 'pg_dump' });
-  await runCommand('docker', ['cp', `${container}:${containerPath}`, outputPath], { stage: 'la copia del respaldo' });
+  await runCommand(
+    'docker',
+    ['exec', container, 'pg_dump', '-U', username, '-d', database, '-Fc', '-f', containerPath],
+    { stage: 'pg_dump' },
+  );
+  await runCommand('docker', ['cp', `${container}:${containerPath}`, outputPath], {
+    stage: 'la copia del respaldo',
+  });
   const checksum = createHash('sha256');
   for await (const chunk of createReadStream(outputPath)) checksum.update(chunk);
   const metadata = await stat(outputPath);
   if (metadata.size === 0) throw new PostgresToolError('El respaldo está vacío.');
   const manifest = {
-    format: 'postgresql-custom', createdAt: new Date().toISOString(),
-    file: name, bytes: metadata.size, sha256: checksum.digest('hex'),
+    format: 'postgresql-custom',
+    createdAt: new Date().toISOString(),
+    file: name,
+    bytes: metadata.size,
+    sha256: checksum.digest('hex'),
   };
   const manifestPath = `${outputPath}.manifest.json`;
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, {
+    flag: 'wx',
+    mode: 0o600,
+  });
   return { outputPath, manifestPath, containerPath, manifest };
 }
 
 export async function verifyBackupFile(outputPath, manifest, { root = workspaceRoot } = {}) {
   try {
     const absolutePath = assertInsideWorkspace(root, outputPath);
-    if (!manifest || manifest.format !== 'postgresql-custom' || manifest.file !== path.basename(absolutePath) ||
-      !Number.isSafeInteger(manifest.bytes) || manifest.bytes < 1 || !/^[0-9a-f]{64}$/.test(manifest.sha256)) {
-      throw new PostgresToolError('El manifest del respaldo no es válido o no corresponde al archivo.');
+    if (
+      !manifest ||
+      manifest.format !== 'postgresql-custom' ||
+      manifest.file !== path.basename(absolutePath) ||
+      !Number.isSafeInteger(manifest.bytes) ||
+      manifest.bytes < 1 ||
+      !/^[0-9a-f]{64}$/.test(manifest.sha256)
+    ) {
+      throw new PostgresToolError(
+        'El manifest del respaldo no es válido o no corresponde al archivo.',
+      );
     }
     const canonicalRoot = await realpath(root);
     let current = path.resolve(root);
@@ -206,31 +316,55 @@ export async function verifyBackupFile(outputPath, manifest, { root = workspaceR
     for (let index = 0; index < segments.length; index++) {
       current = path.join(current, segments[index]);
       const metadata = await lstat(current);
-      if (metadata.isSymbolicLink() || (index < segments.length - 1 ? !metadata.isDirectory() : !metadata.isFile())) {
-        throw new PostgresToolError('El respaldo debe ser un archivo regular sin enlaces en su ruta.');
+      if (
+        metadata.isSymbolicLink() ||
+        (index < segments.length - 1 ? !metadata.isDirectory() : !metadata.isFile())
+      ) {
+        throw new PostgresToolError(
+          'El respaldo debe ser un archivo regular sin enlaces en su ruta.',
+        );
       }
       assertInsideWorkspace(canonicalRoot, await realpath(current));
     }
     const handle = await open(absolutePath, 'r');
     try {
       const before = await handle.stat();
-      if (!before.isFile() || before.size !== manifest.bytes) throw new PostgresToolError('El tamaño del respaldo no coincide con su manifest.');
+      if (!before.isFile() || before.size !== manifest.bytes)
+        throw new PostgresToolError('El tamaño del respaldo no coincide con su manifest.');
       const checksum = createHash('sha256');
-      for await (const chunk of handle.createReadStream({ autoClose: false })) checksum.update(chunk);
+      for await (const chunk of handle.createReadStream({ autoClose: false }))
+        checksum.update(chunk);
       const after = await handle.stat();
       const sha256 = checksum.digest('hex');
-      if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || sha256 !== manifest.sha256) {
-        throw new PostgresToolError('La integridad SHA-256 del archivo de respaldo no coincide con su manifest.');
+      if (
+        after.size !== before.size ||
+        after.mtimeMs !== before.mtimeMs ||
+        sha256 !== manifest.sha256
+      ) {
+        throw new PostgresToolError(
+          'La integridad SHA-256 del archivo de respaldo no coincide con su manifest.',
+        );
       }
       return { outputPath: absolutePath, bytes: after.size, sha256 };
-    } finally { await handle.close(); }
+    } finally {
+      await handle.close();
+    }
   } catch (error) {
     if (error instanceof PostgresToolError) throw error;
-    throw new PostgresToolError('No fue posible validar el archivo regular de respaldo dentro del proyecto.');
+    throw new PostgresToolError(
+      'No fue posible validar el archivo regular de respaldo dentro del proyecto.',
+    );
   }
 }
 
-export async function restoreDump({ container, database, connectionString, outputPath, manifest, created }) {
+export async function restoreDump({
+  container,
+  database,
+  connectionString,
+  outputPath,
+  manifest,
+  created,
+}) {
   validateContainer(container);
   assertOwnedRecoveryDatabase(database, created);
   const { username } = parseDatabaseUrl(connectionString);
@@ -238,20 +372,50 @@ export async function restoreDump({ container, database, connectionString, outpu
   // pg_dump file that remained in the container before docker cp.
   const verified = await verifyBackupFile(outputPath, manifest);
   const containerPath = `/tmp/copiloto_recovery_${randomUUID().replaceAll('-', '')}.dump`;
-  await runCommand('docker', ['cp', verified.outputPath, `${container}:${containerPath}`], { stage: 'la copia del respaldo verificado al contenedor' });
-  const containerChecksum = await runCommand('docker', ['exec', container, 'sha256sum', containerPath], { stage: 'la comprobación SHA-256 del respaldo en el contenedor' });
+  await runCommand('docker', ['cp', verified.outputPath, `${container}:${containerPath}`], {
+    stage: 'la copia del respaldo verificado al contenedor',
+  });
+  const containerChecksum = await runCommand(
+    'docker',
+    ['exec', container, 'sha256sum', containerPath],
+    { stage: 'la comprobación SHA-256 del respaldo en el contenedor' },
+  );
   if (containerChecksum.split(/\s+/)[0] !== verified.sha256) {
-    throw new PostgresToolError('La copia del respaldo en el contenedor no coincide con el SHA-256 del archivo local.');
+    throw new PostgresToolError(
+      'La copia del respaldo en el contenedor no coincide con el SHA-256 del archivo local.',
+    );
   }
-  await runCommand('docker', ['exec', container, 'pg_restore', '--exit-on-error', '--no-owner', '--no-acl', '-U', username, '-d', database, containerPath], { stage: 'pg_restore' });
+  await runCommand(
+    'docker',
+    [
+      'exec',
+      container,
+      'pg_restore',
+      '--exit-on-error',
+      '--no-owner',
+      '--no-acl',
+      '-U',
+      username,
+      '-d',
+      database,
+      containerPath,
+    ],
+    { stage: 'pg_restore' },
+  );
   return { backupArtifactChecksumVerified: true };
 }
 
 export function isMain(moduleUrl) {
-  return !!process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(moduleUrl));
+  return (
+    !!process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(moduleUrl))
+  );
 }
 
 export function reportToolFailure(error) {
-  console.error(error instanceof PostgresToolError ? error.message : 'La operación no se completó; revisa PostgreSQL, Docker y la configuración local.');
+  console.error(
+    error instanceof PostgresToolError
+      ? error.message
+      : 'La operación no se completó; revisa PostgreSQL, Docker y la configuración local.',
+  );
   process.exitCode = 1;
 }

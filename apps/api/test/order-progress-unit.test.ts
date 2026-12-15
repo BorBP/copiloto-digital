@@ -37,8 +37,14 @@ test('getOrder skips waitingQueueSql for non-confirmed orders and computes kitch
       query: async (sql: string) => {
         const normalized = sql.replace(/\s+/g, ' ').trim();
         queries.push(normalized);
-        if (normalized.startsWith('SELECT * FROM orders WHERE id=$1') || normalized.includes('FROM orders o LEFT JOIN')) {
-          return { rows: [baseOrderRow('11111111-1111-4000-8000-000000000001', status)], rowCount: 1 };
+        if (
+          normalized.startsWith('SELECT * FROM orders WHERE id=$1') ||
+          normalized.includes('FROM orders o LEFT JOIN')
+        ) {
+          return {
+            rows: [baseOrderRow('11111111-1111-4000-8000-000000000001', status)],
+            rowCount: 1,
+          };
         }
         return { rows: [], rowCount: 0 };
       },
@@ -58,7 +64,10 @@ test('getOrder skips waitingQueueSql for non-confirmed orders and computes kitch
       const normalized = sql.replace(/\s+/g, ' ').trim();
       confirmedQueries.push(normalized);
       if (normalized.startsWith('SELECT * FROM orders WHERE id=$1')) {
-        return { rows: [baseOrderRow('11111111-1111-4000-8000-000000000002', 'confirmado')], rowCount: 1 };
+        return {
+          rows: [baseOrderRow('11111111-1111-4000-8000-000000000002', 'confirmado')],
+          rowCount: 1,
+        };
       }
       if (normalized.includes('row_number()')) {
         return { rows: [{ position: 3 }], rowCount: 1 };
@@ -74,13 +83,21 @@ test('getOrder skips waitingQueueSql for non-confirmed orders and computes kitch
 
 test('listOrders skips waitingQueueSql when filtering by a non-confirmed status', async () => {
   const queries: string[] = [];
-  const actor: Actor = { id: '33333333-3333-4000-8000-000000000003', username: 'att', displayName: 'Atención', role: 'atencion' };
+  const actor: Actor = {
+    id: '33333333-3333-4000-8000-000000000003',
+    username: 'att',
+    displayName: 'Atención',
+    role: 'atencion',
+  };
   const client = {
     query: async (sql: string) => {
       const normalized = sql.replace(/\s+/g, ' ').trim();
       queries.push(normalized);
       if (normalized.startsWith('SELECT') && normalized.includes('FROM orders')) {
-        return { rows: [baseOrderRow('11111111-1111-4000-8000-000000000001', 'borrador')], rowCount: 1 };
+        return {
+          rows: [baseOrderRow('11111111-1111-4000-8000-000000000001', 'borrador')],
+          rowCount: 1,
+        };
       }
       return { rows: [], rowCount: 0 };
     },

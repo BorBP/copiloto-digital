@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-electron/
+release/
+tmp/
+pnpm-lock.yaml
+*.ps1
+docs/evidencias/
+docs/historial/

@@ -42,4 +42,4 @@ Los datos se actualizan cada cinco segundos y mediante **Actualizar**. Un fallo 
 
 Al expirar la sesión, reingresar con el mismo usuario conserva el formulario y la operación pendiente. Otro usuario obtiene un espacio nuevo. Cerrar sesión requiere resolver operaciones pendientes y cerrar el editor. El cierre normal está protegido si hay una operación incierta; su solicitud se conserva en un journal local por usuario/origen y puede recuperarse explícitamente después de reiniciar. No contiene tokens ni contraseñas. Un formulario no enviado puede descartarse al cerrar; los pedidos guardados persisten en PostgreSQL.
 
-Para instalar desde cero, seguir el [README principal](../../README.md). Evidencia vigente: [avance del tramo 1](../../docs/AVANCE_TRAMO1_BORIS.md); el [avance de Fabián](../../docs/AVANCE_FABIAN.md) se conserva como antecedente.
+Para instalar desde cero, seguir la [guía de instalación](../../docs/INSTALACION.md) y el [README principal](../../README.md). Evidencia histórica: [avance del tramo 1](../../docs/historial/AVANCE_TRAMO1_BORIS.md); el [avance de Fabián](../../docs/historial/AVANCE_FABIAN.md) se conserva como antecedente.

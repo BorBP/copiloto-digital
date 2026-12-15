@@ -22,7 +22,13 @@ test('ChannelService.dispatch executes transport.send with zero open DB connecti
     updatedAt: now.toISOString(),
   };
   const validCatalogHash = fingerprint([
-    { id: product.id, name: product.name, priceClp: product.priceClp, available: product.available, version: product.version },
+    {
+      id: product.id,
+      name: product.name,
+      priceClp: product.priceClp,
+      available: product.available,
+      version: product.version,
+    },
   ]);
 
   let activeClients = 0;
@@ -52,16 +58,30 @@ test('ChannelService.dispatch executes transport.send with zero open DB connecti
 
   const runQuery = async (sql: string, values: unknown[] = []) => {
     const q = sql.replace(/\s+/g, ' ').trim();
-    if (q === 'BEGIN') { openTransactions++; return { rows: [], rowCount: 0 }; }
-    if (q === 'COMMIT' || q === 'ROLLBACK') { openTransactions--; return { rows: [], rowCount: 0 }; }
+    if (q === 'BEGIN') {
+      openTransactions++;
+      return { rows: [], rowCount: 0 };
+    }
+    if (q === 'COMMIT' || q === 'ROLLBACK') {
+      openTransactions--;
+      return { rows: [], rowCount: 0 };
+    }
     if (q.startsWith('SET LOCAL ')) return { rows: [], rowCount: 0 };
-    if (q.startsWith('SELECT * FROM outbound_messages WHERE id=$1')) return { rows: [{ ...outboundRow }], rowCount: 1 };
-    if (q.includes('FROM outbound_messages o LEFT JOIN LATERAL')) return { rows: [{ ...outboundRow }], rowCount: 1 };
+    if (q.startsWith('SELECT * FROM outbound_messages WHERE id=$1'))
+      return { rows: [{ ...outboundRow }], rowCount: 1 };
+    if (q.includes('FROM outbound_messages o LEFT JOIN LATERAL'))
+      return { rows: [{ ...outboundRow }], rowCount: 1 };
     if (q.startsWith('SELECT * FROM app_settings WHERE id=1')) {
-      return { rows: [{ id: 1, assistant_paused: false, version: 1, estimated_minutes: 15 }], rowCount: 1 };
+      return {
+        rows: [{ id: 1, assistant_paused: false, version: 1, estimated_minutes: 15 }],
+        rowCount: 1,
+      };
     }
     if (q.startsWith('SELECT * FROM conversations WHERE id=$1')) {
-      return { rows: [{ id: conversationId, mode: 'automatic', automation_epoch: 1 }], rowCount: 1 };
+      return {
+        rows: [{ id: conversationId, mode: 'automatic', automation_epoch: 1 }],
+        rowCount: 1,
+      };
     }
     if (q.startsWith('SELECT id,sku,name,price_clp')) return { rows: [product], rowCount: 1 };
     if (q.startsWith("UPDATE outbound_messages SET status='sending'")) {
@@ -90,7 +110,10 @@ test('ChannelService.dispatch executes transport.send with zero open DB connecti
       return {
         query: runQuery,
         release: () => {
-          if (!released) { released = true; activeClients--; }
+          if (!released) {
+            released = true;
+            activeClients--;
+          }
         },
       } as unknown as PoolClient;
     },
@@ -150,15 +173,27 @@ test('MarketplaceService.dispatch executes transport.command with zero open DB c
 
   const runQuery = async (sql: string, values: unknown[] = []) => {
     const q = sql.replace(/\s+/g, ' ').trim();
-    if (q === 'BEGIN') { openTransactions++; return { rows: [], rowCount: 0 }; }
-    if (q === 'COMMIT' || q === 'ROLLBACK') { openTransactions--; return { rows: [], rowCount: 0 }; }
+    if (q === 'BEGIN') {
+      openTransactions++;
+      return { rows: [], rowCount: 0 };
+    }
+    if (q === 'COMMIT' || q === 'ROLLBACK') {
+      openTransactions--;
+      return { rows: [], rowCount: 0 };
+    }
     if (q.startsWith('SET LOCAL ')) return { rows: [], rowCount: 0 };
-    if (q.startsWith('SELECT marketplace_order_id FROM marketplace_commands')) return { rows: [{ marketplace_order_id: marketOrderId }], rowCount: 1 };
-    if (q.startsWith('SELECT * FROM marketplace_commands WHERE id=$1')) return { rows: [{ ...commandRow }], rowCount: 1 };
-    if (q.startsWith('SELECT order_id FROM marketplace_orders WHERE id=$1')) return { rows: [{ order_id: internalOrderId }], rowCount: 1 };
-    if (q.startsWith('SELECT channel,environment,store_id FROM marketplace_orders')) return { rows: [{ ...marketRow }], rowCount: 1 };
-    if (q.startsWith('SELECT * FROM marketplace_orders WHERE id=$1')) return { rows: [{ ...marketRow }], rowCount: 1 };
-    if (q.startsWith('SELECT status FROM orders WHERE id=$1')) return { rows: [{ status: 'pendiente_revision' }], rowCount: 1 };
+    if (q.startsWith('SELECT marketplace_order_id FROM marketplace_commands'))
+      return { rows: [{ marketplace_order_id: marketOrderId }], rowCount: 1 };
+    if (q.startsWith('SELECT * FROM marketplace_commands WHERE id=$1'))
+      return { rows: [{ ...commandRow }], rowCount: 1 };
+    if (q.startsWith('SELECT order_id FROM marketplace_orders WHERE id=$1'))
+      return { rows: [{ order_id: internalOrderId }], rowCount: 1 };
+    if (q.startsWith('SELECT channel,environment,store_id FROM marketplace_orders'))
+      return { rows: [{ ...marketRow }], rowCount: 1 };
+    if (q.startsWith('SELECT * FROM marketplace_orders WHERE id=$1'))
+      return { rows: [{ ...marketRow }], rowCount: 1 };
+    if (q.startsWith('SELECT status FROM orders WHERE id=$1'))
+      return { rows: [{ status: 'pendiente_revision' }], rowCount: 1 };
     if (q.startsWith("UPDATE marketplace_commands SET status='sending'")) {
       commandRow.status = 'sending';
       commandRow.attempts += 1;
@@ -184,7 +219,10 @@ test('MarketplaceService.dispatch executes transport.command with zero open DB c
       return {
         query: runQuery,
         release: () => {
-          if (!released) { released = true; activeClients--; }
+          if (!released) {
+            released = true;
+            activeClients--;
+          }
         },
       } as unknown as PoolClient;
     },

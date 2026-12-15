@@ -27,13 +27,13 @@ Candidato revisado y ejecutado: **`065e3ff4169a714af9e8c25cf58702f71aaae9f5`**, 
 | Tipos y compilación | Aprobados | `pnpm check`; log local `tmp/revision-2026-11-02-check.log`. |
 | Unitarias | **77/77**, cero fallos u omisiones: 19 contratos, 49 API y 9 escritorio | Mismo log. |
 | Integración API/PostgreSQL | **50 casos hoja aprobados**; 53 entradas del ejecutor al incluir tres contenedores; cero omisiones | `tmp/revision-2026-11-02-integration.log`. |
-| Electron integrado | **16/16**, cero fallos | [Reporte local](../tmp/system/cbcf27e53a4c4407b8990c0e6e967cb6/system-report.json). |
+| Electron integrado | **16/16**, cero fallos | [Reporte local](../../tmp/system/cbcf27e53a4c4407b8990c0e6e967cb6/system-report.json). |
 | Limpieza de Electron | API, ventana y pools propios cerrados; base propia eliminada; cero fallos de limpieza | Mismo reporte. |
-| Reinicio, respaldo y restauración | **6/6 controles**, **15 tablas** equivalentes por conteos/huellas; dos bases propias eliminadas sin fallos | [Reporte local](../tmp/recovery/recovery_2026-11-02T19-33-03-751Z_1850dee2-ae15-4fb0-9efe-8f612c3d57a1.json). |
-| Corpus del asistente | Evidencia anterior **30/30**, con reglas locales; no se repitió el evaluador independiente hoy | [Reporte del 30 de octubre](evidencias/evaluacion-asistente.json). |
+| Reinicio, respaldo y restauración | **6/6 controles**, **15 tablas** equivalentes por conteos/huellas; dos bases propias eliminadas sin fallos | [Reporte local](../../tmp/recovery/recovery_2026-11-02T19-33-03-751Z_1850dee2-ae15-4fb0-9efe-8f612c3d57a1.json). |
+| Corpus del asistente | Evidencia anterior **30/30**, con reglas locales; no se repitió el evaluador independiente hoy | [Reporte del 30 de octubre](../evidencias/evaluacion-asistente.json). |
 | GitHub | `quality` aprobado en el HEAD del PR #3; falta aprobación de revisión | [Checks](https://github.com/BorBP/copiloto-digital/pull/3/checks). |
 
-El resumen portable de esta revisión se conserva en [revision-2026-11-02.json](evidencias/revision-2026-11-02.json). Los logs y reportes completos de `tmp/` son locales y están excluidos de Git.
+El resumen portable de esta revisión se conserva en [revision-2026-11-02.json](../evidencias/revision-2026-11-02.json). Los logs y reportes completos de `tmp/` son locales y están excluidos de Git.
 
 Los 16 escenarios cubren pedidos y precios, agotados, permisos, reautenticación, respuesta HTTP perdida y reintento en la misma ventana, caída/reinicio de API, CLI de tres canales, copia de sugerencias, toma humana, pausa global, persistencia tras reinicio y dirección de delivery. No cubren todavía el cierre durante una escritura incierta, instalador, usuarios reales, modelo remoto o proveedores reales.
 

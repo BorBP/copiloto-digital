@@ -8,7 +8,7 @@ Este registro relaciona la implementación con las tareas del plan y sus evidenc
 
 | Tarea | Avance | Evidencia o condición de cierre |
 |---|---|---|
-| A01 — contratos, estados y estructura | Implementada. Workspace, contratos compartidos y rutas documentadas. | `packages/contracts/`, [contrato de API](API_BORIS.md) y estructura del repositorio. |
+| A01 — contratos, estados y estructura | Implementada. Workspace, contratos compartidos y rutas documentadas. | `packages/contracts/`, [contrato de API](../API_BORIS.md) y estructura del repositorio. |
 | A02 — migración y semilla | Implementada. Migraciones versionadas y catálogo ficticio; usuarios mediante CLI. | Migraciones con checksum, bloqueo del migrador y transacciones. Nuevos cambios de esquema se agregan en otra migración. |
 | A03 — catálogo, borradores y permisos | Implementada. Login, roles, catálogo, disponibilidad y edición de borradores. | Rutas y pruebas de permisos; cálculo de precios en el servidor. |
 | A04 — confirmación, idempotencia e historial | Implementada. Confirmación humana transaccional y control de versiones. | Pruebas existentes de reintentos, concurrencia, agotados, cambio de precios y estados. |
@@ -54,7 +54,7 @@ El checksum demuestra integridad del archivo; la restauración y comparación de
 
 ## Evidencia previa
 
-La verificación anterior del módulo se documenta en [PostgreSQL de Boris](POSTGRESQL_BORIS.md): tipos, pruebas unitarias, compilación e integración de las migraciones `001` y `002`. Incluyó restauración manual con dos migraciones y diez productos ficticios, pero no constituyó todavía la verificación automatizada de una comanda completa después de reinicio/restauración.
+La verificación anterior del módulo se documenta en [PostgreSQL de Boris](../POSTGRESQL_BORIS.md): tipos, pruebas unitarias, compilación e integración de las migraciones `001` y `002`. Incluyó restauración manual con dos migraciones y diez productos ficticios, pero no constituyó todavía la verificación automatizada de una comanda completa después de reinicio/restauración.
 
 Referencia del trabajo: [PR #1](https://github.com/BorBP/copiloto-digital/pull/1). La [ejecución CI previa 40574408303](https://github.com/BorBP/copiloto-digital/actions/runs/40574408303) corresponde al avance anterior. Para esta ampliación, consultar el check `quality` del commit actual del PR y sus [ejecuciones de CI](https://github.com/BorBP/copiloto-digital/actions/workflows/ci.yml). Una ejecución previa no valida código posterior. En cada ejecución nueva se adjuntan reportes de recuperación y manifiestos, sin los archivos de datos.
 
@@ -66,7 +66,7 @@ Referencia del trabajo: [PR #1](https://github.com/BorBP/copiloto-digital/pull/1
 | Respaldo con SHA-256 y restauración en base aislada | Aprobado: cantidades y hashes iguales en once tablas; API restaurada admite la sesión original y un nuevo login. |
 | CI remoto de cada revisión | Consultar check `quality` y artefacto de recuperación asociados al commit actual del PR #1. |
 
-La [evidencia resumida de recuperación](evidencias/recuperacion-boris.json) queda versionada: fixture sintética, cinco comprobaciones, conteos/hashes de once tablas, verificación del archivo exportado y limpieza de las dos bases propias. No contiene credenciales, tokens, filas de negocio ni dumps. El reporte completo local está identificado dentro del resumen.
+La [evidencia resumida de recuperación](../evidencias/recuperacion-boris.json) queda versionada: fixture sintética, cinco comprobaciones, conteos/hashes de once tablas, verificación del archivo exportado y limpieza de las dos bases propias. No contiene credenciales, tokens, filas de negocio ni dumps. El reporte completo local está identificado dentro del resumen.
 
 ## Compatibilidad revisada con escritorio
 
@@ -80,4 +80,4 @@ La conexión de la interfaz corresponde al avance de Fabián. Esta revisión de 
 - Fabián mantiene la interfaz, pruebas de uso y paquete Windows. La ampliación de Boris no incorpora nuevas pantallas.
 - Sebastián mantiene adaptadores y LLM, y debe respetar pausa/toma humana; registrar una salida en base de datos no acredita envío al proveedor.
 - El piloto debe acordar qué consultas son frecuentes, qué respuesta fue útil y cómo comparar jornadas y costos.
-- La entrega y etiqueta requieren validar el conjunto del equipo y cerrar fallos críticos, según el [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md).
+- La entrega y etiqueta requieren validar el conjunto del equipo y cerrar fallos críticos, según el [plan de trabajo](PLAN_TRABAJO_COPILOTO_DIGITAL.md).

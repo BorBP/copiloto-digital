@@ -10,9 +10,14 @@ function parseTrustProxy(raw: string | undefined): boolean | string | string[] {
   if (trimmed.toLowerCase() === 'true') return true;
   // Fastify 5 falla cerrado ante conteos numéricos de saltos por riesgo de spoofing en X-Forwarded-For.
   if (/^\d+$/.test(trimmed)) {
-    throw new Error('TRUST_PROXY no admite saltos numéricos en Fastify 5; indica true, false o IP/CIDR confiable (ej. loopback, uniquelocal).');
+    throw new Error(
+      'TRUST_PROXY no admite saltos numéricos en Fastify 5; indica true, false o IP/CIDR confiable (ej. loopback, uniquelocal).',
+    );
   }
-  const entries = trimmed.split(',').map((item) => item.trim()).filter(Boolean);
+  const entries = trimmed
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
   if (!entries.length) {
     throw new Error('TRUST_PROXY debe indicar un booleano o al menos una IP/CIDR confiable.');
   }

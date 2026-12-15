@@ -14,7 +14,7 @@ Actualizado el **30 de octubre de 2026**, America/Santiago, según `feature/chan
 | C06 — diez pedidos y métricas | **10/10** hasta entregado: 4 WhatsApp, 3 PedidosYa y 3 Uber Eats; 40 transiciones humanas, precios e idempotencia verificados. Consulta de uso disponible. | Latencia/costo del LLM real, piloto de negocio y línea base. |
 | C07 — evidencia y demostración | Guías, evaluación y recuperación preparadas. | PR, revisión, CI final y demostración del conjunto del equipo. |
 
-Las tareas corresponden al [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md); las estimaciones no son horas registradas. Las pruebas por API no equivalen a una sesión completa mediante botones ni a instalación limpia de Windows.
+Las tareas corresponden al [plan de trabajo](PLAN_TRABAJO_COPILOTO_DIGITAL.md); las estimaciones no son horas registradas. Las pruebas por API no equivalen a una sesión completa mediante botones ni a instalación limpia de Windows.
 
 ## Matriz de accesos
 
@@ -46,9 +46,9 @@ Los recibos se conservan antes de responder al callback, incluso si llegan antes
 
 La conversación agrega **Respuestas preparadas**: sugerencias para copiar, simulación explícita, errores y estados inciertos. Copiar no envía el mensaje. Ante incertidumbre se indica revisar el proveedor y no se ofrece reintento automático. La [prueba integral posterior](PRUEBA_INTEGRAL.md) aprobó 16 escenarios con Electron real, incluida copia exacta y simulación desde botones. El instalador y el ensayo con personal del local siguen pendientes.
 
-`pnpm simulate:channel` usa credenciales por entorno y un archivo ficticio. La prueba integral ejecutó el CLI de los tres canales y comprobó sus borradores en el escritorio. `pnpm evaluate:assistant` generó el [reporte de 30 mensajes](evidencias/evaluacion-asistente.json), utilizando exclusivamente reglas offline.
+`pnpm simulate:channel` usa credenciales por entorno y un archivo ficticio. La prueba integral ejecutó el CLI de los tres canales y comprobó sus borradores en el escritorio. `pnpm evaluate:assistant` generó el [reporte de 30 mensajes](../evidencias/evaluacion-asistente.json), utilizando exclusivamente reglas offline.
 
-La guía [Canales y LLM](CANALES_LLM.md) describe configuración, ejemplos y rutas, incluida `GET /channels/usage`. Worker, WhatsApp real y envío externo comienzan desactivados; OpenAI exige clave/modelo y límites diarios explícitos.
+La guía [Canales y LLM](../CANALES_LLM.md) describe configuración, ejemplos y rutas, incluida `GET /channels/usage`. Worker, WhatsApp real y envío externo comienzan desactivados; OpenAI exige clave/modelo y límites diarios explícitos.
 
 ## Resultados locales
 

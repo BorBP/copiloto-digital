@@ -4,7 +4,9 @@
   "private": true,
   "description": "Base de desarrollo del Copiloto Digital para atención y cocina",
   "packageManager": "pnpm@11.25.0",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev:api": "pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api dev",
     "dev:desktop": "pnpm --filter @copiloto/desktop dev",
@@ -29,7 +31,18 @@
     "db:runtime-role": "node apps/api/scripts/runtime-role.mjs",
     "db:backup-scheduled": "node apps/api/scripts/backup-scheduled.mjs",
     "package:windows": "pnpm --filter @copiloto/desktop package:windows",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },
-  "devDependencies": { "typescript": "5.9.3" }
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
 }

@@ -2,7 +2,7 @@
 
 La migración `001_initial.sql` sigue intacta. `002_business.sql` agrega usuarios, sesiones, autoría y tiempos de pedidos, historial, registro idempotente de operaciones, conversaciones, mensajes y configuración del asistente. No editar migraciones ya aplicadas: crear una nueva.
 
-La ampliación A05-A06 incorpora `003_traceability.sql`, aplicada en desarrollo y pruebas, para relacionar opcionalmente pedidos y conversaciones del mismo canal y auditar evaluaciones de respuesta útil. El detalle funcional y sus evidencias están en [Avance de Boris](AVANCE_BORIS.md).
+La ampliación A05-A06 incorpora `003_traceability.sql`, aplicada en desarrollo y pruebas, para relacionar opcionalmente pedidos y conversaciones del mismo canal y auditar evaluaciones de respuesta útil. El detalle funcional y sus evidencias están en [Avance de Boris](historial/AVANCE_BORIS.md).
 
 ## Desarrollo y pruebas
 
@@ -18,7 +18,7 @@ pnpm test
 pnpm build
 ```
 
-Para una base dedicada a pruebas, establecer `DATABASE_URL` y `TEST_DATABASE_URL` con esa conexión en la sesión, aplicar las migraciones y ejecutar `pnpm test:integration`. No usar la conexión del local en operación. La guía [Primeros pasos](PRIMEROS_PASOS.md) detalla la configuración.
+Para una base dedicada a pruebas, establecer `DATABASE_URL` y `TEST_DATABASE_URL` con esa conexión en la sesión, aplicar las migraciones y ejecutar `pnpm test:integration`. No usar la conexión del local en operación. La [guía de instalación](INSTALACION.md) detalla la configuración.
 
 ## Integridad y concurrencia
 
@@ -56,7 +56,7 @@ pnpm verify:recovery
 
 Ambos comandos admiten `RECOVERY_POSTGRES_CONTAINER` para indicar el contenedor donde ejecutar los clientes PostgreSQL. Si se omite, se descubre el servicio PostgreSQL de Docker Compose. En el workflow de CI se utiliza el ID del contenedor del servicio. Debe estar disponible Docker y el usuario debe poder consultar `pg_control_system()`; se comprueba que URL y contenedor identifican el mismo clúster antes de operar. Recuperación requiere además permiso para crear bases. No usar credenciales de una instalación en operación.
 
-Para el estado por tarea y los resultados de esta revisión, consultar [Avance de Boris](AVANCE_BORIS.md). El respaldo exportado y su manifiesto permiten comprobar integridad; el ensayo debe verificar también su restauración y la conservación del flujo de pedidos.
+Para el estado por tarea y los resultados de esta revisión, consultar [Avance de Boris](historial/AVANCE_BORIS.md). El respaldo exportado y su manifiesto permiten comprobar integridad; el ensayo debe verificar también su restauración y la conservación del flujo de pedidos.
 
 ### Procedimiento manual de referencia
 
@@ -91,4 +91,4 @@ Estos resultados corresponden al módulo anterior a la ampliación de medición 
 
 ## Verificación de la ampliación A05-A06
 
-Se verificaron migración `003`, tipos y compilación, contratos y API, medición y vínculos de conversación, respaldo con manifiesto y reinicio/restauración de la fixture completa. Los conteos finales y el estado de CI de cada revisión se registran en [Avance de Boris](AVANCE_BORIS.md) y en el PR. Los reportes JSON se conservan localmente en `tmp/recovery/` y, al ejecutarse en CI, como artefactos de esa ejecución. Los dumps no se publican.
+Se verificaron migración `003`, tipos y compilación, contratos y API, medición y vínculos de conversación, respaldo con manifiesto y reinicio/restauración de la fixture completa. Los conteos finales y el estado de CI de cada revisión se registran en [Avance de Boris](historial/AVANCE_BORIS.md) y en el PR. Los reportes JSON se conservan localmente en `tmp/recovery/` y, al ejecutarse en CI, como artefactos de esa ejecución. Los dumps no se publican.

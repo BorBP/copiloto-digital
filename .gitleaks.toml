@@ -1,0 +1,46 @@
+title = "Configuración Gitleaks para Copiloto Digital"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Etiqueta local Docker documentada en historial y evidencia del tramo 2"
+condition = "AND"
+paths = [
+  '''^docs/(?:historial/)?AVANCE_TRAMO2_BORIS\.md$''',
+  '''^docs/evidencias/tramo2-boris\.json$''',
+]
+regexes = [
+  '''tramo2-a7d14c4''',
+]
+
+[[allowlists]]
+description = "Claves sintéticas usadas exclusivamente en pruebas unitarias de auth"
+condition = "AND"
+paths = [
+  '''^apps/api/test/auth\.test\.ts$''',
+]
+regexes = [
+  '''Una-clave-(?:de-prueba|segura)-2026''',
+]
+
+[[allowlists]]
+description = "Token sintético de prueba en fixture de PedidosYa"
+condition = "AND"
+paths = [
+  '''^tests/marketplaces/pedidosya-order\.json$''',
+]
+regexes = [
+  '''peya-order-synthetic-1''',
+]
+
+[[allowlists]]
+description = "UUID sintéticos de idempotencyKey en fixtures de pruebas y ejemplos API"
+condition = "AND"
+paths = [
+  '''^(?:apps/api|packages/contracts)/test/(?:pilot|marketplaces|order-draft)\.test\.ts$''',
+  '''^docs/API_BORIS\.md$''',
+]
+regexes = [
+  '''[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+]

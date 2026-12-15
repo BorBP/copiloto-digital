@@ -53,11 +53,11 @@ Las pruebas de proveedores usan `fetch` controlado y datos sintéticos. S20 util
 
 ## Evidencias y artefactos
 
-- [Resumen versionado](evidencias/tramo1-boris.json).
-- [Manifiesto del paquete Windows](evidencias/tramo1-windows-manifest.json).
-- [Captura sintética de revisión de pedido externo](evidencias/tramo1-marketplace.png).
-- [Reporte Electron completo local](../tmp/system/22361ff1a34c49618d3a2d35f7358018/system-report.json).
-- [Reporte de recuperación local](../tmp/recovery/recovery_2026-11-02T20-09-08-828Z_62b2cf64-47e7-4c53-a241-87e0ad09c2d2.json).
+- [Resumen versionado](../evidencias/tramo1-boris.json).
+- [Manifiesto del paquete Windows](../evidencias/tramo1-windows-manifest.json).
+- [Captura sintética de revisión de pedido externo](../evidencias/tramo1-marketplace.png).
+- [Reporte Electron completo local](../../tmp/system/22361ff1a34c49618d3a2d35f7358018/system-report.json).
+- [Reporte de recuperación local](../../tmp/recovery/recovery_2026-11-02T20-09-08-828Z_62b2cf64-47e7-4c53-a241-87e0ad09c2d2.json).
 - Instalador local: `release/0.1.0-cd573f27/Copiloto-Digital-0.1.0-x64-setup.exe`.
 - Portable local: `release/0.1.0-cd573f27/Copiloto-Digital-0.1.0-x64-portable.exe`.
 
@@ -66,8 +66,8 @@ Los ejecutables se publican como artefactos preview, no como archivos de código
 ## Uso del candidato y continuación
 
 1. Instalar dependencias desde lockfile y aplicar `pnpm db:migrate` a la base de destino, con la cuenta administrativa adecuada. La migración agrega tablas y no reemplaza datos existentes.
-2. Crear/configurar cuentas y catálogo definitivos; seguir [operación](OPERACION_CIERRE.md) para permisos y servicios.
-3. Configurar credenciales, entorno, local, HTTPS y mappings según [integraciones](INTEGRACIONES_MARKETPLACES.md). Mantener proveedores deshabilitados hasta preparar el destino real.
+2. Crear/configurar cuentas y catálogo definitivos; seguir [operación](../OPERACION_CIERRE.md) para permisos y servicios.
+3. Configurar credenciales, entorno, local, HTTPS y mappings según [integraciones](../INTEGRACIONES_MARKETPLACES.md). Mantener proveedores deshabilitados hasta preparar el destino real.
 4. Probar el instalador en otro Windows y después ejecutar la activación y el piloto del tramo 2 con cada proveedor.
 
 El trabajo continúa sobre este candidato. Las esperas externas no impidieron desarrollar, probar ni publicar; siguen siendo necesarias para acreditar operación real.

@@ -6,7 +6,7 @@ Las peticiones y respuestas de negocio usan JSON y nombres `camelCase`. Los list
 
 ## Arranque y autenticación
 
-Configurar el backend y PostgreSQL siguiendo [Primeros pasos](PRIMEROS_PASOS.md). Aplicar las migraciones antes de crear usuarios. La CLI requiere `DATABASE_URL` y las variables `COPILOTO_USERNAME`, `COPILOTO_DISPLAY_NAME`, `COPILOTO_ROLE` y `COPILOTO_PASSWORD`; no crea contraseñas predeterminadas.
+Configurar el backend y PostgreSQL siguiendo la [guía de instalación](INSTALACION.md). Aplicar las migraciones antes de crear usuarios. La CLI requiere `DATABASE_URL` y las variables `COPILOTO_USERNAME`, `COPILOTO_DISPLAY_NAME`, `COPILOTO_ROLE` y `COPILOTO_PASSWORD`; no crea contraseñas predeterminadas.
 
 Ejemplo desde PowerShell 7 en la raíz del proyecto; introducir una contraseña nueva de 12 a 128 caracteres cuando se solicite:
 
@@ -24,13 +24,13 @@ try {
 
 La contraseña no se escribe como literal en el comando ni se guarda en Git. El proceso recibe la variable únicamente para crear el usuario y almacena su hash. El nombre visible acepta de 1 a 120 caracteres.
 
-| Ruta | Autorización | Comportamiento |
-|---|---|---|
-| `GET /health` | Pública | Comprueba que el proceso responde. No acredita conexión de base de datos. |
-| `GET /ready` | Pública | Comprueba conexión, conjunto de migraciones/checksums y configuración inicial; un esquema incompatible devuelve 503. |
-| `POST /auth/login` | Pública | Recibe `username` y `password`; devuelve sesión. |
-| `POST /auth/logout` | Bearer | Invalida la sesión actual; respuesta `204` sin cuerpo. |
-| `GET /auth/me` | Bearer | Devuelve la identidad autenticada. |
+| Ruta                | Autorización | Comportamiento                                                                                                       |
+| ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`       | Pública      | Comprueba que el proceso responde. No acredita conexión de base de datos.                                            |
+| `GET /ready`        | Pública      | Comprueba conexión, conjunto de migraciones/checksums y configuración inicial; un esquema incompatible devuelve 503. |
+| `POST /auth/login`  | Pública      | Recibe `username` y `password`; devuelve sesión.                                                                     |
+| `POST /auth/logout` | Bearer       | Invalida la sesión actual; respuesta `204` sin cuerpo.                                                               |
+| `GET /auth/me`      | Bearer       | Devuelve la identidad autenticada.                                                                                   |
 
 El nombre de usuario se recorta y convierte a minúsculas; acepta de 3 a 64 caracteres entre letras ASCII, números, `_`, `.` y `-`. La creación y verificación de contraseñas exige de 12 a 128 caracteres; sus espacios se conservan. El esquema de entrada de login acepta de 1 a 128 para validar la petición, pero una contraseña de menos de 12 nunca autentica correctamente. La sesión expira a las 8 horas.
 
@@ -53,22 +53,22 @@ Enviar el token en las rutas protegidas como `Authorization: Bearer <token>`. El
 
 ## Roles
 
-| Rol | Alcance |
-|---|---|
-| `admin` | Todas las rutas de negocio, incluida creación de productos y mantenimiento de sus nombres y precios. |
-| `atencion` | Pedidos, conversaciones y mensajes, disponibilidad de productos, control del asistente y métricas. |
-| `cocina` | Catálogo y disponibilidad; consulta de pedidos en confirmado/preparando/listo/entregado; avance permitido a preparando o listo. |
+| Rol        | Alcance                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`    | Todas las rutas de negocio, incluida creación de productos y mantenimiento de sus nombres y precios.                            |
+| `atencion` | Pedidos, conversaciones y mensajes, disponibilidad de productos, control del asistente y métricas.                              |
+| `cocina`   | Catálogo y disponibilidad; consulta de pedidos en confirmado/preparando/listo/entregado; avance permitido a preparando o listo. |
 
 La API controla permisos en servidor. Ocultar un botón en la interfaz no reemplaza ese control. El rol cocina no puede confirmar pedidos ni cambiar precios.
 
 ## Catálogo y disponibilidad
 
-| Ruta | Roles | Cuerpo o resultado |
-|---|---|---|
-| `GET /products` | Los tres | Array de productos. |
-| `POST /products` | `admin` | Crear producto con `sku`, `name`, `priceClp` y `available` opcional, por defecto `true`. |
-| `PATCH /products/:id` | `admin` | Editar `name` y/o `priceClp` con `expectedVersion`; requiere al menos uno de esos cambios. |
-| `PATCH /products/:id/availability` | Los tres | Cambiar disponibilidad con `available` y `expectedVersion`. |
+| Ruta                               | Roles    | Cuerpo o resultado                                                                         |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `GET /products`                    | Los tres | Array de productos.                                                                        |
+| `POST /products`                   | `admin`  | Crear producto con `sku`, `name`, `priceClp` y `available` opcional, por defecto `true`.   |
+| `PATCH /products/:id`              | `admin`  | Editar `name` y/o `priceClp` con `expectedVersion`; requiere al menos uno de esos cambios. |
+| `PATCH /products/:id/availability` | Los tres | Cambiar disponibilidad con `available` y `expectedVersion`.                                |
 
 Un producto expone `id`, `sku`, `name`, `priceClp`, `available`, `version` y `updatedAt`. El precio es un entero no negativo en CLP. La interfaz debe reutilizar el identificador del producto y no construir IDs a partir de su nombre.
 
@@ -98,13 +98,13 @@ Ejemplo para marcar agotado:
 
 ## Crear y editar borradores
 
-| Ruta | Roles | Comportamiento |
-|---|---|---|
-| `GET /orders` | Según rol | Lista de pedidos accesibles; cocina solo ve los estados permitidos. |
-| `GET /orders/:id` | Según rol | Detalle accesible de un pedido. |
-| `POST /orders` | `admin`, `atencion` | Crea un borrador (`201`) o devuelve el resultado guardado de un reintento (`200`). |
-| `PATCH /orders/:id` | `admin`, `atencion` | Edita un borrador/revisión usando su versión actual. |
-| `GET /orders/:id/history` | Según acceso al pedido | Historial de estados y responsables. |
+| Ruta                      | Roles                  | Comportamiento                                                                     |
+| ------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| `GET /orders`             | Según rol              | Lista de pedidos accesibles; cocina solo ve los estados permitidos.                |
+| `GET /orders/:id`         | Según rol              | Detalle accesible de un pedido.                                                    |
+| `POST /orders`            | `admin`, `atencion`    | Crea un borrador (`201`) o devuelve el resultado guardado de un reintento (`200`). |
+| `PATCH /orders/:id`       | `admin`, `atencion`    | Edita un borrador/revisión usando su versión actual.                               |
+| `GET /orders/:id/history` | Según acceso al pedido | Historial de estados y responsables.                                               |
 
 El listado admite `status`, `limit` y `offset`; por defecto devuelve hasta 50 pedidos, admite `limit` de 1 a 100 y `offset` de 0 a 1.000.000. Ordena por creación descendente. Por ejemplo: `/orders?status=confirmado&limit=50&offset=0`. El detalle incluye `totalClp`, `version`, `confirmedBy` y las marcas de tiempo del flujo. Cada línea contiene `productId`, `productName`, `unitPriceClp`, `quantity` y `notes`; el precio histórico de línea se llama `unitPriceClp`.
 
@@ -183,14 +183,14 @@ Para avanzar o terminar el flujo, usar `PATCH /orders/:id/status`:
 
 Flujo principal: `borrador → pendiente_revision → confirmado → preparando → listo → entregado`. La confirmación dedicada también puede avanzar directamente de borrador a confirmado tras revisión humana. En el endpoint genérico, las transiciones implementadas son:
 
-| Estado actual | Destinos permitidos |
-|---|---|
-| `borrador` | `pendiente_revision`, `rechazado`, `cancelado` |
-| `pendiente_revision` | `rechazado`, `cancelado` |
-| `confirmado` | `preparando`, `cancelado` |
-| `preparando` | `listo`, `cancelado` |
-| `listo` | `entregado`, `cancelado` |
-| `entregado`, `rechazado`, `cancelado` | Ninguno |
+| Estado actual                         | Destinos permitidos                            |
+| ------------------------------------- | ---------------------------------------------- |
+| `borrador`                            | `pendiente_revision`, `rechazado`, `cancelado` |
+| `pendiente_revision`                  | `rechazado`, `cancelado`                       |
+| `confirmado`                          | `preparando`, `cancelado`                      |
+| `preparando`                          | `listo`, `cancelado`                           |
+| `listo`                               | `entregado`, `cancelado`                       |
+| `entregado`, `rechazado`, `cancelado` | Ninguno                                        |
 
 El rol cocina solo puede solicitar destino `preparando` o `listo`. Rechazo y cancelación exigen motivo no vacío (`422 REASON_REQUIRED` si falta). El endpoint genérico rechaza `status: "confirmado"`; no se permite usarlo para omitir la confirmación.
 
@@ -200,14 +200,14 @@ Un reintento devuelve la respuesta guardada cuando se realizó la operación, qu
 
 ## Conversaciones y mensajes
 
-| Ruta | Roles | Comportamiento |
-|---|---|---|
-| `GET /conversations` | `admin`, `atencion` | Lista conversaciones. |
-| `POST /conversations` | `admin`, `atencion` | Crea o recupera la identidad de conversación por canal y cliente externo. |
-| `GET /conversations/:id/messages` | `admin`, `atencion` | Lista mensajes de la conversación. |
+| Ruta                               | Roles               | Comportamiento                                                                       |
+| ---------------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `GET /conversations`               | `admin`, `atencion` | Lista conversaciones.                                                                |
+| `POST /conversations`              | `admin`, `atencion` | Crea o recupera la identidad de conversación por canal y cliente externo.            |
+| `GET /conversations/:id/messages`  | `admin`, `atencion` | Lista mensajes de la conversación.                                                   |
 | `POST /conversations/:id/messages` | `admin`, `atencion` | Registra un evento identificado; no envía por sí solo una notificación al proveedor. |
-| `POST /conversations/:id/takeover` | `admin`, `atencion` | Pasa la conversación a atención humana. |
-| `POST /conversations/:id/resume` | `admin`, `atencion` | Reactiva explícitamente el modo automático. |
+| `POST /conversations/:id/takeover` | `admin`, `atencion` | Pasa la conversación a atención humana.                                              |
+| `POST /conversations/:id/resume`   | `admin`, `atencion` | Reactiva explícitamente el modo automático.                                          |
 
 Crear conversación:
 
@@ -280,15 +280,15 @@ La conciliación nueva sólo corresponde a una operación incierta con ese inten
 
 Los errores exponen `code`, `message` y `requestId`, cuando este último está disponible. Conservar el ID de petición al reportar un problema y mostrar un mensaje comprensible al trabajador.
 
-| HTTP | Acción de la interfaz/adaptador |
-|---|---|
-| `401` | Solicitar autenticación; no repetir con el token inválido. |
-| `403` | Informar falta de permisos; no intentar otra ruta para eludirlos. |
-| `404` | Recargar listado o informar que el recurso no existe/no es accesible. |
+| HTTP  | Acción de la interfaz/adaptador                                                           |
+| ----- | ----------------------------------------------------------------------------------------- |
+| `401` | Solicitar autenticación; no repetir con el token inválido.                                |
+| `403` | Informar falta de permisos; no intentar otra ruta para eludirlos.                         |
+| `404` | Recargar listado o informar que el recurso no existe/no es accesible.                     |
 | `409` | Recargar versión/estado; resolver conflicto o cambio de precio antes de una nueva acción. |
-| `422` | Corregir cuerpo o campos señalados; no reintentar sin cambios. |
-| `429` | Login limitado por IP; respetar `Retry-After` antes de volver a intentar. |
-| `503` | Mantener el trabajo visible y permitir reintento controlado al recuperar el servicio. |
+| `422` | Corregir cuerpo o campos señalados; no reintentar sin cambios.                            |
+| `429` | Login limitado por IP; respetar `Retry-After` antes de volver a intentar.                 |
+| `503` | Mantener el trabajo visible y permitir reintento controlado al recuperar el servicio.     |
 
 Los parámetros `:id` deben ser UUID válidas. Un fallo de red después de confirmar no permite concluir si la operación se guardó: reintentar con la misma clave de idempotencia o volver a consultar su estado. Nunca crear un segundo pedido para compensar un timeout sin verificar el primero.
 

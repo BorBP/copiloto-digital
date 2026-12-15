@@ -16,7 +16,7 @@ La rama de integración es `codex/integrate-backend-desktop`. Se incorporó Bori
 
 Los contratos compartidos conservan los campos que usa el escritorio. La UI utiliza token Bearer, DTOs `camelCase`, versiones, claves idempotentes y paginación de hasta 100 registros por petición. El rol cocina solo ve pedidos confirmados y su avance, inicia preparación y marca listo; atención/admin confirma y marca entregado. El backend comprueba esos permisos de manera independiente.
 
-Las guías de cada módulo mantienen sus evidencias anteriores: [Boris](AVANCE_BORIS.md), [Fabián](AVANCE_FABIAN.md), [contrato API](API_BORIS.md) y [operación PostgreSQL](POSTGRESQL_BORIS.md). Esos resultados previos no acreditan automáticamente la combinación final de ambas ramas.
+Las guías de cada módulo mantienen sus evidencias anteriores: [Boris](AVANCE_BORIS.md), [Fabián](AVANCE_FABIAN.md), [contrato API](../API_BORIS.md) y [operación PostgreSQL](../POSTGRESQL_BORIS.md). Esos resultados previos no acreditan automáticamente la combinación final de ambas ramas.
 
 ## Preparación y comandos de verificación
 
@@ -46,7 +46,7 @@ pnpm verify:recovery
 
 El ensayo crea dos bases aisladas, ejecuta una fixture por HTTP, reinicia la API, verifica persistencia, exporta un respaldo con manifiesto SHA-256 y restaura para comparar datos. La limpieza debe limitarse a las bases creadas por esa ejecución. Conservar el reporte de `tmp/recovery/` y registrar su estado y la ausencia de fallos de limpieza. Los dumps, credenciales y tokens permanecen fuera de Git.
 
-Para el recorrido de escritorio, utilizar una base de desarrollo/prueba migrada y usuarios ficticios para los tres roles. Consultar los pasos de creación en [API de Boris](API_BORIS.md). Iniciar la API y el escritorio en dos terminales:
+Para el recorrido de escritorio, utilizar una base de desarrollo/prueba migrada y usuarios ficticios para los tres roles. Consultar los pasos de creación en [API de Boris](../API_BORIS.md). Iniciar la API y el escritorio en dos terminales:
 
 ```powershell
 # Terminal 1
@@ -96,7 +96,7 @@ Los formularios sin guardar y las operaciones pendientes se mantienen en memoria
 | CI remoto del candidato | Consultar el check `quality` del commit actual. | [Checks del PR #2](https://github.com/BorBP/copiloto-digital/pull/2/checks); una ejecución anterior no acredita un commit posterior. |
 | PR hacia `dev` | Publicado; revisión y fusión pendientes. | [PR #2](https://github.com/BorBP/copiloto-digital/pull/2), desde `codex/integrate-backend-desktop`. |
 
-Reporte completo de recuperación: `tmp/recovery/recovery_2026-10-30T14-13-38-405Z_3a583dd6-e530-4cf4-8e5c-0a1d10abbf9f.json`, conservado fuera de Git. El [resumen versionado de esta comprobación](evidencias/integracion-dev.json) está disponible. El reporte verifica flujo HTTP, persistencia tras reinicio, checksum del respaldo, igualdad de las once tablas restauradas y uso de la API restaurada con sesión, login y reintento. La comprobación de arranque nativo y el flujo automatizado HTTP son evidencias distintas; la interacción manual completa sigue pendiente.
+Reporte completo de recuperación: `tmp/recovery/recovery_2026-10-30T14-13-38-405Z_3a583dd6-e530-4cf4-8e5c-0a1d10abbf9f.json`, conservado fuera de Git. El [resumen versionado de esta comprobación](../evidencias/integracion-dev.json) está disponible. El reporte verifica flujo HTTP, persistencia tras reinicio, checksum del respaldo, igualdad de las once tablas restauradas y uso de la API restaurada con sesión, login y reintento. La comprobación de arranque nativo y el flujo automatizado HTTP son evidencias distintas; la interacción manual completa sigue pendiente.
 
 Si una comprobación falla, registrar el fallo y la corrección, repetir lo afectado e identificar el nuevo commit. La evidencia debe corresponder a la última revisión que se pretende integrar.
 
@@ -104,7 +104,7 @@ Si una comprobación falla, registrar el fallo y la corrección, repetir lo afec
 
 El destino de este trabajo es `dev`, mediante el PR #2 desde `codex/integrate-backend-desktop`. Las reglas remotas comprobadas exigen el check `quality` y una aprobación de otro colaborador, también para administradores. Se conserva esa protección; publicar el candidato no equivale a aprobarlo ni a fusionarlo. El PR incluye los commits del PR #1 de Boris.
 
-La promoción posterior de `dev` a `test` y `main`, y la etiqueta de entrega, requieren validar el conjunto del equipo según [el flujo de GitHub](EQUIPO_GITHUB.md). No se deducen de la fusión local ni de la autorización para preparar esta integración.
+La promoción posterior de `dev` a `test` y `main`, y la etiqueta de entrega, requieren validar el conjunto del equipo según [el flujo de GitHub](../EQUIPO_GITHUB.md). No se deducen de la fusión local ni de la autorización para preparar esta integración.
 
 ## Límites del alcance
 

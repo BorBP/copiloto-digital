@@ -1,6 +1,6 @@
 # Preparación del entorno
 
-Ejecutar los comandos desde la raíz del clon del Copiloto Digital. Cada integrante necesita su propia carpeta de trabajo y una base de datos de desarrollo; consultar [el flujo de GitHub](EQUIPO_GITHUB.md).
+Ejecutar los comandos desde la raíz del clon del Copiloto Digital. Cada integrante necesita su propia carpeta de trabajo y una base de datos de desarrollo; consultar [el flujo de GitHub](../EQUIPO_GITHUB.md).
 
 ## Herramientas
 
@@ -118,4 +118,4 @@ docker compose stop postgres
 | Cambiar `.env` no tiene efecto | Reiniciar el proceso correspondiente. |
 | Aparecen cambios ajenos al cambiar de rama | Confirmar que cada persona utiliza su propio clon y no la misma carpeta sincronizada. |
 
-Los siguientes pasos de implementación están definidos en el [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md).
+Los siguientes pasos de implementación están definidos en el [plan de trabajo](PLAN_TRABAJO_COPILOTO_DIGITAL.md).
