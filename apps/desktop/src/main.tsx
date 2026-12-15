@@ -60,6 +60,7 @@ function Login({
             <input
               autoFocus
               autoComplete="username"
+              spellCheck={false}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
