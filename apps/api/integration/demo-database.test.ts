@@ -15,15 +15,14 @@ async function temporaryDatabase(t: TestContext) {
   const url = new URL(base!);
   url.pathname = `/${name}`;
   const pool = new pg.Pool({ connectionString: url.href, max: 5 });
-  // Al borrar la base, PostgreSQL corta las conexiones que aún se están cerrando.
-  pool.on('error', () => {});
   const previous = process.env['DEMO_MODE'];
   process.env['DEMO_MODE'] = 'true';
   t.after(async () => {
     if (previous === undefined) delete process.env['DEMO_MODE'];
     else process.env['DEMO_MODE'] = previous;
     await pool.end();
-    await maintenance.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    // Sin FORCE: PostgreSQL espera a que terminen de cerrarse las conexiones de la prueba.
+    await maintenance.query(`DROP DATABASE "${name}"`);
     await maintenance.end();
   });
   return { url: url.href, pool };
