@@ -14,10 +14,16 @@ if (!process.env.DATABASE_URL) {
   throw new Error('Define DATABASE_URL en el entorno o en .env de la raíz.');
 }
 if (operation === 'seed' && process.env.ALLOW_DEMO_SEED !== 'true') {
-  throw new Error('La semilla es solo para desarrollo. Define ALLOW_DEMO_SEED=true explícitamente.');
+  throw new Error(
+    'La semilla es solo para desarrollo. Define ALLOW_DEMO_SEED=true explícitamente.',
+  );
 }
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, max: 1 });
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000,
+  max: 1,
+});
 let client;
 try {
   client = await pool.connect();
@@ -36,9 +42,12 @@ try {
     const sql = await readFile(new URL(name, folder), 'utf8');
     const checksum = createHash('sha256').update(sql).digest('hex');
     if (operation === 'migrate') {
-      const previous = await client.query('SELECT checksum FROM schema_migrations WHERE name=$1', [name]);
+      const previous = await client.query('SELECT checksum FROM schema_migrations WHERE name=$1', [
+        name,
+      ]);
       if (previous.rowCount) {
-        if (previous.rows[0].checksum !== checksum) throw new Error(`Migración aplicada modificada: ${name}. Crea una migración nueva.`);
+        if (previous.rows[0].checksum !== checksum)
+          throw new Error(`Migración aplicada modificada: ${name}. Crea una migración nueva.`);
         console.log(`Sin cambios: ${name}`);
         continue;
       }
@@ -46,7 +55,11 @@ try {
     await client.query('BEGIN');
     try {
       await client.query(sql);
-      if (operation === 'migrate') await client.query('INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)', [name, checksum]);
+      if (operation === 'migrate')
+        await client.query('INSERT INTO schema_migrations(name,checksum) VALUES($1,$2)', [
+          name,
+          checksum,
+        ]);
       await client.query('COMMIT');
       console.log(`Aplicado: ${name}`);
     } catch (error) {
@@ -57,8 +70,11 @@ try {
 } finally {
   try {
     if (client) {
-      try { await client.query('SELECT pg_advisory_unlock($1)', [2701026]); }
-      finally { client.release(); }
+      try {
+        await client.query('SELECT pg_advisory_unlock($1)', [2701026]);
+      } finally {
+        client.release();
+      }
     }
   } finally {
     await pool.end();

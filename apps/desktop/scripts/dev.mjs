@@ -9,12 +9,18 @@ const projectDirectory = fileURLToPath(new URL('..', import.meta.url));
 
 function compileElectron() {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.electron.json'], {
-      cwd: projectDirectory,
-      stdio: 'inherit',
-    });
+    const child = spawn(
+      process.execPath,
+      [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.electron.json'],
+      {
+        cwd: projectDirectory,
+        stdio: 'inherit',
+      },
+    );
     child.on('error', reject);
-    child.on('exit', (code) => code === 0 ? resolve() : reject(new Error(`TypeScript finalizó con código ${code}.`)));
+    child.on('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`TypeScript finalizó con código ${code}.`)),
+    );
   });
 }
 

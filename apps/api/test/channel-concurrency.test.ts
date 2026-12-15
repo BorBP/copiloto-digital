@@ -43,7 +43,12 @@ test('pending_order_version mismatch cancels event with CONVERSATION_CHANGED wit
 
   const runQuery = async (sql: string, values: unknown[] = []) => {
     const normalized = sql.replace(/\s+/g, ' ').trim();
-    if (normalized === 'BEGIN' || normalized === 'COMMIT' || normalized === 'ROLLBACK' || normalized.startsWith('SET LOCAL ')) {
+    if (
+      normalized === 'BEGIN' ||
+      normalized === 'COMMIT' ||
+      normalized === 'ROLLBACK' ||
+      normalized.startsWith('SET LOCAL ')
+    ) {
       return { rows: [], rowCount: 0 };
     }
     if (normalized.startsWith('SELECT pg_advisory_xact_lock')) {
@@ -53,7 +58,10 @@ test('pending_order_version mismatch cancels event with CONVERSATION_CHANGED wit
       return { rows: [{ ...eventState }], rowCount: 1 };
     }
     if (normalized.startsWith('SELECT status,processing_token FROM channel_events WHERE id=$1')) {
-      return { rows: [{ status: eventState.status, processing_token: eventState.processing_token }], rowCount: 1 };
+      return {
+        rows: [{ status: eventState.status, processing_token: eventState.processing_token }],
+        rowCount: 1,
+      };
     }
     if (normalized.startsWith("UPDATE channel_events SET status='processing'")) {
       eventState.status = 'processing';
@@ -75,20 +83,25 @@ test('pending_order_version mismatch cancels event with CONVERSATION_CHANGED wit
       return { rows: [], rowCount: 1 };
     }
     if (normalized.startsWith('SELECT * FROM app_settings WHERE id=1')) {
-      return { rows: [{ id: 1, assistant_paused: false, estimated_minutes: 20, version: 1 }], rowCount: 1 };
+      return {
+        rows: [{ id: 1, assistant_paused: false, estimated_minutes: 20, version: 1 }],
+        rowCount: 1,
+      };
     }
     if (normalized.startsWith('SELECT * FROM conversations WHERE id=$1')) {
       return {
-        rows: [{
-          id: conversationId,
-          channel: 'whatsapp',
-          mode: conversationMode,
-          automation_epoch: 1,
-          pending_order: null,
-          pending_order_at: null,
-          pending_order_epoch: 1,
-          pending_order_version: conversationVersion,
-        }],
+        rows: [
+          {
+            id: conversationId,
+            channel: 'whatsapp',
+            mode: conversationMode,
+            automation_epoch: 1,
+            pending_order: null,
+            pending_order_at: null,
+            pending_order_epoch: 1,
+            pending_order_version: conversationVersion,
+          },
+        ],
         rowCount: 1,
       };
     }
@@ -99,15 +112,17 @@ test('pending_order_version mismatch cancels event with CONVERSATION_CHANGED wit
     }
     if (normalized.startsWith('SELECT id,sku,name,price_clp')) {
       return {
-        rows: [{
-          id: '10000000-0000-4000-8000-000000000007',
-          sku: 'DEMO-COMPLETO',
-          name: 'Completo italiano',
-          priceClp: 2800,
-          available: true,
-          version: 1,
-          updatedAt: now.toISOString(),
-        }],
+        rows: [
+          {
+            id: '10000000-0000-4000-8000-000000000007',
+            sku: 'DEMO-COMPLETO',
+            name: 'Completo italiano',
+            priceClp: 2800,
+            available: true,
+            version: 1,
+            updatedAt: now.toISOString(),
+          },
+        ],
         rowCount: 1,
       };
     }
@@ -156,7 +171,10 @@ test('pending_order_version mismatch cancels event with CONVERSATION_CHANGED wit
   assert.equal(conversationMode, 'automatic');
   assert.equal(humanUpdates.length, 0);
   assert.ok(
-    llmRunUpdates.some((u) => u.sql.includes("status='cancelled'") && u.sql.includes("error_code='CONVERSATION_CHANGED'")),
+    llmRunUpdates.some(
+      (u) =>
+        u.sql.includes("status='cancelled'") && u.sql.includes("error_code='CONVERSATION_CHANGED'"),
+    ),
     'Debe cancelar la corrida LLM con CONVERSATION_CHANGED igual que AUTOMATION_CHANGED.',
   );
 });

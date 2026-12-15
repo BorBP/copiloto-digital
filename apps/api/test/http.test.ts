@@ -6,9 +6,15 @@ test('Electron and Vite can preflight bearer requests without a login token', as
   const app = createApp();
   t.after(() => app.close());
   for (const origin of ['null', 'http://127.0.0.1:5173']) {
-    const response = await app.inject({ method: 'OPTIONS', url: '/orders', headers: {
-      origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type',
-    } });
+    const response = await app.inject({
+      method: 'OPTIONS',
+      url: '/orders',
+      headers: {
+        origin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'authorization,content-type',
+      },
+    });
     assert.equal(response.statusCode, 204);
     assert.equal(response.headers['access-control-allow-origin'], origin);
     assert.equal(response.headers['access-control-allow-credentials'], undefined);
@@ -18,12 +24,22 @@ test('Electron and Vite can preflight bearer requests without a login token', as
 test('untrusted web origins and unexpected preflight headers are rejected', async (t) => {
   const app = createApp();
   t.after(() => app.close());
-  const foreign = await app.inject({ method: 'GET', url: '/products', headers: { origin: 'https://untrusted.invalid' } });
+  const foreign = await app.inject({
+    method: 'GET',
+    url: '/products',
+    headers: { origin: 'https://untrusted.invalid' },
+  });
   assert.equal(foreign.statusCode, 403);
   assert.equal(foreign.headers['access-control-allow-origin'], undefined);
-  const header = await app.inject({ method: 'OPTIONS', url: '/orders', headers: {
-    origin: 'null', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-spoofed-role',
-  } });
+  const header = await app.inject({
+    method: 'OPTIONS',
+    url: '/orders',
+    headers: {
+      origin: 'null',
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'x-spoofed-role',
+    },
+  });
   assert.equal(header.statusCode, 403);
 });
 

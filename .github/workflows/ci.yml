@@ -3,7 +3,7 @@ name: CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/**', 'fix/**', 'codex/**']
+    branches: [main, 'feature/**', 'fix/**', 'perf/**', 'chore/**', 'refactor/**', 'codex/**']
   pull_request:
     branches: [main]
 
@@ -43,6 +43,8 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - name: Validate isolated demonstration configuration

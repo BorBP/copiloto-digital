@@ -20,17 +20,27 @@ export interface AppOptions {
 
 function isPgTimeoutError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  return error.message === 'Query read timeout'
-    || error.message.includes('timeout exceeded when trying to connect')
-    || error.message.includes('Connection terminated due to connection timeout');
+  return (
+    error.message === 'Query read timeout' ||
+    error.message.includes('timeout exceeded when trying to connect') ||
+    error.message.includes('Connection terminated due to connection timeout')
+  );
 }
 
 export function createApp(options: AppOptions = {}) {
   const fastifyOptions: FastifyHttpOptions<Server> = {
-    logger: options.logger ? {
-      redact: ['req.headers.authorization', 'req.headers.cookie', 'password', 'token'],
-      serializers: { req: (request: { method: string; url: string; ip: string }) => ({ method: request.method, url: request.url.split('?')[0], remoteAddress: request.ip }) },
-    } : false,
+    logger: options.logger
+      ? {
+          redact: ['req.headers.authorization', 'req.headers.cookie', 'password', 'token'],
+          serializers: {
+            req: (request: { method: string; url: string; ip: string }) => ({
+              method: request.method,
+              url: request.url.split('?')[0],
+              remoteAddress: request.ip,
+            }),
+          },
+        }
+      : false,
     trustProxy: options.trustProxy ?? false,
     bodyLimit: 64 * 1024,
   };
@@ -44,18 +54,32 @@ export function createApp(options: AppOptions = {}) {
     reply.header('X-Content-Type-Options', 'nosniff');
     const origin = request.headers.origin;
     if (!origin) return;
-    if (!origins.has(origin)) throw new ApiError(403, 'ORIGIN_NOT_ALLOWED', 'El origen de la aplicación no está permitido.');
+    if (!origins.has(origin))
+      throw new ApiError(
+        403,
+        'ORIGIN_NOT_ALLOWED',
+        'El origen de la aplicación no está permitido.',
+      );
     reply.header('Access-Control-Allow-Origin', origin).header('Vary', 'Origin');
     reply.header('Access-Control-Expose-Headers', 'Idempotent-Replayed');
     if (request.method === 'OPTIONS') {
       const method = request.headers['access-control-request-method'];
       const requestedHeaders = request.headers['access-control-request-headers'];
-      if (typeof method !== 'string' || !['GET', 'POST', 'PATCH'].includes(method) ||
-        (typeof requestedHeaders === 'string' && requestedHeaders.split(',').some((h) => !['authorization', 'content-type'].includes(h.trim().toLowerCase())))) {
+      if (
+        typeof method !== 'string' ||
+        !['GET', 'POST', 'PATCH'].includes(method) ||
+        (typeof requestedHeaders === 'string' &&
+          requestedHeaders
+            .split(',')
+            .some((h) => !['authorization', 'content-type'].includes(h.trim().toLowerCase())))
+      ) {
         throw new ApiError(403, 'PREFLIGHT_NOT_ALLOWED', 'La solicitud previa no está permitida.');
       }
-      return reply.header('Access-Control-Allow-Methods', 'GET, POST, PATCH')
-        .header('Access-Control-Allow-Headers', 'Authorization, Content-Type').code(204).send();
+      return reply
+        .header('Access-Control-Allow-Methods', 'GET, POST, PATCH')
+        .header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+        .code(204)
+        .send();
     }
   });
   app.options('/*', async (_request, reply) => reply.code(204).send());
@@ -67,20 +91,51 @@ export function createApp(options: AppOptions = {}) {
     if (error instanceof ApiError) ({ status, code, message } = error);
     else {
       const cause = error as { code?: string; statusCode?: number };
-      if (cause.code === '23505') { status = 409; code = 'DUPLICATE'; message = 'Ya existe un registro con ese identificador.'; }
-      else if (['23514', '22003', '22P02'].includes(cause.code ?? '')) { status = 422; code = 'VALIDATION_ERROR'; message = 'Uno de los valores no es válido.'; }
-      else if (cause.code === '23503') { status = 409; code = 'REFERENCE_CONFLICT'; message = 'Una referencia del registro no está disponible.'; }
-      else if (['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', '08001', '08003', '08006', '57P01', '55P03', '57014', '42P01', '42703'].includes(cause.code ?? '') || isPgTimeoutError(error)) {
-        status = 503; code = 'DATABASE_UNAVAILABLE'; message = 'PostgreSQL no está disponible o necesita migraciones. Intenta nuevamente.';
+      if (cause.code === '23505') {
+        status = 409;
+        code = 'DUPLICATE';
+        message = 'Ya existe un registro con ese identificador.';
+      } else if (['23514', '22003', '22P02'].includes(cause.code ?? '')) {
+        status = 422;
+        code = 'VALIDATION_ERROR';
+        message = 'Uno de los valores no es válido.';
+      } else if (cause.code === '23503') {
+        status = 409;
+        code = 'REFERENCE_CONFLICT';
+        message = 'Una referencia del registro no está disponible.';
+      } else if (
+        [
+          'ECONNREFUSED',
+          'ECONNRESET',
+          'ETIMEDOUT',
+          'ENOTFOUND',
+          '08001',
+          '08003',
+          '08006',
+          '57P01',
+          '55P03',
+          '57014',
+          '42P01',
+          '42703',
+        ].includes(cause.code ?? '') ||
+        isPgTimeoutError(error)
+      ) {
+        status = 503;
+        code = 'DATABASE_UNAVAILABLE';
+        message = 'PostgreSQL no está disponible o necesita migraciones. Intenta nuevamente.';
       } else if (cause.statusCode && cause.statusCode >= 400 && cause.statusCode < 500) {
-        status = cause.statusCode; code = 'INVALID_REQUEST'; message = 'La solicitud no es válida.';
+        status = cause.statusCode;
+        code = 'INVALID_REQUEST';
+        message = 'La solicitud no es válida.';
       }
       request.log.error({ code: cause.code, status, requestId: request.id }, 'Request failed');
     }
     reply.code(status).send({ code, message, requestId: request.id });
   });
   app.setNotFoundHandler((request, reply) => {
-    reply.code(404).send({ code: 'NOT_FOUND', message: 'Ruta no encontrada.', requestId: request.id });
+    reply
+      .code(404)
+      .send({ code: 'NOT_FOUND', message: 'Ruta no encontrada.', requestId: request.id });
   });
 
   app.get('/health', async () => ({
@@ -91,7 +146,9 @@ export function createApp(options: AppOptions = {}) {
   }));
 
   app.get('/ready', async (_request, reply) => {
-    const check = options.checkDatabase ?? (options.pool ? () => checkDatabaseReadiness(options.pool!) : undefined);
+    const check =
+      options.checkDatabase ??
+      (options.pool ? () => checkDatabaseReadiness(options.pool!) : undefined);
     if (!check) {
       return reply.code(503).send({ status: 'not_ready', database: 'not_configured' });
     }
@@ -99,10 +156,17 @@ export function createApp(options: AppOptions = {}) {
       await check();
       return { status: 'ready', database: 'connected' };
     } catch (error) {
-      app.log.error({ code: error instanceof DatabaseReadinessError ? error.code : 'DATABASE_UNAVAILABLE' }, 'Database readiness check failed');
-      return reply.code(503).send(error instanceof DatabaseReadinessError
-        ? { status: 'not_ready', database: 'connected', schema: 'needs_migration' }
-        : { status: 'not_ready', database: 'unavailable' });
+      app.log.error(
+        { code: error instanceof DatabaseReadinessError ? error.code : 'DATABASE_UNAVAILABLE' },
+        'Database readiness check failed',
+      );
+      return reply
+        .code(503)
+        .send(
+          error instanceof DatabaseReadinessError
+            ? { status: 'not_ready', database: 'connected', schema: 'needs_migration' }
+            : { status: 'not_ready', database: 'unavailable' },
+        );
     }
   });
 

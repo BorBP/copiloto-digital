@@ -52,7 +52,9 @@ test('readEnvironment parses DB_POOL_MAX and TRUST_PROXY with safe defaults', ()
 
 test('app sets X-Content-Type-Options nosniff and maps node-pg query timeouts to 503 DATABASE_UNAVAILABLE', async (t) => {
   const pool = {
-    query: async () => { throw new Error('Query read timeout'); },
+    query: async () => {
+      throw new Error('Query read timeout');
+    },
   } as unknown as Pool;
   const app = createApp({ pool });
   t.after(() => app.close());
@@ -160,10 +162,33 @@ test('GET /products supports optional limit and offset pagination', async (t) =>
       const q = sql.replace(/\s+/g, ' ').trim();
       queries.push({ sql: q, values });
       if (q.includes('FROM auth_sessions')) {
-        return { rows: [{ id: '11111111-1111-4000-8000-000000000001', username: 'att', display_name: 'Atención', role: 'atencion' }], rowCount: 1 };
+        return {
+          rows: [
+            {
+              id: '11111111-1111-4000-8000-000000000001',
+              username: 'att',
+              display_name: 'Atención',
+              role: 'atencion',
+            },
+          ],
+          rowCount: 1,
+        };
       }
       if (q.includes('FROM products')) {
-        return { rows: [{ id: '10000000-0000-4000-8000-000000000007', sku: 'SKU-1', name: 'Completo', price_clp: 2800, available: true, version: 1, updated_at: now }], rowCount: 1 };
+        return {
+          rows: [
+            {
+              id: '10000000-0000-4000-8000-000000000007',
+              sku: 'SKU-1',
+              name: 'Completo',
+              price_clp: 2800,
+              available: true,
+              version: 1,
+              updated_at: now,
+            },
+          ],
+          rowCount: 1,
+        };
       }
       return { rows: [], rowCount: 0 };
     },
@@ -209,7 +234,12 @@ test('insertDraft saves multiple order lines in one batched jsonb_to_recordset I
   const p1 = '10000000-0000-4000-8000-000000000001';
   const p2 = '10000000-0000-4000-8000-000000000002';
   const p3 = '10000000-0000-4000-8000-000000000003';
-  const actor: Actor = { id: '33333333-3333-4000-8000-000000000003', username: 'att', displayName: 'Atención', role: 'atencion' };
+  const actor: Actor = {
+    id: '33333333-3333-4000-8000-000000000003',
+    username: 'att',
+    displayName: 'Atención',
+    role: 'atencion',
+  };
 
   const client = {
     query: async (sql: string) => {
@@ -232,13 +262,31 @@ test('insertDraft saves multiple order lines in one batched jsonb_to_recordset I
       if (q.startsWith('INSERT INTO order_status_history')) return { rows: [], rowCount: 1 };
       if (q.startsWith('SELECT * FROM orders WHERE id=$1')) {
         return {
-          rows: [{
-            id: orderId, channel: 'manual', external_order_id: null, conversation_id: null,
-            status: 'borrador', delivery_mode: 'retiro', delivery_address: null, notes: '',
-            total_clp: 6000, version: 1, created_by: actor.id, confirmed_by: null,
-            estimated_minutes: null, created_at: now, updated_at: now, confirmed_at: null,
-            preparing_at: null, ready_at: null, dispatched_at: null, delivered_at: null, cancelled_at: null,
-          }],
+          rows: [
+            {
+              id: orderId,
+              channel: 'manual',
+              external_order_id: null,
+              conversation_id: null,
+              status: 'borrador',
+              delivery_mode: 'retiro',
+              delivery_address: null,
+              notes: '',
+              total_clp: 6000,
+              version: 1,
+              created_by: actor.id,
+              confirmed_by: null,
+              estimated_minutes: null,
+              created_at: now,
+              updated_at: now,
+              confirmed_at: null,
+              preparing_at: null,
+              ready_at: null,
+              dispatched_at: null,
+              delivered_at: null,
+              cancelled_at: null,
+            },
+          ],
           rowCount: 1,
         };
       }
@@ -259,5 +307,8 @@ test('insertDraft saves multiple order lines in one batched jsonb_to_recordset I
   });
 
   assert.equal(itemInserts.length, 1, 'Debe insertar todas las líneas en un único INSERT en lote.');
-  assert.ok(itemInserts[0].includes('jsonb_to_recordset'), 'El INSERT en lote debe usar jsonb_to_recordset.');
+  assert.ok(
+    itemInserts[0].includes('jsonb_to_recordset'),
+    'El INSERT en lote debe usar jsonb_to_recordset.',
+  );
 });

@@ -1,6 +1,6 @@
 name: Tarea de desarrollo
 description: Trabajo acotado de un módulo del Copiloto Digital
-title: "[Módulo] Tarea"
+title: '[Módulo] Tarea'
 body:
   - type: textarea
     id: objetivo
