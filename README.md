@@ -2,7 +2,7 @@
 
 Sistema de atención, toma de pedidos, tablero de cocina y trazabilidad operativa para locales gastronómicos. Incluye aplicación de escritorio para Windows (Electron y React), API REST en TypeScript (Fastify 5) y persistencia en PostgreSQL 18.
 
-**[Probar la demo](https://copiloto-demo.vercel.app)**: entra con un clic como atención, cocina o administración. Envía el mismo pedido dos veces y comprueba que la cocina recibe uno. Los datos son ficticios y vuelven al inicio cuando la demo se apaga por falta de uso.
+**[Probar la demo](https://copiloto-digital.vercel.app)**: entra con un clic como atención, cocina o administración. Envía el mismo pedido dos veces y comprueba que la cocina recibe uno. Los datos son ficticios y vuelven al inicio cuando la demo se apaga por falta de uso.
 
 ![Tablero de cocina de Copiloto Digital con un pedido de prueba entregado](docs/evidencias/prueba-integral-entregado.png)
 
