@@ -1,6 +1,6 @@
 # Trabajo en equipo con GitHub
 
-El [repositorio privado del Copiloto Digital](https://github.com/BorBP/copiloto-digital) usa **`main` como única rama permanente**. Todo el trabajo anterior de backend, escritorio, canales, cierre técnico y seguridad se consolidó allí. Las antiguas ramas `dev`, `test`, `feature/*` y `codex/*` se retiraron; no recrearlas para continuar el trabajo.
+El [repositorio de Copiloto Digital](https://github.com/BorBP/copiloto-digital) usa **`main` como única rama permanente**. Todo el trabajo anterior de backend, escritorio, canales, cierre técnico y seguridad se consolidó allí. Las antiguas ramas `dev`, `test`, `feature/*` y `codex/*` se retiraron; no recrearlas para continuar el trabajo.
 
 `main` contiene el candidato técnico integrado. Esto no certifica una versión productiva: siguen pendientes la instalación en otro PC, el servidor HTTPS, la activación de WhatsApp/Uber Eats/PedidosYa y el piloto del restaurante. Las evidencias anteriores conservan sus commits y nombres de rama como referencias históricas.
 
@@ -16,7 +16,7 @@ Cada integrante trabaja en **su propio clon**, preferentemente fuera de carpetas
 
 ## Preparar el clon de cada integrante
 
-La cuenta de GitHub necesita acceso como colaborador. Ejecutar una vez en una carpeta personal:
+Para subir ramas, la cuenta de GitHub necesita acceso como colaborador. Ejecutar una vez en una carpeta personal:
 
 ```powershell
 git clone --branch main https://github.com/BorBP/copiloto-digital.git Copiloto_digital

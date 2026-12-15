@@ -67,7 +67,7 @@ La evidencia final está en [seguridad-sistema.json](evidencias/seguridad-sistem
 
 Las bases y procesos creados por las suites se eliminaron/cerraron correctamente. El paquete sólo distribuye el escritorio: el backend y los scripts requieren su propia actualización. La instalación en otro PC sigue pendiente.
 
-[Candidato Windows corregido en borrador](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1), visible para cuentas con acceso al repositorio privado. Los candidatos anteriores se conservan como históricos.
+[Candidato Windows corregido en borrador](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1), visible sólo para cuentas con permiso de escritura en el repositorio. Los candidatos anteriores se conservan como históricos.
 
 El [PR #7](https://github.com/BorBP/copiloto-digital/pull/7) integró las correcciones y evidencias en el candidato del tramo 2. El [PR #6](https://github.com/BorBP/copiloto-digital/pull/6) conserva el historial de esa entrega. Por la [consolidación posterior autorizada](historial/CONSOLIDACION_MAIN.md), la rama vigente es `main`; se retiran `dev` y `test` y se conserva la protección original de `main`. Las pruebas y las evidencias anteriores describen el estado previo a esa reorganización.
 

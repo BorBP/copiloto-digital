@@ -2,7 +2,7 @@
 
 Sistema de atención, toma de pedidos, tablero de cocina y trazabilidad operativa para locales gastronómicos. Incluye aplicación de escritorio para Windows (Electron y React), API REST en TypeScript (Fastify 5) y persistencia en PostgreSQL 18.
 
-![Métricas operacionales y trazabilidad en Copiloto Digital](docs/evidencias/tramo2-metricas.png)
+![Tablero de cocina de Copiloto Digital con un pedido de prueba entregado](docs/evidencias/prueba-integral-entregado.png)
 
 ## Qué resuelve
 
@@ -85,3 +85,7 @@ Durante el desarrollo se usaron Codex y Claude como apoyo para redactar código 
 - [Instalación paso a paso en Windows](docs/INSTALACION.md) · [Prueba con simulador](docs/TESTEO_SIMULADOR.md)
 - [API y permisos](docs/API_BORIS.md) · [PostgreSQL y recuperación](docs/POSTGRESQL_BORIS.md) · [Seguridad del sistema](docs/SEGURIDAD_SISTEMA.md)
 - [Archivo histórico de planes y avances](docs/historial/)
+
+## Licencia
+
+[MIT](LICENSE), a nombre del Equipo Copiloto Digital.
