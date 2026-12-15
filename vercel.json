@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
+  "services": {
+    "web": {
+      "root": ".",
+      "framework": "vite",
+      "installCommand": "ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile",
+      "buildCommand": "pnpm --filter @copiloto/contracts build && VITE_DEMO_MODE=true pnpm --filter @copiloto/desktop exec vite build",
+      "outputDirectory": "apps/desktop/dist"
+    },
+    "api": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.demo"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": { "service": "web" } },
+    { "source": "/assets/(.*)", "destination": { "service": "web" } },
+    { "source": "/(.*)", "destination": { "service": "api" } }
+  ]
+}

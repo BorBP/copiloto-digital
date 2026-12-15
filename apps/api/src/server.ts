@@ -16,6 +16,8 @@ const pool = env.databaseUrl
 const app = createApp({
   logger: true,
   trustProxy: env.trustProxy,
+  demo: env.demoMode,
+  ...(env.allowedOrigins ? { allowedOrigins: env.allowedOrigins } : {}),
   ...(pool ? { pool } : {}),
 });
 

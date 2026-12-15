@@ -2,6 +2,8 @@
 
 Sistema de atención, toma de pedidos, tablero de cocina y trazabilidad operativa para locales gastronómicos. Incluye aplicación de escritorio para Windows (Electron y React), API REST en TypeScript (Fastify 5) y persistencia en PostgreSQL 18.
 
+**[Probar la demo](https://copiloto-digital.vercel.app)**: entra con un clic como atención, cocina o administración. Envía el mismo pedido dos veces y comprueba que la cocina recibe uno. Los datos son ficticios y vuelven al inicio cuando nadie usa la demo por un rato.
+
 ![Tablero de cocina de Copiloto Digital con un pedido de prueba entregado](docs/evidencias/prueba-integral-entregado.png)
 
 ## Qué resuelve
@@ -45,6 +47,16 @@ pnpm.cmd check
 ```
 
 Para crear usuarios de prueba, iniciar API y escritorio o generar el instalador en Windows, revisa la [guía de instalación](docs/INSTALACION.md). Si quieres probar el flujo conversacional completo sin conectar proveedores reales, sigue la [guía del simulador](docs/TESTEO_SIMULADOR.md) junto a [simulador-whatsapp-copiloto](https://github.com/BorBP/simulador-whatsapp-copiloto).
+
+## Demo pública
+
+[`vercel.json`](vercel.json) publica la interfaz de escritorio como página web junto a un contenedor ([`Dockerfile.demo`](Dockerfile.demo)) con la API. Las copias que enciende Vercel comparten una base PostgreSQL en Neon, exclusiva de la demo. Es solo para demostración: una instalación real usa `Dockerfile.api` y su propia base.
+
+- El ingreso sin contraseña (`/demo/login`) se registra únicamente con `DEMO_MODE=true`; en otro caso responde 404.
+- `ALLOWED_ORIGINS` define los orígenes web exactos que acepta la API. Sin esa variable solo acepta la aplicación de escritorio.
+- WhatsApp, Uber Eats, PedidosYa y el LLM remoto permanecen desactivados. Los mensajes de clientes son simulados.
+- La base vuelve a sus datos iniciales al iniciar el servidor si nadie entró en los últimos 20 minutos. Solo se reinicia una base vacía o marcada por la propia demo; cualquier otra se rechaza.
+- Los visitantes simultáneos comparten los mismos pedidos: puedes abrir atención y cocina en dos pestañas.
 
 ## Tests y CI
 

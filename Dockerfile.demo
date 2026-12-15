@@ -1,0 +1,22 @@
+# API de la demo pública. Usa una base compartida, exclusiva y con datos ficticios.
+# Para una instalación real usa Dockerfile.api.
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY apps ./apps
+RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api build
+RUN pnpm --filter @copiloto/api --prod deploy --legacy /prod/api
+
+FROM node:24-bookworm-slim
+ENV NODE_ENV=production DEMO_MODE=true API_HOST=0.0.0.0 API_PORT=8080 TRUST_PROXY=true DB_POOL_MAX=3
+WORKDIR /app
+COPY --from=build --chown=node:node /prod/api ./apps/api
+COPY --chown=node:node db ./db
+USER node
+EXPOSE 8080
+# La base se prepara al iniciar: las copias que parten juntas esperan a la primera.
+CMD ["sh", "-c", "node apps/api/scripts/demo-prepare.mjs && exec node apps/api/dist/server.js"]

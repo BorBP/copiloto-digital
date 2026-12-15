@@ -3,6 +3,7 @@ import type { FastifyHttpOptions } from 'fastify';
 import type { Server } from 'node:http';
 import type { Pool } from 'pg';
 import { ApiError } from './errors.js';
+import { registerDemoRoutes } from './demo.js';
 import { registerRoutes } from './routes.js';
 import type { ChannelOptions } from './channels/service.js';
 import { checkDatabaseReadiness, DatabaseReadinessError } from './readiness.js';
@@ -14,6 +15,7 @@ export interface AppOptions {
   logger?: boolean;
   trustProxy?: boolean | string | string[];
   allowedOrigins?: string[];
+  demo?: boolean;
   channels?: ChannelOptions;
   marketplaces?: MarketOptions;
 }
@@ -171,6 +173,7 @@ export function createApp(options: AppOptions = {}) {
   });
 
   registerRoutes(app, options.pool, options.channels, options.marketplaces);
+  if (options.demo && options.pool) registerDemoRoutes(app, options.pool);
 
   return app;
 }

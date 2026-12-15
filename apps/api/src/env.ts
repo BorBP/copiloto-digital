@@ -24,6 +24,19 @@ function parseTrustProxy(raw: string | undefined): boolean | string | string[] {
   return entries.length === 1 ? entries[0]! : entries;
 }
 
+function parseAllowedOrigins(raw: string | undefined): string[] | undefined {
+  const entries = raw
+    ?.split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (!entries?.length) return undefined;
+  for (const entry of entries) {
+    if (!URL.canParse(entry) || new URL(entry).origin !== entry)
+      throw new Error('ALLOWED_ORIGINS debe listar orígenes exactos, sin comodines ni rutas.');
+  }
+  return entries;
+}
+
 export function readEnvironment() {
   const port = Number(process.env['API_PORT'] ?? 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -39,5 +52,7 @@ export function readEnvironment() {
     databaseUrl: process.env['DATABASE_URL'],
     dbPoolMax,
     trustProxy: parseTrustProxy(process.env['TRUST_PROXY']),
+    allowedOrigins: parseAllowedOrigins(process.env['ALLOWED_ORIGINS']),
+    demoMode: process.env['DEMO_MODE'] === 'true',
   };
 }
