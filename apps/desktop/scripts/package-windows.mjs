@@ -53,7 +53,7 @@ try {
         main: 'dist-electron/main.js',
         description: 'Gestión de atención y cocina',
         author: 'Equipo Copiloto Digital',
-        license: 'UNLICENSED',
+        license: 'MIT',
       },
       null,
       2,

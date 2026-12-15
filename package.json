@@ -2,6 +2,7 @@
   "name": "copiloto-digital",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Base de desarrollo del Copiloto Digital para atención y cocina",
   "packageManager": "pnpm@11.25.0",
   "engines": {
