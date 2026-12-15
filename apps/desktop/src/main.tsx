@@ -1,11 +1,16 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Api, ApiError } from './api';
+import { demoMode } from './demo';
+import { DemoLogin, DemoSession } from './demo-view';
 import type { Session } from './types';
 import { Workspace } from './workspace';
 import './styles.css';
 
-const server = import.meta.env.VITE_API_URL || 'http://127.0.0.1:3001';
+// La demo web comparte dominio con su API; el escritorio usa el servidor configurado.
+const server = demoMode
+  ? window.location.origin
+  : import.meta.env.VITE_API_URL || 'http://127.0.0.1:3001';
 
 function Login({
   onLogin,
@@ -109,6 +114,7 @@ function App() {
     setSession(value);
     setExpired(false);
   };
+  if (demoMode && (!session || expired)) return <DemoLogin server={server} onLogin={login} />;
   if (!session) return <Login onLogin={login} />;
   return (
     <>
@@ -139,6 +145,12 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Falta el contenedor principal.');
 createRoot(root).render(
   <StrictMode>
-    <App />
+    {demoMode ? (
+      <DemoSession>
+        <App />
+      </DemoSession>
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 );

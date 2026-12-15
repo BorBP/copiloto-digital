@@ -28,6 +28,8 @@ import {
   shortId,
   statuses,
 } from './presentation';
+import { demoMode } from './demo';
+import { DemoPanel } from './demo-view';
 import { OrderEditor } from './order-editor';
 import { MetricsPanel } from './metrics-panel';
 
@@ -350,6 +352,9 @@ export function Workspace({
 
         {view === 'atencion' && (
           <>
+            {demoMode && (
+              <DemoPanel api={api} products={data.products} disabled={disabled} onDone={refresh} />
+            )}
             <div className="summary-grid">
               <Summary value={String(pending.length)} label="Pedidos por revisar" />
               <Summary

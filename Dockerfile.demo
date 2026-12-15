@@ -1,0 +1,31 @@
+# Imagen de la demo pública: API y PostgreSQL con datos ficticios y descartables.
+# Para una instalación real usa Dockerfile.api con una base administrada.
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY apps ./apps
+RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN pnpm --filter @copiloto/contracts build && pnpm --filter @copiloto/api build
+RUN pnpm --filter @copiloto/api --prod deploy --legacy /prod/api
+
+FROM postgres:18-bookworm
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
+WORKDIR /app
+COPY --from=build /prod/api ./apps/api
+COPY db ./db
+COPY deploy/demo-entrypoint.sh ./
+RUN mkdir /demo && chown postgres /demo
+USER postgres
+ENV NODE_ENV=production DEMO_MODE=true API_HOST=0.0.0.0 API_PORT=8080 TRUST_PROXY=true \
+    DATABASE_URL=postgresql://postgres@localhost/postgres?host=/tmp
+# El esquema y el catálogo viajan en la imagen para acortar el arranque en frío.
+RUN initdb -D /demo/pgdata --wal-segsize=1 --auth=trust -E UTF8 --locale=C.UTF-8 > /dev/null \
+    && pg_ctl -w -D /demo/pgdata -o "-k /tmp -c listen_addresses=''" start > /dev/null \
+    && node apps/api/scripts/database.mjs migrate \
+    && ALLOW_DEMO_SEED=true node apps/api/scripts/database.mjs seed \
+    && pg_ctl -w -D /demo/pgdata stop > /dev/null
+EXPOSE 8080
+ENTRYPOINT ["sh", "demo-entrypoint.sh"]

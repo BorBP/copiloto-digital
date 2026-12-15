@@ -2,6 +2,8 @@
 
 Sistema de atención, toma de pedidos, tablero de cocina y trazabilidad operativa para locales gastronómicos. Incluye aplicación de escritorio para Windows (Electron y React), API REST en TypeScript (Fastify 5) y persistencia en PostgreSQL 18.
 
+**[Probar la demo](https://copiloto-demo.vercel.app)**: entra con un clic como atención, cocina o administración. Envía el mismo pedido dos veces y comprueba que la cocina recibe uno. Los datos son ficticios y vuelven al inicio cuando la demo se apaga por falta de uso.
+
 ![Tablero de cocina de Copiloto Digital con un pedido de prueba entregado](docs/evidencias/prueba-integral-entregado.png)
 
 ## Qué resuelve
@@ -45,6 +47,15 @@ pnpm.cmd check
 ```
 
 Para crear usuarios de prueba, iniciar API y escritorio o generar el instalador en Windows, revisa la [guía de instalación](docs/INSTALACION.md). Si quieres probar el flujo conversacional completo sin conectar proveedores reales, sigue la [guía del simulador](docs/TESTEO_SIMULADOR.md) junto a [simulador-whatsapp-copiloto](https://github.com/BorBP/simulador-whatsapp-copiloto).
+
+## Demo pública
+
+[`vercel.json`](vercel.json) publica la interfaz de escritorio como página web junto a un contenedor ([`Dockerfile.demo`](Dockerfile.demo)) con la API y un PostgreSQL descartable. Es solo para demostración: una instalación real usa `Dockerfile.api` y una base administrada.
+
+- El ingreso sin contraseña (`/demo/login`) se registra únicamente con `DEMO_MODE=true`; en otro caso responde 404.
+- `ALLOWED_ORIGINS` define los orígenes web exactos que acepta la API. Sin esa variable solo acepta la aplicación de escritorio.
+- WhatsApp, Uber Eats, PedidosYa y el LLM remoto permanecen desactivados. Los mensajes de clientes son simulados.
+- Si hay más de una instancia activa, dos visitantes pueden ver datos distintos.
 
 ## Tests y CI
 
