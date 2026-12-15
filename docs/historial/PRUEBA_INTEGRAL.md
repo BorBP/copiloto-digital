@@ -2,7 +2,7 @@
 
 Fecha de preparación: **30 de octubre de 2026**, America/Santiago. Candidato de aplicación: **`cb67693`**, en `feature/channels-llm`, que reúne el backend de Boris, el escritorio de Fabián y los canales/asistente de Sebastián.
 
-La ejecución final de Electron aprobó **16 de 16 escenarios, con cero fallos**, y cerró todos sus recursos propios sin incidencias. Los resultados de campañas anteriores se identifican por separado de las repeticiones actuales. El [reporte completo de esta ejecución](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/system-report.json) registra el candidato exacto y cada escenario; el resumen se consolida en [prueba-integral.json](evidencias/prueba-integral.json).
+La ejecución final de Electron aprobó **16 de 16 escenarios, con cero fallos**, y cerró todos sus recursos propios sin incidencias. Los resultados de campañas anteriores se identifican por separado de las repeticiones actuales. El [reporte completo de esta ejecución](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/system-report.json) registra el candidato exacto y cada escenario; el resumen se consolida en [prueba-integral.json](../evidencias/prueba-integral.json).
 
 ## Alcance y entorno
 
@@ -21,7 +21,7 @@ El ensayo utiliza **Electron real**, el renderer React, la API HTTP y PostgreSQL
 
 El renderer necesita una compilación aislada porque `VITE_API_URL` y la política de conexión se incorporan durante la compilación. El proceso principal conserva sandbox, aislamiento de contexto y Node desactivado en el renderer. Se compararon `apps/desktop/dist-electron/main.js` y su copia temporal: ambos tienen SHA-256 **`8985DEBA2839E4C8A4860897207CE0744845B868A528DCEAF847C5CD58781784`**. Se ejecutó el mismo código de aplicación; la dirección de API del renderer corresponde exclusivamente al entorno aislado.
 
-La automatización se encuentra en [system.mjs](../tests/e2e/system.mjs), y la preparación/limpieza en [environment.mjs](../tests/e2e/environment.mjs).
+La automatización se encuentra en [system.mjs](../../tests/e2e/system.mjs), y la preparación/limpieza en [environment.mjs](../../tests/e2e/environment.mjs).
 
 ## Aislamiento y limpieza
 
@@ -73,7 +73,7 @@ Durante la preparación se corrigieron dos fallos de selectores del harness para
 
 ## Regresión técnica y resultados
 
-Las referencias anteriores proceden de la entrega de Sebastián y están documentadas en [su avance](AVANCE_SEBASTIAN.md) y [su evidencia sintética](evidencias/sebastian.json). La columna final identifica las repeticiones aprobadas de esta campaña, además del recorrido de Electron real.
+Las referencias anteriores proceden de la entrega de Sebastián y están documentadas en [su avance](AVANCE_SEBASTIAN.md) y [su evidencia sintética](../evidencias/sebastian.json). La columna final identifica las repeticiones aprobadas de esta campaña, además del recorrido de Electron real.
 
 | Comprobación | Referencia anterior | Resultado de esta campaña |
 |---|---|---|
@@ -86,32 +86,32 @@ Las referencias anteriores proceden de la entrega de Sebastián y están documen
 
 ## Artefactos de la ejecución final
 
-El script guardó `system-report.json` y siete capturas en el directorio de la ejecución aprobada. Los enlaces de `tmp/` sirven para revisión local; esos archivos están excluidos de Git. El [resumen versionado](evidencias/prueba-integral.json) permite conservar el resultado sin credenciales ni artefactos de sesión.
+El script guardó `system-report.json` y siete capturas en el directorio de la ejecución aprobada. Los enlaces de `tmp/` sirven para revisión local; esos archivos están excluidos de Git. El [resumen versionado](../evidencias/prueba-integral.json) permite conservar el resultado sin credenciales ni artefactos de sesión.
 
 | Evidencia | Referencia final |
 |---|---|
-| Reporte completo E2E y resultado de limpieza | [system-report.json](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/system-report.json), `status: passed`. |
+| Reporte completo E2E y resultado de limpieza | [system-report.json](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/system-report.json), `status: passed`. |
 | Capturas del recorrido completo | Siete archivos de la misma ejecución, enlazados abajo. |
 | Comparación SHA-256 del proceso principal | Original y copia iguales: `8985DEBA2839E4C8A4860897207CE0744845B868A528DCEAF847C5CD58781784`. |
-| Reporte nuevo de recuperación | [recovery_2026-10-30T20-36-33-418Z_ccd1e9e2-3d11-4a1d-af70-fd746cfdb131.json](../tmp/recovery/recovery_2026-10-30T20-36-33-418Z_ccd1e9e2-3d11-4a1d-af70-fd746cfdb131.json): seis controles, quince tablas iguales y limpieza sin fallos. |
-| Resultado nuevo del corpus | [evaluacion-asistente.json](evidencias/evaluacion-asistente.json), regenerado mediante `pnpm evaluate:assistant`: 30/30 offline. |
+| Reporte nuevo de recuperación | [recovery_2026-10-30T20-36-33-418Z_ccd1e9e2-3d11-4a1d-af70-fd746cfdb131.json](../../tmp/recovery/recovery_2026-10-30T20-36-33-418Z_ccd1e9e2-3d11-4a1d-af70-fd746cfdb131.json): seis controles, quince tablas iguales y limpieza sin fallos. |
+| Resultado nuevo del corpus | [evaluacion-asistente.json](../evidencias/evaluacion-asistente.json), regenerado mediante `pnpm evaluate:assistant`: 30/30 offline. |
 | Revisión del código de aplicación | `cb6769348b65a2a79fc387a67276daac53ecc7b4`; publicación y CI del commit posterior que añada el harness pendientes. |
 
 | Captura | Archivo local |
 |---|---|
-| Atención conectada | [01-atencion.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/01-atencion.png) |
-| Borrador revisado | [02-borrador.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/02-borrador.png) |
-| Cocina: listo | [03-cocina-listo.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/03-cocina-listo.png) |
-| Pedido entregado | [04-entregado.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/04-entregado.png) |
-| Sugerencia manual | [05-sugerencia-manual.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/05-sugerencia-manual.png) |
-| Salida simulada | [06-simulacion.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/06-simulacion.png) |
-| Persistencia tras reinicio | [07-reinicio-persistente.png](../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/07-reinicio-persistente.png) |
+| Atención conectada | [01-atencion.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/01-atencion.png) |
+| Borrador revisado | [02-borrador.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/02-borrador.png) |
+| Cocina: listo | [03-cocina-listo.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/03-cocina-listo.png) |
+| Pedido entregado | [04-entregado.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/04-entregado.png) |
+| Sugerencia manual | [05-sugerencia-manual.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/05-sugerencia-manual.png) |
+| Salida simulada | [06-simulacion.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/06-simulacion.png) |
+| Persistencia tras reinicio | [07-reinicio-persistente.png](../../tmp/system/d434cc2e2fc246dc99a519322f3eb9e0/07-reinicio-persistente.png) |
 
 El [CI del candidato de aplicación `cb67693`](https://github.com/BorBP/copiloto-digital/actions/runs/41121812652) aprobó sus comprobaciones. El recorrido de Electron se ejecutó localmente en Windows y no se atribuye a ese workflow. El harness y sus evidencias están publicados en el [PR #3](https://github.com/BorBP/copiloto-digital/pull/3); consultar sus [checks actuales](https://github.com/BorBP/copiloto-digital/pull/3/checks). El resultado anterior no se presenta como validación de un commit posterior y la promoción sigue requiriendo revisión del equipo.
 
 No utilizar capturas o resultados de ejecuciones distintas para aparentar un único recorrido aprobado. Las capturas solo contienen datos sintéticos. Los dumps, contraseñas y tokens permanecen fuera del repositorio.
 
-La [captura versionada del pedido entregado](evidencias/prueba-integral-entregado.png) corresponde a esta misma ejecución y permite revisar el resultado desde GitHub sin los archivos temporales locales.
+La [captura versionada del pedido entregado](../evidencias/prueba-integral-entregado.png) corresponde a esta misma ejecución y permite revisar el resultado desde GitHub sin los archivos temporales locales.
 
 ## Reproducción
 
@@ -124,7 +124,7 @@ pnpm install --frozen-lockfile
 pnpm test:e2e
 ```
 
-`test:e2e` compila la aplicación y ejecuta la campaña sobre su copia aislada. Las pruebas de integración API y recuperación requieren su propia conexión de prueba explícita y las condiciones descritas en [operación PostgreSQL](POSTGRESQL_BORIS.md). Guardar el reporte final y comprobar sus casos y limpieza, no solo el código de salida del proceso.
+`test:e2e` compila la aplicación y ejecuta la campaña sobre su copia aislada. Las pruebas de integración API y recuperación requieren su propia conexión de prueba explícita y las condiciones descritas en [operación PostgreSQL](../POSTGRESQL_BORIS.md). Guardar el reporte final y comprobar sus casos y limpieza, no solo el código de salida del proceso.
 
 ## Límites del resultado
 

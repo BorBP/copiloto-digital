@@ -1,16 +1,16 @@
 # Canales y asistente híbrido
 
-Actualizado el 30 de octubre de 2026. Esta guía describe el módulo implementado de Sebastián y las verificaciones locales registradas en [Avance de Sebastián](AVANCE_SEBASTIAN.md). Las pruebas utilizan datos ficticios, reglas offline y proveedores controlados; no acreditan cuentas habilitadas ni entregas externas.
+Actualizado el 30 de octubre de 2026. Esta guía describe el módulo implementado de Sebastián y las verificaciones locales registradas en [Avance de Sebastián](historial/AVANCE_SEBASTIAN.md). Las pruebas utilizan datos ficticios, reglas offline y proveedores controlados; no acreditan cuentas habilitadas ni entregas externas.
 
 ## Alcance y modos
 
 El módulo normaliza entradas de WhatsApp, PedidosYa, Uber Eats y captura manual para preparar atención o borradores. El backend conserva precios, disponibilidad, permisos y confirmación humana. Los pedidos estructurados se validan directamente, sin pasarlos innecesariamente por el modelo.
 
-| Modo | Entrada y salida | Qué acredita |
-|---|---|---|
-| `simulated` | Eventos ficticios y salida simulada identificable. | Recorrido de prueba; ninguna entrega externa. |
-| `manual` | Registro del trabajador y sugerencia para copiar. | Información guardada y texto sugerido, sin envío automático. |
-| `live` | Callback autenticado y adaptador configurado explícitamente. | Solo lo que acrediten peticiones y estados reales del proveedor. |
+| Modo        | Entrada y salida                                             | Qué acredita                                                     |
+| ----------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `simulated` | Eventos ficticios y salida simulada identificable.           | Recorrido de prueba; ninguna entrega externa.                    |
+| `manual`    | Registro del trabajador y sugerencia para copiar.            | Información guardada y texto sugerido, sin envío automático.     |
+| `live`      | Callback autenticado y adaptador configurado explícitamente. | Solo lo que acrediten peticiones y estados reales del proveedor. |
 
 La simulación mantiene identidades separadas de las conversaciones reales. Los accesos se verifican por proveedor; no se utilizan WhatsApp Web ni extracción de paneles como sustituto de una integración oficial. PedidosYa y Uber Eats están disponibles como entrada manual/simulada. WhatsApp y OpenAI tienen conectores opcionales, sin prueba remota acreditada.
 
@@ -18,24 +18,24 @@ La simulación mantiene identidades separadas de las conversaciones reales. Los 
 
 Las rutas de personal requieren sesión Bearer de atención o administración; cocina no tiene acceso. La entrada usa `NormalizedInbound` del paquete compartido y rechaza precios o estados internos suministrados por el cliente.
 
-| Ruta | Operación |
-|---|---|
-| `GET /channels/status` | Configuración sin secretos; configurado no equivale a conectado. |
-| `GET /channels/usage` | Ejecuciones del día UTC, reservas y uso informado por proveedor/modelo/estado. El costo facturado permanece desconocido. |
-| `POST /channels/simulate` | Guardar entrada `simulated` o `manual` y responder `202` con `{event,replayed}`. No acepta `live` ni la procesa todavía. |
-| `GET /channels/events?limit=...&offset=...` | Consultar inbox y resultados. |
-| `GET /channels/events/:id` | Consultar un evento. |
-| `POST /channels/events/:id/process` | Procesar o recuperar el resultado previo. Cuerpo vacío. |
-| `GET /conversations/:id/outbound` | Hasta 100 sugerencias/salidas recientes de la conversación. |
-| `POST /channels/outbound/:id/dispatch` | Despachar o recuperar la salida. `{acknowledgeUncertain:true}` reconoce el riesgo al autorizar un reintento incierto. |
-| `GET /webhooks/whatsapp` | Verificar callback cuando está habilitado y configurado. |
-| `POST /webhooks/whatsapp` | Verificar HMAC de bytes originales, normalizar mensajes y guardar recibos del proveedor. |
+| Ruta                                        | Operación                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /channels/status`                      | Configuración sin secretos; configurado no equivale a conectado.                                                         |
+| `GET /channels/usage`                       | Ejecuciones del día UTC, reservas y uso informado por proveedor/modelo/estado. El costo facturado permanece desconocido. |
+| `POST /channels/simulate`                   | Guardar entrada `simulated` o `manual` y responder `202` con `{event,replayed}`. No acepta `live` ni la procesa todavía. |
+| `GET /channels/events?limit=...&offset=...` | Consultar inbox y resultados.                                                                                            |
+| `GET /channels/events/:id`                  | Consultar un evento.                                                                                                     |
+| `POST /channels/events/:id/process`         | Procesar o recuperar el resultado previo. Cuerpo vacío.                                                                  |
+| `GET /conversations/:id/outbound`           | Hasta 100 sugerencias/salidas recientes de la conversación.                                                              |
+| `POST /channels/outbound/:id/dispatch`      | Despachar o recuperar la salida. `{acknowledgeUncertain:true}` reconoce el riesgo al autorizar un reintento incierto.    |
+| `GET /webhooks/whatsapp`                    | Verificar callback cuando está habilitado y configurado.                                                                 |
+| `POST /webhooks/whatsapp`                   | Verificar HMAC de bytes originales, normalizar mensajes y guardar recibos del proveedor.                                 |
 
 Los webhooks están desactivados inicialmente. La simulación autenticada no sustituye la firma del proveedor. Registrar entrada, procesar y despachar son operaciones separadas. La confirmación de un pedido sigue siendo una acción del personal en la API/escritorio de negocio.
 
 ## Ejemplos y comandos
 
-Aplicar migraciones y cargar el catálogo ficticio solo en desarrollo, siguiendo [Primeros pasos](PRIMEROS_PASOS.md). Iniciar la API y usar un usuario de atención/admin. Conservar el `.env` existente y agregar las variables necesarias desde `.env.example`.
+Aplicar migraciones y cargar el catálogo ficticio solo en desarrollo, siguiendo la [guía de instalación](INSTALACION.md). Iniciar la API y usar un usuario de atención/admin. Conservar el `.env` existente y agregar las variables necesarias desde `.env.example`.
 
 Los ejemplos `tests/channels/whatsapp-message.json`, `tests/channels/pedidosya-order.json` y `tests/channels/uber-eats-order.json` utilizan IDs del catálogo ficticio. Repetir un archivo conserva la identidad del evento; cambiar contenido con el mismo ID produce conflicto.
 
@@ -65,19 +65,19 @@ El [reporte de evaluación](evidencias/evaluacion-asistente.json) identifica reg
 
 ## Configuración del backend
 
-| Variable | Uso y valor inicial |
-|---|---|
-| `CHANNELS_WORKER_ENABLED` | Trabajador automático; `false`. También puede procesarse por la ruta autenticada. |
-| `LLM_PROVIDER` | `rules` u `openai`; inicialmente `rules`, sin llamada remota. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Credencial/modelo explícitos para OpenAI, sin modelo implícito. |
-| `LLM_TIMEOUT_MS` | Límite de generación, hasta 15.000 ms. |
-| `LLM_MAX_OUTPUT_TOKENS` | Límite de salida por llamada remota. |
-| `LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT` | Límites del día UTC; inicialmente `0`. |
-| `WHATSAPP_ENABLED` | Recepción oficial; inicialmente `false`. |
-| `WHATSAPP_SEND_ENABLED` | Envío oficial; inicialmente `false`, separado de recepción. |
-| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | Verificación del callback y firma HMAC. |
-| `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` | Identidad y credencial de envío oficial. |
-| `WHATSAPP_GRAPH_VERSION` | Versión explícita de API, sin valor asumido. |
+| Variable                                            | Uso y valor inicial                                                               |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `CHANNELS_WORKER_ENABLED`                           | Trabajador automático; `false`. También puede procesarse por la ruta autenticada. |
+| `LLM_PROVIDER`                                      | `rules` u `openai`; inicialmente `rules`, sin llamada remota.                     |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`                    | Credencial/modelo explícitos para OpenAI, sin modelo implícito.                   |
+| `LLM_TIMEOUT_MS`                                    | Límite de generación, hasta 15.000 ms.                                            |
+| `LLM_MAX_OUTPUT_TOKENS`                             | Límite de salida por llamada remota.                                              |
+| `LLM_DAILY_CALL_LIMIT`, `LLM_DAILY_TOKEN_LIMIT`     | Límites del día UTC; inicialmente `0`.                                            |
+| `WHATSAPP_ENABLED`                                  | Recepción oficial; inicialmente `false`.                                          |
+| `WHATSAPP_SEND_ENABLED`                             | Envío oficial; inicialmente `false`, separado de recepción.                       |
+| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`      | Verificación del callback y firma HMAC.                                           |
+| `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` | Identidad y credencial de envío oficial.                                          |
+| `WHATSAPP_GRAPH_VERSION`                            | Versión explícita de API, sin valor asumido.                                      |
 
 Reglas y simuladores no llaman a un LLM cobrado. El presupuesto remoto reserva de forma conservadora antes de llamar y registra uso cuando existe; no es un límite monetario del proveedor ni una cotización. Datos ausentes no se convierten en costo cero. Nunca colocar secretos en renderer, variables `VITE_*`, ejemplos, logs o informes.
 
@@ -149,18 +149,18 @@ Tipos y compilación del escritorio aprobaron. El recorrido completo de esta nue
 
 ## Verificaciones ejecutadas
 
-| Control | Resultado local |
-|---|---|
-| Tipos, unitarias y compilación | `pnpm check`: **77 pruebas** y build aprobados. |
-| Duplicados, identidad, permisos, pausas y errores | PostgreSQL: **50 casos hoja**, sin omisiones; 53 entradas contando tres contenedores de subpruebas. |
-| Catálogo durante generación/antes de enviar | FAQ con datos actuales o salida pendiente cancelada. |
-| Callback anterior al comprobante | Recibo guardado y reconciliado. |
-| Cuenta técnica | Inactiva, sin login ni confirmación automática. |
-| Corpus offline | **30/30**: 10 FAQ, 8 pedidos claros, 6 ambiguos/especiales, 3 de persona y 3 de inyección; cero confirmaciones automáticas/precios inventados observados. |
-| Diez pedidos simulados | **10/10** entregados, 4 WhatsApp/3 PedidosYa/3 Uber Eats, 40 transiciones humanas y reintentos sin duplicados. |
-| Reinicio y recuperación | **15 tablas**, seis controles aprobados, dos bases temporales propias eliminadas y cero fallos de limpieza. |
-| CLI | Sintaxis y rutas verificadas; recorrido completo como CLI pendiente. |
-| UI completa, instalador, LLM y canales reales | Pendientes de validación propia. |
+| Control                                           | Resultado local                                                                                                                                           |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tipos, unitarias y compilación                    | `pnpm check`: **77 pruebas** y build aprobados.                                                                                                           |
+| Duplicados, identidad, permisos, pausas y errores | PostgreSQL: **50 casos hoja**, sin omisiones; 53 entradas contando tres contenedores de subpruebas.                                                       |
+| Catálogo durante generación/antes de enviar       | FAQ con datos actuales o salida pendiente cancelada.                                                                                                      |
+| Callback anterior al comprobante                  | Recibo guardado y reconciliado.                                                                                                                           |
+| Cuenta técnica                                    | Inactiva, sin login ni confirmación automática.                                                                                                           |
+| Corpus offline                                    | **30/30**: 10 FAQ, 8 pedidos claros, 6 ambiguos/especiales, 3 de persona y 3 de inyección; cero confirmaciones automáticas/precios inventados observados. |
+| Diez pedidos simulados                            | **10/10** entregados, 4 WhatsApp/3 PedidosYa/3 Uber Eats, 40 transiciones humanas y reintentos sin duplicados.                                            |
+| Reinicio y recuperación                           | **15 tablas**, seis controles aprobados, dos bases temporales propias eliminadas y cero fallos de limpieza.                                               |
+| CLI                                               | Sintaxis y rutas verificadas; recorrido completo como CLI pendiente.                                                                                      |
+| UI completa, instalador, LLM y canales reales     | Pendientes de validación propia.                                                                                                                          |
 
 La recuperación incluye inbox, sugerencias manuales y uso offline además del núcleo. Reporte local: `tmp/recovery/recovery_2026-10-30T20-12-39-460Z_2e5e2b21-f126-4faa-b883-7107d3ec3147.json`. El resumen de entrega se identifica en `docs/evidencias/sebastian.json`; el [reporte del corpus](evidencias/evaluacion-asistente.json) está versionado.
 

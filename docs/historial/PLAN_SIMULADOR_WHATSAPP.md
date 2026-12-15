@@ -2,7 +2,7 @@
 
 Fecha: **9 de noviembre de 2026**, America/Santiago. Responsable: **Boris**. Estado: **primera implementación local y respuesta humana simulada verificadas**. Base examinada al elaborar el plan: `main`, commit `5511114e3a9b2b87788aaf281f32070899c940bc`.
 
-El plan original y sus estimaciones se conservan debajo como referencia de alcance. Ya existe la carpeta hermana `Simulador_WhatsApp` y está implementado el recorrido A de texto, tarjetas sintéticas y recuperación, además de B1 (respuesta humana). Los datos multimedia estructurados, la memoria conversacional y el webhook de proveedor siguen siendo ampliaciones. Estado y arranque actuales: [guía de testeo](TESTEO_SIMULADOR.md) y [evidencia](evidencias/simulador-integrado.json). Las tablas de «situación observada» describen la base previa al desarrollo.
+El plan original y sus estimaciones se conservan debajo como referencia de alcance. Ya existe la carpeta hermana `Simulador_WhatsApp` y está implementado el recorrido A de texto, tarjetas sintéticas y recuperación, además de B1 (respuesta humana). Los datos multimedia estructurados, la memoria conversacional y el webhook de proveedor siguen siendo ampliaciones. Estado y arranque actuales: [guía de testeo](../TESTEO_SIMULADOR.md) y [evidencia](../evidencias/simulador-integrado.json). Las tablas de «situación observada» describen la base previa al desarrollo.
 
 ## 1. Resultado esperado
 
@@ -56,7 +56,7 @@ Los contratos se fijarán a una versión/commit del Copiloto. Al estar fuera de 
 | Checks de entrega/lectura | `simulated` no devuelve ID de proveedor; los callbacks actuales actualizan salidas `live`. | Modelar checks propios del simulador y rotularlos como simulados. No inferir lectura humana desde un evento completado. |
 | Webhook firmado | Existe receptor con firma HMAC, teléfono esperado y recibos de estado. Normaliza los mensajes como `live`. | Probarlo sólo en una segunda instancia aislada, con transporte ficticio obligatorio que impida llamadas a Meta. |
 
-Referencias del repositorio: [contrato](../packages/contracts/src/channels.ts), [rutas de canales](../apps/api/src/channels/routes.ts), [adaptadores](../apps/api/src/channels/adapters.ts), [servicio](../apps/api/src/channels/service.ts), [conversaciones](../apps/api/src/conversations.ts), [entrada del asistente](../apps/api/src/channels/assistant.ts), [CLI reutilizable](../apps/api/scripts/simulate-channel.mjs) y [E2E actual](../tests/e2e/system.mjs). El E2E S10 ya ejercita la CLI de canales; la frase que la deja pendiente en `CANALES_LLM.md` es anterior a esa evidencia.
+Referencias del repositorio: [contrato](../../packages/contracts/src/channels.ts), [rutas de canales](../../apps/api/src/channels/routes.ts), [adaptadores](../../apps/api/src/channels/adapters.ts), [servicio](../../apps/api/src/channels/service.ts), [conversaciones](../../apps/api/src/conversations.ts), [entrada del asistente](../../apps/api/src/channels/assistant.ts), [CLI reutilizable](../../apps/api/scripts/simulate-channel.mjs) y [E2E actual](../../tests/e2e/system.mjs). El E2E S10 ya ejercita la CLI de canales; la frase que la deja pendiente en `CANALES_LLM.md` es anterior a esa evidencia.
 
 ## 4. Diseño de la interfaz tomando la imagen como referencia
 

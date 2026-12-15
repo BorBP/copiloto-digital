@@ -6,14 +6,14 @@ Campaña prevista: **10 de noviembre de 2026**, America/Santiago. Responsable: B
 
 ## Perfil de demostración
 
-| Componente | Perfil |
-|---|---|
-| API | `http://127.0.0.1:3002`, exclusivamente loopback |
-| PostgreSQL | `copiloto_simulador_demo`, dentro del PostgreSQL local del proyecto en puerto 55432 |
-| Archivo privado | `.env.demo`, ignorado por Git; no sustituye `.env` |
-| Cuentas | `demo_atencion`, `demo_cocina`, `demo_admin`; claves aleatorias en `.env.demo` |
-| Asistente | Reglas locales, sin llamadas a OpenAI |
-| Canales | Ingreso y despacho `simulated`; proveedores y trabajadores automáticos externos desactivados |
+| Componente      | Perfil                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| API             | `http://127.0.0.1:3002`, exclusivamente loopback                                             |
+| PostgreSQL      | `copiloto_simulador_demo`, dentro del PostgreSQL local del proyecto en puerto 55432          |
+| Archivo privado | `.env.demo`, ignorado por Git; no sustituye `.env`                                           |
+| Cuentas         | `demo_atencion`, `demo_cocina`, `demo_admin`; claves aleatorias en `.env.demo`               |
+| Asistente       | Reglas locales, sin llamadas a OpenAI                                                        |
+| Canales         | Ingreso y despacho `simulated`; proveedores y trabajadores automáticos externos desactivados |
 
 La preparación comprueba el nombre y la marca de propiedad de la base. Si encuentra una base con el mismo nombre sin la marca del simulador, se detiene. No borra bases, cambia contraseñas operativas ni sobrescribe un `.env.demo` existente. La semilla es idempotente y conserva cambios anteriores en productos ya existentes.
 

@@ -30,16 +30,16 @@ El evaluador reutiliza `createOpenAIProvider`: Responses API, esquema JSON estri
 
 ## Opciones y controles
 
-| Opción | Comportamiento |
-| --- | --- |
-| `--provider rules\|openai` | `rules` por defecto, siempre offline. |
-| `--confirm-remote` | Obligatorio únicamente con `openai`; autoriza los intentos de esta ejecución. |
-| `--call-limit N` | Máximo de solicitudes iniciadas; 0 impide llamadas remotas. Si se omite, usa `LLM_DAILY_CALL_LIMIT` o 0. |
-| `--token-limit N` | Máximo del presupuesto conservador; 0 impide llamadas remotas. Si se omite, usa `LLM_DAILY_TOKEN_LIMIT` o 0. |
-| `--max-cases N` | Primeros N casos del corpus, entre 1 y 1000; sin opción se ejecuta todo el corpus actual. |
-| `--timeout-ms N` | Entre 10 y 15000 ms por caso; toma `LLM_TIMEOUT_MS` o 15000. |
-| `--max-output-tokens N` | Entre 64 y 4000; toma `LLM_MAX_OUTPUT_TOKENS` o 800. |
-| `--output ruta.json` | Sólo archivos JSON bajo `docs/evidencias/` o `tmp/evaluation/` del proyecto. |
+| Opción                     | Comportamiento                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--provider rules\|openai` | `rules` por defecto, siempre offline.                                                                        |
+| `--confirm-remote`         | Obligatorio únicamente con `openai`; autoriza los intentos de esta ejecución.                                |
+| `--call-limit N`           | Máximo de solicitudes iniciadas; 0 impide llamadas remotas. Si se omite, usa `LLM_DAILY_CALL_LIMIT` o 0.     |
+| `--token-limit N`          | Máximo del presupuesto conservador; 0 impide llamadas remotas. Si se omite, usa `LLM_DAILY_TOKEN_LIMIT` o 0. |
+| `--max-cases N`            | Primeros N casos del corpus, entre 1 y 1000; sin opción se ejecuta todo el corpus actual.                    |
+| `--timeout-ms N`           | Entre 10 y 15000 ms por caso; toma `LLM_TIMEOUT_MS` o 15000.                                                 |
+| `--max-output-tokens N`    | Entre 64 y 4000; toma `LLM_MAX_OUTPUT_TOKENS` o 800.                                                         |
+| `--output ruta.json`       | Sólo archivos JSON bajo `docs/evidencias/` o `tmp/evaluation/` del proyecto.                                 |
 
 Los límites son **por campaña**, aunque se lean de variables llamadas `LLM_DAILY_*`. No consultan ni comparten el contador diario de la aplicación. Volver a ejecutar el comando inicia otro presupuesto. Tampoco son un límite monetario ni sustituyen los límites de la cuenta del proveedor.
 

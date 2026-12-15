@@ -1,6 +1,6 @@
 # Tramo 2 — preparación de activación, piloto y entrega
 
-**Actualización de seguridad — 9 de noviembre de 2026:** el código candidato pasa a **`2929fec`**, con 152 unitarias, 106 comprobaciones PostgreSQL, 23 E2E funcionales, 5 de seguridad y recuperación 10/22 aprobados. Consultar el [informe vigente](SEGURIDAD_SISTEMA.md), la [evidencia](evidencias/seguridad-sistema.json) y el [nuevo paquete Windows](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1). Los resultados y ejecutables de `a7d14c4` que siguen a continuación se conservan como históricos del tramo 2. La [consolidación posterior](CONSOLIDACION_MAIN.md) sitúa todo el trabajo en `main` y retira las ramas anteriores. Las menciones a promoción hacia `test` que siguen son históricas. El entorno público, los proveedores reales y el nuevo PC siguen pendientes.
+**Actualización de seguridad — 9 de noviembre de 2026:** el código candidato pasa a **`2929fec`**, con 152 unitarias, 106 comprobaciones PostgreSQL, 23 E2E funcionales, 5 de seguridad y recuperación 10/22 aprobados. Consultar el [informe vigente](../SEGURIDAD_SISTEMA.md), la [evidencia](../evidencias/seguridad-sistema.json) y el [nuevo paquete Windows](https://github.com/BorBP/copiloto-digital/releases/tag/untagged-cb18d0cbb5984b42a6e1). Los resultados y ejecutables de `a7d14c4` que siguen a continuación se conservan como históricos del tramo 2. La [consolidación posterior](CONSOLIDACION_MAIN.md) sitúa todo el trabajo en `main` y retira las ramas anteriores. Las menciones a promoción hacia `test` que siguen son históricas. El entorno público, los proveedores reales y el nuevo PC siguen pendientes.
 
 Responsable: **Boris Baier**. Fecha local: **2 de noviembre de 2026**, America/Santiago. Rama: `codex/boris-validacion-entrega`, desde `test` (`93e6b3d`), que ya reúne el cierre técnico y la instalación desde cero. Código de aplicación probado: **`a7d14c4284edac608064895b803ee030e1f04cf4`**.
 
@@ -23,18 +23,18 @@ El candidato añade las herramientas para medir y operar el piloto. **La activac
 
 ## Evidencias
 
-La evidencia consolidada está en [tramo2-boris.json](evidencias/tramo2-boris.json). Los reportes originales registran el código de aplicación `a7d14c4` y limpieza completa de sus bases/procesos propios. Los commits posteriores de documentación/evidencia no modifican ese código ni los archivos del paquete.
+La evidencia consolidada está en [tramo2-boris.json](../evidencias/tramo2-boris.json). Los reportes originales registran el código de aplicación `a7d14c4` y limpieza completa de sus bases/procesos propios. Los commits posteriores de documentación/evidencia no modifican ese código ni los archivos del paquete.
 
 | Control | Resultado del candidato |
 |---|---|
 | Tipos y compilación | Aprobados. |
 | Unitarias | **132/132**: contratos 25, API 88 y escritorio 19; cero omisiones. |
 | Integración PostgreSQL | **91/91** comprobaciones reportadas por Node, incluidos sus contenedores; cero omisiones. Incluye 336 pedidos/1008 líneas y tres consultas de datos por página. |
-| Electron integrado | **23/23** recorridos; [reporte](evidencias/tramo2-electron.json). |
-| Asistente local | **30/30** mensajes sintéticos, sin LLM remoto; [reporte](evidencias/tramo2-asistente.json). |
-| Recuperación | **10 controles y 22 tablas**, con hashes idénticos tras restaurar, replay de conciliación y exportación CLI del piloto; [reporte](evidencias/tramo2-recovery.json). |
-| Demo | Diez capítulos; video **5:55.80**, presentación 350.003 s, sin voz y con rótulos; [reporte](evidencias/tramo2-demo.json). |
-| Windows | Instalador y portable x64, origen `http://127.0.0.1:3001`, árbol limpio y sin firma de editor; [manifiesto](evidencias/tramo2-windows-manifest.json). |
+| Electron integrado | **23/23** recorridos; [reporte](../evidencias/tramo2-electron.json). |
+| Asistente local | **30/30** mensajes sintéticos, sin LLM remoto; [reporte](../evidencias/tramo2-asistente.json). |
+| Recuperación | **10 controles y 22 tablas**, con hashes idénticos tras restaurar, replay de conciliación y exportación CLI del piloto; [reporte](../evidencias/tramo2-recovery.json). |
+| Demo | Diez capítulos; video **5:55.80**, presentación 350.003 s, sin voz y con rótulos; [reporte](../evidencias/tramo2-demo.json). |
+| Windows | Instalador y portable x64, origen `http://127.0.0.1:3001`, árbol limpio y sin firma de editor; [manifiesto](../evidencias/tramo2-windows-manifest.json). |
 | Backend | Sintaxis compose validada; imagen local `copiloto-api:tramo2-a7d14c4` construida. No se desplegó un host HTTPS real. |
 | CI del código | [Push: calidad y paquete Windows aprobados](https://github.com/BorBP/copiloto-digital/actions/runs/41564270043); [PR: calidad aprobada](https://github.com/BorBP/copiloto-digital/actions/runs/41564605561). Los nuevos commits documentales conservan sus propios checks del PR. |
 
@@ -67,12 +67,12 @@ La migración **006** agrega `pilot_runs` y los índices para clasificar métric
 
 ## Cómo continuar
 
-1. Revisar [activación por canal](ACTIVACION_CANALES.md) y ejecutar `pnpm.cmd check:integrations`. Los nombres de variables faltantes son informativos; las claves se configuran en el backend privado.
-2. Instalar el candidato en el nuevo Windows y completar la campaña del [README](../README.md). Conservar commit, hash, equipo y resultados.
+1. Revisar [activación por canal](../ACTIVACION_CANALES.md) y ejecutar `pnpm.cmd check:integrations`. Los nombres de variables faltantes son informativos; las claves se configuran en el backend privado.
+2. Instalar el candidato en el nuevo Windows y completar la campaña del [README](../../README.md). Conservar commit, hash, equipo y resultados.
 3. Habilitar backend HTTPS y ejecutar WhatsApp, Uber Eats y PedidosYa por separado. Comprobar sandbox y producción; nunca activar envíos reales basándose sólo en variables completas.
-4. Ejecutar [piloto y operación](PILOTO_Y_OPERACION.md), registrar observaciones con línea base comparable y exportar JSON/CSV. El costo sin medir continúa `null`; un contador de tokens no acredita facturación.
+4. Ejecutar [piloto y operación](../PILOTO_Y_OPERACION.md), registrar observaciones con línea base comparable y exportar JSON/CSV. El costo sin medir continúa `null`; un contador de tokens no acredita facturación.
 5. Corregir hallazgos, repetir los controles afectados y generar un nuevo paquete si cambia la aplicación. Obtener revisión del PR antes de promover `test` y sólo publicar la versión estable cuando se cumplan los criterios del plan.
 
 La decisión sobre LLM remoto puede ser conservar reglas locales; en ese caso se declara explícitamente que la calidad, latencia y costo del modelo remoto no fueron medidos. Esto no elimina las pruebas obligatorias de los tres canales.
 
-Referencias: [plan de cierre](PLAN_CIERRE_BORIS_DOS_TRAMOS.md), [API y permisos](API_BORIS.md), [evaluación del asistente](EVALUACION_ASISTENTE.md), [operación y respaldo](OPERACION_CIERRE.md).
+Referencias: [plan de cierre](PLAN_CIERRE_BORIS_DOS_TRAMOS.md), [API y permisos](../API_BORIS.md), [evaluación del asistente](../EVALUACION_ASISTENTE.md), [operación y respaldo](../OPERACION_CIERRE.md).

@@ -116,10 +116,10 @@ Las versiones se identifican mediante commits, tags y releases con su manifest d
 
 ## Responsabilidad por módulos
 
-| Integrante | Área de referencia |
-|---|---|
-| Boris | PostgreSQL, API, pedidos, permisos, operación e integración final. |
-| Fabián | Electron, atención, catálogo y tablero de cocina. |
-| Sebastián | Canales, asistente, derivación y evaluación. |
+| Integrante | Área de referencia                                                 |
+| ---------- | ------------------------------------------------------------------ |
+| Boris      | PostgreSQL, API, pedidos, permisos, operación e integración final. |
+| Fabián     | Electron, atención, catálogo y tablero de cocina.                  |
+| Sebastián  | Canales, asistente, derivación y evaluación.                       |
 
-La asignación de módulos no implica ramas permanentes. Cada nueva tarea sigue el mismo PR a `main`. Consultar el [plan de trabajo](../PLAN_TRABAJO_COPILOTO_DIGITAL.md), el [avance del tramo 2](AVANCE_TRAMO2_BORIS.md) y el [informe de seguridad](SEGURIDAD_SISTEMA.md) para los pendientes funcionales y sus evidencias.
+La asignación de módulos no implica ramas permanentes. Cada nueva tarea sigue el mismo PR a `main`. Consultar el [plan de trabajo](historial/PLAN_TRABAJO_COPILOTO_DIGITAL.md), el [avance del tramo 2](historial/AVANCE_TRAMO2_BORIS.md) y el [informe de seguridad](SEGURIDAD_SISTEMA.md) para los pendientes funcionales y sus evidencias.

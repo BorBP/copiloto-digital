@@ -25,10 +25,10 @@ Antes del cambio se creó y verificó un bundle completo en `tmp/main-consolidat
 
 La publicación usa **`git push --force-with-lease` con el SHA anterior de main explícito**. Esto comprueba que nadie haya cambiado la rama entre la revisión y el push. La excepción administrativa y el permiso de force push se aplican sólo durante esta operación; la protección original de `main` se restaura inmediatamente. `dev` y `test` se retiran junto con sus reglas, después de comprobar que todas las ramas están contenidas en `main`. Las eliminaciones remotas se hacen en una operación atómica, con comprobación del SHA de cada rama.
 
-Los PR #2, #3, #4 y #6 conservan el historial de trabajo que ya forma parte de main. Las referencias a dev/test y a aprobaciones pendientes en avances, planes y evidencias anteriores describen el estado de esas campañas; el flujo vigente es el de [EQUIPO_GITHUB.md](EQUIPO_GITHUB.md).
+Los PR #2, #3, #4 y #6 conservan el historial de trabajo que ya forma parte de main. Las referencias a dev/test y a aprobaciones pendientes en avances, planes y evidencias anteriores describen el estado de esas campañas; el flujo vigente es el de [EQUIPO_GITHUB.md](../EQUIPO_GITHUB.md).
 
 ## Validación y alcance
 
-El código conserva los resultados del [informe de seguridad](SEGURIDAD_SISTEMA.md): 152 unitarias, 106 comprobaciones PostgreSQL, 23 E2E funcionales, 5 E2E de seguridad, 4 controles de dependencias y recuperación de 22 tablas. El CI de quality se comprueba sobre el commit consolidado antes de publicarlo. El workflow genera paquetes Windows al recibir cambios en main.
+El código conserva los resultados del [informe de seguridad](../SEGURIDAD_SISTEMA.md): 152 unitarias, 106 comprobaciones PostgreSQL, 23 E2E funcionales, 5 E2E de seguridad, 4 controles de dependencias y recuperación de 22 tablas. El CI de quality se comprueba sobre el commit consolidado antes de publicarlo. El workflow genera paquetes Windows al recibir cambios en main.
 
 La ubicación en main no acredita activación productiva: continúan pendientes servidor HTTPS, accesos de proveedores, instalación en otro PC y piloto del restaurante.

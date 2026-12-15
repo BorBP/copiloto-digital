@@ -1,16 +1,16 @@
 # Activación de canales y evidencia del tramo 2
 
-Responsable único: **Boris Baier**. Fecha de preparación: **2 de noviembre de 2026**. Este documento prepara C2.2, C2.4 y C2.5 del [plan de cierre](PLAN_CIERRE_BORIS_DOS_TRAMOS.md). La configuración y las pruebas sintéticas acreditan preparación técnica; cada prueba de proveedor y el piloto necesitan evidencia propia.
+Responsable único: **Boris Baier**. Fecha de preparación: **2 de noviembre de 2026**. Este documento prepara C2.2, C2.4 y C2.5 del [plan de cierre](historial/PLAN_CIERRE_BORIS_DOS_TRAMOS.md). La configuración y las pruebas sintéticas acreditan preparación técnica; cada prueba de proveedor y el piloto necesitan evidencia propia.
 
 ## Estado y matriz de habilitación
 
 Las filas siguientes permanecen **pendientes de evidencia externa**. No se revisaron credenciales privadas ni se enviaron pedidos a plataformas al preparar esta guía. No deben marcarse completas por un resultado de `/ready`, una simulación, una firma fabricada en pruebas o la presencia de claves.
 
-| Canal | Activos y accesos necesarios | Prueba controlada/sandbox | Producción | Evidencia por completar |
-|---|---|---|---|---|
-| WhatsApp | Aplicación/cuenta, teléfono vinculado, secretos/tokens vigentes, versión Graph permitida, webhook HTTPS registrado y permisos concedidos. | **Pendiente**: mensaje originado en cuenta autorizada, firma válida, entrada única, sugerencia, respuesta autorizada y callback de estado; repetir con pausa y toma humana. | **Pendiente**: recepción y respuesta desde fuera del equipo local en el teléfono operativo. | Referencias redactadas de mensaje/evento/salida, hora, SHA, captura de escritorio, estado confirmado por el proveedor y resultado de duplicado/desconexión. |
-| Uber Eats | Aplicación autorizada para pedidos de restaurante, credenciales y entorno, local habilitado, webhook registrado y catálogo vinculado. | **Pendiente**: pedido originado en el entorno concedido, ingreso automático con líneas/importes, aceptación o rechazo controlado, cancelación y recuperación. | **Pendiente**: habilitación y prueba controlada del local operativo. | Referencias redactadas de evento/pedido/comando/borrador, importes originales frente a catálogo, aceptación comercial, confirmación humana y estado observado en plataforma. |
-| PedidosYa | Acceso oficial y modalidad acordada, credenciales de middleware, secreto de webhook, remote ID, origen regional autorizado y callbacks disponibles. | **Pendiente**: despacho originado en plataforma, acuse, pedido automático, importe y modificadores, estados permitidos, cancelación y recuperación. | **Pendiente**: activación del local según modalidad concedida. | Referencias redactadas, modalidad directa/indirecta, estado de aceptación original, callbacks ejercitados, conciliación e identificación del borrador interno. |
+| Canal     | Activos y accesos necesarios                                                                                                                        | Prueba controlada/sandbox                                                                                                                                                   | Producción                                                                                  | Evidencia por completar                                                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WhatsApp  | Aplicación/cuenta, teléfono vinculado, secretos/tokens vigentes, versión Graph permitida, webhook HTTPS registrado y permisos concedidos.           | **Pendiente**: mensaje originado en cuenta autorizada, firma válida, entrada única, sugerencia, respuesta autorizada y callback de estado; repetir con pausa y toma humana. | **Pendiente**: recepción y respuesta desde fuera del equipo local en el teléfono operativo. | Referencias redactadas de mensaje/evento/salida, hora, SHA, captura de escritorio, estado confirmado por el proveedor y resultado de duplicado/desconexión.                  |
+| Uber Eats | Aplicación autorizada para pedidos de restaurante, credenciales y entorno, local habilitado, webhook registrado y catálogo vinculado.               | **Pendiente**: pedido originado en el entorno concedido, ingreso automático con líneas/importes, aceptación o rechazo controlado, cancelación y recuperación.               | **Pendiente**: habilitación y prueba controlada del local operativo.                        | Referencias redactadas de evento/pedido/comando/borrador, importes originales frente a catálogo, aceptación comercial, confirmación humana y estado observado en plataforma. |
+| PedidosYa | Acceso oficial y modalidad acordada, credenciales de middleware, secreto de webhook, remote ID, origen regional autorizado y callbacks disponibles. | **Pendiente**: despacho originado en plataforma, acuse, pedido automático, importe y modificadores, estados permitidos, cancelación y recuperación.                         | **Pendiente**: activación del local según modalidad concedida.                              | Referencias redactadas, modalidad directa/indirecta, estado de aceptación original, callbacks ejercitados, conciliación e identificación del borrador interno.               |
 
 Antes de activar una fila, Boris registra quién concedió acceso, entorno/local autorizado, fecha, referencia de aprobación y alcance permitido. Si falta alguno, conservar **pendiente por acceso/activo** y mantener el canal deshabilitado. Las claves se almacenan exclusivamente en el backend mediante configuración privada; nunca en GitHub, capturas, evidencias o el escritorio.
 
@@ -67,13 +67,13 @@ pnpm --filter @copiloto/api exec node --import tsx --test test/check-integration
 
 Sin `TEST_DATABASE_URL`, la regresión de PostgreSQL queda omitida; una omisión no acredita aprobación. La suite requiere permiso de conexión loopback. El transporte sintético espera el deadline real de despacho de 8 segundos para comprobar que un proveedor detenido no bloquea la operación indefinidamente.
 
-| Caso automatizado | Resultado que debe acreditarse |
-|---|---|
-| Commit del inbox y pérdida del ACK HTTP | Evento persistido antes de destruir la respuesta; repetición conserva un evento y crea un borrador único tras reinicio. |
-| Reinicio con lease de procesamiento vencido | Nuevo token de procesamiento, recuperación única y estado completado sin otro ticket. |
-| Cancelación antes de detalle/estado posterior | Tombstone durable, sin resurrección del pedido ni aceptación posterior. |
-| Caída en `sending` y reinicio del worker | Pasa a `uncertain`, no se reenvía automáticamente ni al despachar de nuevo; conciliación sólo de administrador con auditoría. |
-| JWT vencido o con vigencia futura | HTTP 401 y ningún evento persistido; control con JWT vigente distingue rechazo de autenticación de payload inválido. |
+| Caso automatizado                                    | Resultado que debe acreditarse                                                                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Commit del inbox y pérdida del ACK HTTP              | Evento persistido antes de destruir la respuesta; repetición conserva un evento y crea un borrador único tras reinicio.                |
+| Reinicio con lease de procesamiento vencido          | Nuevo token de procesamiento, recuperación única y estado completado sin otro ticket.                                                  |
+| Cancelación antes de detalle/estado posterior        | Tombstone durable, sin resurrección del pedido ni aceptación posterior.                                                                |
+| Caída en `sending` y reinicio del worker             | Pasa a `uncertain`, no se reenvía automáticamente ni al despachar de nuevo; conciliación sólo de administrador con auditoría.          |
+| JWT vencido o con vigencia futura                    | HTTP 401 y ningún evento persistido; control con JWT vigente distingue rechazo de autenticación de payload inválido.                   |
 | Proveedor sintético detenido tras iniciar aceptación | Abort por deadline, resultado incierto durable, sin reenvío tras reinicio y sin resurrección por conciliación tardía tras cancelación. |
 
 Estas pruebas acreditan recuperación técnica con fixtures. Las fallas controladas del entorno real del proveedor, la observación de alertas en el escritorio y la conciliación operativa permanecen pendientes hasta adjuntar evidencia externa.
@@ -82,18 +82,18 @@ Estas pruebas acreditan recuperación técnica con fixtures. Las fallas controla
 
 Crear un registro por canal y entorno, sin secretos ni datos personales:
 
-| Campo | Valor por completar |
-|---|---|
-| Fecha, hora y responsable | Pendiente — Boris |
-| Canal, entorno y local redactado | Pendiente |
-| SHA del backend/escritorio, versión y huella del paquete | Pendiente |
-| Referencia de autorización y capacidades concedidas | Pendiente |
-| Caso y resultado esperado | Pendiente |
-| Evento/pedido/comando/conversación con identificadores redactados | Pendiente |
-| Estado observado en proveedor y estado interno | Pendiente |
-| Líneas/importes originales y revisión de diferencias | Pendiente |
-| Capturas y comprobante redactados | Pendiente |
-| Duplicados, caída/reinicio, conciliación y responsable de la revisión | Pendiente |
-| Resultado: aprobado/fallido/bloqueado; defecto y siguiente acción | Pendiente |
+| Campo                                                                 | Valor por completar |
+| --------------------------------------------------------------------- | ------------------- |
+| Fecha, hora y responsable                                             | Pendiente — Boris   |
+| Canal, entorno y local redactado                                      | Pendiente           |
+| SHA del backend/escritorio, versión y huella del paquete              | Pendiente           |
+| Referencia de autorización y capacidades concedidas                   | Pendiente           |
+| Caso y resultado esperado                                             | Pendiente           |
+| Evento/pedido/comando/conversación con identificadores redactados     | Pendiente           |
+| Estado observado en proveedor y estado interno                        | Pendiente           |
+| Líneas/importes originales y revisión de diferencias                  | Pendiente           |
+| Capturas y comprobante redactados                                     | Pendiente           |
+| Duplicados, caída/reinicio, conciliación y responsable de la revisión | Pendiente           |
+| Resultado: aprobado/fallido/bloqueado; defecto y siguiente acción     | Pendiente           |
 
 No copiar payloads reales completos, números de teléfono, domicilios, claves, tokens ni cabeceras de autenticación al repositorio. Guardar sólo evidencia redactada y conservar el original autorizado en el almacenamiento privado del proyecto.

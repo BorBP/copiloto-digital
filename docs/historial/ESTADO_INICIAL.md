@@ -30,7 +30,7 @@ La configuración local utiliza una contraseña aleatoria en `.env`, excluido de
 
 ## Evolución del módulo de Boris
 
-La rama `feature/db-orders` incorpora autenticación y sesiones, catálogo con precios administrados, borradores editables, confirmación humana transaccional, estados e historial, deduplicación, conversaciones, configuración y métricas operativas. Los contratos de integración están en [API de Boris](API_BORIS.md) y las instrucciones de base de datos en [PostgreSQL](POSTGRESQL_BORIS.md). El cuadro anterior corresponde a la preparación inicial; las pruebas adicionales del módulo se documentan en su PR.
+La rama `feature/db-orders` incorpora autenticación y sesiones, catálogo con precios administrados, borradores editables, confirmación humana transaccional, estados e historial, deduplicación, conversaciones, configuración y métricas operativas. Los contratos de integración están en [API de Boris](../API_BORIS.md) y las instrucciones de base de datos en [PostgreSQL](../POSTGRESQL_BORIS.md). El cuadro anterior corresponde a la preparación inicial; las pruebas adicionales del módulo se documentan en su PR.
 
 ## Próximo desarrollo
 

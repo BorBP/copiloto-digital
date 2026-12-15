@@ -40,7 +40,7 @@ Las 20 pruebas de integración existentes aprobaron sin omisiones. Cubren transa
 
 Se utilizaron usuarios, catálogo, mensajes y pedidos ficticios en una base temporal. No hubo conexiones con proveedores reales. Se comprobó el renderer a 1280 × 850, tamaño inicial de Electron. La compilación no equivale a probar el ejecutable de Windows.
 
-![Recorrido completo hasta entregado](capturas/cocina-fabian.jpg)
+![Recorrido completo hasta entregado](../capturas/cocina-fabian.jpg)
 
 ## Pendientes
 
