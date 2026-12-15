@@ -155,8 +155,8 @@ export async function prepareDemoDatabase(connectionString: string): Promise<boo
       await client.query(`COMMENT ON SCHEMA public IS ${pg.escapeLiteral(rows[0]!.now)}`);
       return true;
     } finally {
-      // Cerrar la conexión libera el candado aunque algo haya fallado.
-      client.release(true);
+      // Liberar y devolver la conexión permite que pool.end() espere su cierre ordenado.
+      await client.query('SELECT pg_advisory_unlock($1)', [LOCK]).finally(() => client.release());
     }
   } finally {
     await pool.end();
