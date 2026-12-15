@@ -251,54 +251,77 @@ export class MarketplaceService {
   }
 
   async dispatch(id: string) {
-    const claim = await transaction(this.pool,async client => {
-      const found = await client.query('SELECT * FROM marketplace_commands WHERE id=$1 FOR UPDATE',[id]);
+    const initial = (await this.pool.query('SELECT marketplace_order_id FROM marketplace_commands WHERE id=$1', [id])).rows[0];
+    if (!initial) notFound('Operación de plataforma');
+    // Fase 1 (transacción breve): valida estado interno/externo y entorno y reclama el comando como 'sending'
+    // respetando el orden orders -> marketplace_orders -> marketplace_commands antes de soltar la conexión.
+    const claim = await transaction(this.pool, async client => {
+      const reference = (await client.query('SELECT order_id FROM marketplace_orders WHERE id=$1', [initial.marketplace_order_id])).rows[0];
+      const internal = reference?.order_id
+        ? (await client.query('SELECT status FROM orders WHERE id=$1 FOR SHARE', [reference.order_id])).rows[0]
+        : undefined;
+      const parent = (await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE', [initial.marketplace_order_id])).rows[0];
+      const found = await client.query('SELECT * FROM marketplace_commands WHERE id=$1 FOR UPDATE', [id]);
       if (!found.rowCount) notFound('Operación de plataforma');
       const row = found.rows[0];
-      if (['sent','cancelled'].includes(row.status)) return null;
-      if (['sending','uncertain'].includes(row.status)) throw new ApiError(409,'DELIVERY_UNCERTAIN','La operación externa requiere conciliación; no se reenvía automáticamente.');
-      const parent=(await client.query('SELECT channel,environment,store_id FROM marketplace_orders WHERE id=$1',[row.marketplace_order_id])).rows[0];
+      if (['sent', 'cancelled'].includes(row.status)) return null;
+      if (['sending', 'uncertain'].includes(row.status)) {
+        throw new ApiError(409, 'DELIVERY_UNCERTAIN', 'La operación externa requiere conciliación; no se reenvía automáticamente.');
+      }
       this.assertEnvironment(parent);
-      await client.query("UPDATE marketplace_commands SET status='sending',attempts=attempts+1,updated_at=now() WHERE id=$1",[id]);
-      return {...row,attempts:row.attempts+1};
+      if (['cancelled', 'rejected', 'uncertain'].includes(parent.acceptance_status) || parent.status === 'changed') {
+        await client.query("UPDATE marketplace_commands SET status='cancelled',last_error='EXTERNAL_STATE_CHANGED',updated_at=now() WHERE id=$1", [id]);
+        return null;
+      }
+      if ((row.action === 'accept' && !['borrador', 'pendiente_revision'].includes(internal?.status)) ||
+        (row.action === 'ready' && internal?.status !== 'listo')) {
+        await client.query("UPDATE marketplace_commands SET status='cancelled',last_error='INTERNAL_STATE_CHANGED',updated_at=now() WHERE id=$1", [id]);
+        return null;
+      }
+      await client.query("UPDATE marketplace_commands SET status='sending',attempts=attempts+1,updated_at=now() WHERE id=$1", [id]);
+      return {
+        marketplaceOrderId: row.marketplace_order_id as string,
+        actorId: row.actor_id as string,
+        action: row.action as 'accept' | 'reject' | 'ready',
+        reason: row.reason as string,
+        attempts: (row.attempts as number) + 1,
+        channel: parent.channel as MarketplaceChannel,
+        storeId: parent.store_id as string,
+        externalOrderId: parent.external_order_id as string,
+        providerData: parent.snapshot?.providerData,
+      };
     });
-    if (!claim) return commandDto((await this.pool.query('SELECT * FROM marketplace_commands WHERE id=$1',[id])).rows[0]);
+    if (!claim) return commandDto((await this.pool.query('SELECT * FROM marketplace_commands WHERE id=$1', [id])).rows[0]);
     try {
-      await transaction(this.pool,async client => {
-        // Same order as internal transitions: kitchen order before marketplace.
-        // A cancellation cannot overtake the final send guard or deadlock it.
-        const reference=(await client.query('SELECT order_id FROM marketplace_orders WHERE id=$1',[claim.marketplace_order_id])).rows[0];
-        const internal=reference.order_id?(await client.query('SELECT status FROM orders WHERE id=$1 FOR SHARE',[reference.order_id])).rows[0]:undefined;
-        const row = (await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE',[claim.marketplace_order_id])).rows[0];
-        const command = (await client.query('SELECT * FROM marketplace_commands WHERE id=$1 FOR UPDATE',[id])).rows[0];
-        if (command.status !== 'sending' || command.attempts !== claim.attempts) return;
-        if (['cancelled','rejected','uncertain'].includes(row.acceptance_status) || row.status==='changed') {
-          await client.query("UPDATE marketplace_commands SET status='cancelled',last_error='EXTERNAL_STATE_CHANGED',updated_at=now() WHERE id=$1",[id]); return;
+      // Fase 2 (sin conexión ni bloqueos DB): ejecuta la solicitud HTTP al proveedor.
+      const result = await this.transport.command({
+        channel: claim.channel, storeId: claim.storeId, orderId: claim.externalOrderId,
+        action: claim.action, reason: claim.reason, providerData: claim.providerData, remoteOrderId: claim.externalOrderId,
+      }, AbortSignal.timeout(8000));
+      // Fase 3 (transacción breve): persiste aceptación y auditoría sin sobreescribir cancelaciones concurrentes.
+      await transaction(this.pool, async client => {
+        const parent = (await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE', [claim.marketplaceOrderId])).rows[0];
+        const command = (await client.query('SELECT * FROM marketplace_commands WHERE id=$1 FOR UPDATE', [id])).rows[0];
+        if (!command || command.status !== 'sending' || command.attempts !== claim.attempts) return;
+        await client.query("UPDATE marketplace_commands SET status='sent',provider_reference=$2,last_error=NULL,updated_at=now() WHERE id=$1", [id, result.providerReference ?? null]);
+        if (claim.action !== 'ready' && !['cancelled', 'rejected'].includes(parent.acceptance_status)) {
+          await client.query('UPDATE marketplace_orders SET acceptance_status=$2,updated_at=now() WHERE id=$1', [parent.id, claim.action === 'accept' ? 'accepted' : 'rejected']);
         }
-        if ((claim.action==='accept' && !['borrador','pendiente_revision'].includes(internal?.status)) ||
-          (claim.action==='ready' && internal?.status!=='listo')) {
-          await client.query("UPDATE marketplace_commands SET status='cancelled',last_error='INTERNAL_STATE_CHANGED',updated_at=now() WHERE id=$1",[id]);return;
-        }
-        this.assertEnvironment(row);
-        const result = await this.transport.command({ channel: row.channel as MarketplaceChannel,storeId:row.store_id,
-          orderId:row.external_order_id,action:claim.action,reason:claim.reason,
-          providerData:row.snapshot?.providerData,remoteOrderId:row.external_order_id },AbortSignal.timeout(8000));
-        await client.query("UPDATE marketplace_commands SET status='sent',provider_reference=$2,last_error=NULL,updated_at=now() WHERE id=$1",[id,result.providerReference ?? null]);
-        if (claim.action !== 'ready') await client.query('UPDATE marketplace_orders SET acceptance_status=$2,updated_at=now() WHERE id=$1', [row.id,claim.action==='accept'?'accepted':'rejected']);
-        await audit(client,row.id,'command_sent',claim.action,claim.actor_id);
+        await audit(client, parent.id, 'command_sent', claim.action, claim.actorId);
       });
-    } catch(error) {
+    } catch (error) {
       const known = error as { uncertain?: boolean; code?: string };
       const uncertain = known.uncertain !== false;
-      await transaction(this.pool,async client => {
-        const row = (await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE',[claim.marketplace_order_id])).rows[0];
+      await transaction(this.pool, async client => {
+        const row = (await client.query('SELECT * FROM marketplace_orders WHERE id=$1 FOR UPDATE', [claim.marketplaceOrderId])).rows[0];
         await client.query(`UPDATE marketplace_commands SET status=$2,last_error=$3,updated_at=now() WHERE id=$1 AND status='sending' AND attempts=$4`,
-          [id,uncertain?'uncertain':'failed',uncertain?'PROVIDER_RESULT_UNCERTAIN':'PROVIDER_REJECTED',claim.attempts]);
-        if (uncertain && claim.action!=='ready' && !['cancelled','rejected'].includes(row.acceptance_status))
-          await client.query("UPDATE marketplace_orders SET acceptance_status='uncertain',review_reason='COMMAND_RECONCILIATION_REQUIRED',updated_at=now() WHERE id=$1",[row.id]);
+          [id, uncertain ? 'uncertain' : 'failed', uncertain ? 'PROVIDER_RESULT_UNCERTAIN' : 'PROVIDER_REJECTED', claim.attempts]);
+        if (uncertain && claim.action !== 'ready' && !['cancelled', 'rejected'].includes(row.acceptance_status)) {
+          await client.query("UPDATE marketplace_orders SET acceptance_status='uncertain',review_reason='COMMAND_RECONCILIATION_REQUIRED',updated_at=now() WHERE id=$1", [row.id]);
+        }
       });
     }
-    return commandDto((await this.pool.query('SELECT * FROM marketplace_commands WHERE id=$1',[id])).rows[0]);
+    return commandDto((await this.pool.query('SELECT * FROM marketplace_commands WHERE id=$1', [id])).rows[0]);
   }
 
   async retryEvent(id: string) {

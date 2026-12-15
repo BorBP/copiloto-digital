@@ -277,6 +277,8 @@ export class ChannelService {
   async dispatch(id: string, acknowledgeUncertain = false) {
     const initial = (await this.pool.query('SELECT * FROM outbound_messages WHERE id=$1', [id])).rows[0];
     if (!initial) notFound('Respuesta');
+    // Fase 1 (transacción breve): valida estado, versión y catálogo y reclama el envío como 'sending'
+    // antes de liberar la conexión y los bloqueos de PostgreSQL.
     const claim = await transaction(this.pool, async client => {
       const current = await gate(client, initial.conversation_id);
       const row = (await client.query('SELECT * FROM outbound_messages WHERE id=$1 FOR UPDATE', [id])).rows[0];
@@ -285,42 +287,61 @@ export class ChannelService {
       if (row.status === 'suggested' || row.mode === 'manual') throw new ApiError(409, 'MANUAL_SUGGESTION', 'Es una sugerencia para copiar; no fue enviada.');
       if (row.status === 'uncertain' && !acknowledgeUncertain) throw new ApiError(409, 'DELIVERY_UNCERTAIN', 'Comprueba el proveedor antes de autorizar un reintento que podría duplicar el mensaje.');
       if (!allowed(current, row)) {
-        await client.query("UPDATE outbound_messages SET status='cancelled',last_error='AUTOMATION_CHANGED',updated_at=now() WHERE id=$1", [id]); return null;
+        await client.query("UPDATE outbound_messages SET status='cancelled',last_error='AUTOMATION_CHANGED',updated_at=now() WHERE id=$1", [id]);
+        return null;
+      }
+      const currentCatalog = await readCatalog(client, true);
+      if (row.catalog_hash !== catalogHash(currentCatalog)) {
+        await client.query("UPDATE outbound_messages SET status='cancelled',last_error='CATALOG_CHANGED',updated_at=now() WHERE id=$1", [id]);
+        return null;
       }
       const updated = await client.query("UPDATE outbound_messages SET status='sending',attempts=attempts+1,last_error=NULL,updated_at=now() WHERE id=$1 RETURNING *", [id]);
       return updated.rows[0];
     });
-    if (claim) await transaction(this.pool, async client => {
-      const current = await gate(client, claim.conversation_id);
-      const row = (await client.query('SELECT * FROM outbound_messages WHERE id=$1 FOR UPDATE', [id])).rows[0];
-      if (row.status !== 'sending' || row.attempts !== claim.attempts) return;
-      if (!allowed(current, row)) {
-        await client.query("UPDATE outbound_messages SET status='cancelled',last_error='AUTOMATION_CHANGED',updated_at=now() WHERE id=$1", [id]); return;
-      }
-      const currentCatalog = await readCatalog(client, true);
-      if (row.catalog_hash !== catalogHash(currentCatalog)) {
-        await client.query("UPDATE outbound_messages SET status='cancelled',last_error='CATALOG_CHANGED',updated_at=now() WHERE id=$1", [id]); return;
-      }
+    if (claim) {
+      // Fase 2 (sin transacción ni bloqueos DB): ejecuta la llamada externa acotada por timeout.
       const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let outcome:
+        | { ok: true; state: 'sent' | 'simulated'; providerMessageId: string | null }
+        | { ok: false; code: string; uncertain: boolean };
       try {
-        const result = await Promise.race([this.transport.send({ id, channel: row.channel, mode: row.mode, recipient: row.recipient,
-          body: row.body, operationKey: row.operation_key }, controller.signal),
-        new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('DELIVERY_TIMEOUT')); }, 10000); })]);
-        // A provider acceptance is 'sent', never inferred to be delivered/read.
-        const body = row.body;
-        const message = await client.query(`INSERT INTO messages(conversation_id,channel,external_message_id,direction,body)
-          VALUES($1,$2,$3,'outbound',$4) RETURNING id`, [row.conversation_id, row.channel, 'outbound:' + id, body]);
-        await client.query(`UPDATE outbound_messages SET status=$2,provider_message_id=$3,message_id=$4,updated_at=now() WHERE id=$1`,
-          [id, result.state, result.providerMessageId, message.rows[0].id]);
-        await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1', [row.conversation_id]);
+        const result = await Promise.race([
+          this.transport.send({
+            id, channel: claim.channel, mode: claim.mode, recipient: claim.recipient,
+            body: claim.body, operationKey: claim.operation_key,
+          }, controller.signal),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => { controller.abort(); reject(new Error('DELIVERY_TIMEOUT')); }, 10000);
+          }),
+        ]);
+        outcome = { ok: true, state: result.state, providerMessageId: result.providerMessageId };
       } catch (error) {
         const code = error instanceof ChannelAdapterError ? error.code : 'DELIVERY_UNCERTAIN';
         const uncertain = ['DELIVERY_UNCERTAIN', 'DELIVERY_ABORTED', 'DELIVERY_RESPONSE_INVALID'].includes(code) || !(error instanceof ChannelAdapterError);
-        await client.query('UPDATE outbound_messages SET status=$2,last_error=$3,updated_at=now() WHERE id=$1',
-          [id, uncertain ? 'uncertain' : 'failed', code]);
-      } finally { if (timer) clearTimeout(timer); controller.abort(); }
-    });
+        outcome = { ok: false, code, uncertain };
+      } finally {
+        if (timer) clearTimeout(timer);
+        controller.abort();
+      }
+      // Fase 3 (transacción breve): persiste el resultado verificando el intento reclamado.
+      await transaction(this.pool, async client => {
+        await gate(client, claim.conversation_id);
+        const row = (await client.query('SELECT * FROM outbound_messages WHERE id=$1 FOR UPDATE', [id])).rows[0];
+        if (!row || row.status !== 'sending' || row.attempts !== claim.attempts) return;
+        if (outcome.ok) {
+          // La aceptación del proveedor se registra como 'sent', nunca como entregado/leído.
+          const message = await client.query(`INSERT INTO messages(conversation_id,channel,external_message_id,direction,body)
+            VALUES($1,$2,$3,'outbound',$4) RETURNING id`, [row.conversation_id, row.channel, 'outbound:' + id, row.body]);
+          await client.query(`UPDATE outbound_messages SET status=$2,provider_message_id=$3,message_id=$4,updated_at=now() WHERE id=$1`,
+            [id, outcome.state, outcome.providerMessageId, message.rows[0].id]);
+          await client.query('UPDATE conversations SET updated_at=now() WHERE id=$1', [row.conversation_id]);
+        } else {
+          await client.query('UPDATE outbound_messages SET status=$2,last_error=$3,updated_at=now() WHERE id=$1',
+            [id, outcome.uncertain ? 'uncertain' : 'failed', outcome.code]);
+        }
+      });
+    }
     const result = (await this.pool.query(outboundSelect + ' WHERE o.id=$1', [id])).rows[0];
     return outboundDto(result);
   }

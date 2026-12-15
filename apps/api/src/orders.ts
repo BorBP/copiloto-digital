@@ -76,10 +76,27 @@ async function pricedItems(client: PoolClient, items: OrderDraft['items']) {
 }
 
 async function saveLines(client: PoolClient, orderId: string, lines: Awaited<ReturnType<typeof pricedItems>>['lines']) {
-  for (const item of lines) {
-    await client.query('INSERT INTO order_items(order_id,product_id,product_name,unit_price_clp,quantity,notes) VALUES($1,$2,$3,$4,$5,$6)',
-      [orderId, item.productId, item.product.name, item.product.price_clp, item.quantity, item.notes]);
-  }
+  if (!lines.length) return;
+  const payload = lines.map((item) => ({
+    product_id: item.productId,
+    product_name: item.product.name,
+    unit_price_clp: Number(item.product.price_clp),
+    quantity: item.quantity,
+    notes: item.notes,
+  }));
+  // Inserta todas las líneas del pedido en un solo round-trip dentro de la transacción.
+  await client.query(
+    `INSERT INTO order_items(order_id,product_id,product_name,unit_price_clp,quantity,notes)
+     SELECT $1::uuid,x.product_id,x.product_name,x.unit_price_clp,x.quantity,x.notes
+     FROM jsonb_to_recordset($2::jsonb) AS x(
+       product_id uuid,
+       product_name text,
+       unit_price_clp integer,
+       quantity integer,
+       notes text
+     )`,
+    [orderId, JSON.stringify(payload)],
+  );
 }
 
 async function history(client: PoolClient, id: string, before: string | null, after: string, actor: Actor, reason = '') {

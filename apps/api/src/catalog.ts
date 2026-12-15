@@ -8,8 +8,10 @@ function product(row: Record<string, any>): Product {
     available: row.available, version: row.version, updatedAt: row.updated_at.toISOString() };
 }
 
-export async function listProducts(pool: Pool): Promise<Product[]> {
-  const result = await pool.query('SELECT * FROM products ORDER BY name,id');
+export async function listProducts(pool: Pool, options?: { limit: number; offset: number }): Promise<Product[]> {
+  const result = options
+    ? await pool.query('SELECT * FROM products ORDER BY name,id LIMIT $1 OFFSET $2', [options.limit, options.offset])
+    : await pool.query('SELECT * FROM products ORDER BY name,id');
   return result.rows.map(product);
 }
 

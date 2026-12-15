@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
   messageCreateSchema, simulatedReplySchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
   orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, pilotRunSchema, type Role } from '@copiloto/contracts';
-import { createAuth, type Actor } from './auth.js';
+import { createAuth, normalizeUsername, type Actor } from './auth.js';
 import { ApiError } from './errors.js';
 import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
 import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
@@ -95,41 +95,60 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
     });
     app.addHook('onClose', async () => { clearInterval(interval); await active; });
   }
-  const loginAttempts = new Map<string, { started: number; count: number }>();
-  // Bound work globally as well as by IP. Distributed attempts must not fill
-  // the PostgreSQL queue or schedule unlimited scrypt operations in this API.
-  let loginsInFlight=0;
+  const accountFailures = new Map<string, { started: number; count: number }>();
+  const ipBursts = new Map<string, { started: number; count: number }>();
+  // Acota concurrencia global además de intentos por cuenta e IP para proteger scrypt y PostgreSQL.
+  let loginsInFlight = 0;
 
   app.post('/auth/login', async (request, reply) => {
     pool();
     const now = Date.now();
-    for (const [key, value] of loginAttempts) if (now - value.started >= 60000) loginAttempts.delete(key);
-    const attempt = loginAttempts.get(request.ip) ?? { started: now, count: 0 };
-    if (attempt.count >= 10 || (!loginAttempts.has(request.ip) && loginAttempts.size >= 5000)) {
+    for (const [key, value] of ipBursts) if (now - value.started >= 60000) ipBursts.delete(key);
+    for (const [key, value] of accountFailures) if (now - value.started >= 60000) accountFailures.delete(key);
+    const burst = ipBursts.get(request.ip) ?? { started: now, count: 0 };
+    if (burst.count >= 30 || (!ipBursts.has(request.ip) && ipBursts.size >= 5000)) {
       reply.header('Retry-After', '60');
       throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera un minuto antes de volver a iniciar sesión.');
     }
-    attempt.count++;
-    loginAttempts.set(request.ip, attempt);
+    burst.count++;
+    ipBursts.set(request.ip, burst);
     const input = parse(loginSchema, request.body);
-    if(loginsInFlight>=4){
-      reply.header('Retry-After','1');
-      throw new ApiError(429,'LOGIN_BUSY','El acceso está ocupado. Espera un momento e intenta nuevamente.');
+    // Clave por (IP, usuario normalizado) para evitar que los errores de un operador bloqueen todo el NAT del local.
+    const accountKey = `${request.ip}\0${normalizeUsername(input.username)}`;
+    const failures = accountFailures.get(accountKey) ?? { started: now, count: 0 };
+    if (failures.count >= 10 || (!accountFailures.has(accountKey) && accountFailures.size >= 5000)) {
+      reply.header('Retry-After', '60');
+      throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Demasiados intentos. Espera un minuto antes de volver a iniciar sesión.');
+    }
+    if (loginsInFlight >= 4) {
+      reply.header('Retry-After', '1');
+      throw new ApiError(429, 'LOGIN_BUSY', 'El acceso está ocupado. Espera un momento e intenta nuevamente.');
     }
     loginsInFlight++;
-    try{
+    try {
       const session = await auth!.login(input.username, input.password);
-      if (!session) throw new ApiError(401, 'INVALID_CREDENTIALS', 'Usuario o contraseña incorrectos.');
+      if (!session) {
+        failures.count++;
+        accountFailures.set(accountKey, failures);
+        throw new ApiError(401, 'INVALID_CREDENTIALS', 'Usuario o contraseña incorrectos.');
+      }
+      accountFailures.delete(accountKey);
       reply.header('Cache-Control', 'no-store');
       return session;
-    }finally{loginsInFlight--;}
+    } finally {
+      loginsInFlight--;
+    }
   });
   app.get('/auth/me', all, async (request, reply) => { reply.header('Cache-Control', 'no-store'); return request.actor; });
   app.post('/auth/logout', all, async (request, reply) => {
     await auth!.logout(bearer(request));
     return reply.code(204).send();
   });
-  app.get('/products', all, async () => listProducts(pool()));
+  app.get('/products', all, async (request) => {
+    const query = request.query as Record<string, unknown>;
+    const paged = query['limit'] !== undefined || query['offset'] !== undefined ? pagination(request) : undefined;
+    return listProducts(pool(), paged);
+  });
   app.post('/products', admin, async (request, reply) => reply.code(201).send(await createProduct(pool(), parse(productCreateSchema, request.body))));
   app.patch('/products/:id', admin, async (request) => updateProduct(pool(), idParam(request), parse(productUpdateSchema, request.body)));
   app.patch('/products/:id/availability', all, async (request) => updateAvailability(pool(), idParam(request), parse(availabilityUpdateSchema, request.body)));
