@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-10",
+  "kind": "replies-and-clean-demo",
+  "apiTests": 110,
+  "postgresChecks": 111,
+  "visualCases": 5,
+  "operationalDataTouched": false,
+  "counts": {
+    "messages": 0,
+    "conversations": 0,
+    "orders": 0,
+    "events": 0
+  },
+  "productAnnotations": 0,
+  "localMessages": 0,
+  "packageManifest": "respuestas-windows-manifest.json",
+  "artifactsVerified": 2
+}

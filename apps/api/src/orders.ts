@@ -3,10 +3,11 @@ import type { OrderDraft, OrderDraftUpdate, OrderStatus, ConfirmOrder, OrderTran
 import type { Actor } from './auth.js';
 import { command, fingerprint, transaction } from './database.js';
 import { ApiError, expectVersion, notFound } from './errors.js';
+import { lockKitchenQueue, notifyOrderProgress, waitingQueueSql } from './order-progress.js';
 
 type DatabaseClient = Pool | PoolClient;
 type Row = Record<string, any>;
-const kitchenStatuses: OrderStatus[] = ['confirmado', 'preparando', 'listo', 'entregado'];
+const kitchenStatuses: OrderStatus[] = ['confirmado', 'preparando', 'listo', 'en_reparto', 'entregado'];
 
 export function assertOrderVisible(actor: Actor, status: OrderStatus): void {
   if (actor.role === 'cocina' && !kitchenStatuses.includes(status)) {
@@ -18,6 +19,13 @@ export async function getOrder(client: DatabaseClient, id: string) {
   const result = await client.query('SELECT * FROM orders WHERE id=$1', [id]);
   if (!result.rowCount) notFound('Pedido');
   const row = result.rows[0] as Row;
+  // Evita materializar la cola confirmada y escanear channel_events en borradores o pedidos cerrados.
+  if (row.status === 'confirmado') {
+    const queue = await client.query(`SELECT position FROM (${waitingQueueSql}) q WHERE q.id=$1`, [id]);
+    row.kitchen_position = queue.rows[0]?.position ?? null;
+  } else {
+    row.kitchen_position = null;
+  }
   const items = await client.query('SELECT * FROM order_items WHERE order_id=$1 ORDER BY id', [id]);
   const market = (await client.query('SELECT id,store_id,external_order_id,external_status,acceptance_status,status,snapshot FROM marketplace_orders WHERE order_id=$1',[id])).rows[0];
   return orderDto(row,items.rows,market);
@@ -33,6 +41,7 @@ function orderDto(row:Row,items:Row[],market?:Row) {
     totalClp: Number(row.total_clp), version: row.version as number,
     createdBy: row.created_by as string | null, confirmedBy: row.confirmed_by as string | null,
     estimatedMinutes: row.estimated_minutes as number | null,
+    kitchenPosition: (row.kitchen_position ?? null) as number | null,
     createdAt: row.created_at.toISOString() as string, updatedAt: row.updated_at.toISOString() as string,
     confirmedAt: row.confirmed_at?.toISOString() ?? null,
     ...(market ? {marketplace:{id:market.id,storeId:market.store_id,externalOrderId:market.external_order_id,
@@ -42,6 +51,7 @@ function orderDto(row:Row,items:Row[],market?:Row) {
       reviewRequired:true,status:market.status}}:{}),
     preparingAt: row.preparing_at?.toISOString() ?? null, readyAt: row.ready_at?.toISOString() ?? null,
     deliveredAt: row.delivered_at?.toISOString() ?? null, cancelledAt: row.cancelled_at?.toISOString() ?? null,
+    dispatchedAt: row.dispatched_at?.toISOString() ?? null,
     items: items.map((item: Row) => ({ id: item.id as string, productId: item.product_id as string,
       productName: item.product_name as string, unitPriceClp: item.unit_price_clp as number,
       quantity: item.quantity as number, notes: item.notes as string })),
@@ -120,6 +130,7 @@ export function updateDraft(pool: Pool, actor: Actor, id: string, input: OrderDr
 
 export function confirmOrder(pool: Pool, actor: Actor, id: string, input: ConfirmOrder) {
   return command(pool, actor, input.idempotencyKey, `confirm-order:${id}`, input, async (client) => {
+    const queue = await lockKitchenQueue(client, id);
     const row = await lockOrder(client, id);
     expectVersion(row.version, input.expectedVersion);
     if (!['borrador', 'pendiente_revision'].includes(row.status)) {
@@ -146,9 +157,10 @@ export function confirmOrder(pool: Pool, actor: Actor, id: string, input: Confir
     }
     const settings = await client.query('SELECT estimated_minutes FROM app_settings WHERE id=1');
     const minutes = input.estimatedMinutes === undefined ? settings.rows[0]?.estimated_minutes ?? null : input.estimatedMinutes;
-    await client.query(`UPDATE orders SET status='confirmado',confirmed_by=$2,confirmed_at=now(),estimated_minutes=$3,version=version+1,updated_at=now() WHERE id=$1`, [id, actor.id, minutes]);
+    await client.query(`UPDATE orders SET status='confirmado',confirmed_by=$2,confirmed_at=clock_timestamp(),estimated_minutes=$3,version=version+1,updated_at=now() WHERE id=$1`, [id, actor.id, minutes]);
     await history(client, id, row.status, 'confirmado', actor);
     if (marketplace) await client.query("INSERT INTO marketplace_audit(marketplace_order_id,actor_id,action,detail) VALUES($1,$2,'human_confirmed','Importes externos revisados; no se modifica el snapshot del proveedor.')",[marketplace.id,actor.id]);
+    if (queue.simulated) await notifyOrderProgress(client, id);
     return getOrder(client, id);
   });
 }
@@ -157,7 +169,8 @@ const transitions: Record<OrderStatus, OrderStatus[]> = {
   borrador: ['pendiente_revision', 'rechazado', 'cancelado'],
   pendiente_revision: ['rechazado', 'cancelado'],
   confirmado: ['preparando', 'cancelado'],
-  preparando: ['listo', 'cancelado'], listo: ['entregado', 'cancelado'],
+  preparando: ['listo', 'cancelado'], listo: ['en_reparto', 'entregado', 'cancelado'],
+  en_reparto: ['entregado', 'cancelado'],
   entregado: [], rechazado: [], cancelado: [],
 };
 
@@ -169,19 +182,22 @@ export function transitionOrder(pool: Pool, actor: Actor, id: string, input: Ord
     throw new ApiError(422, 'REASON_REQUIRED', 'Indica el motivo del rechazo o cancelación.');
   }
   return command(pool, actor, input.idempotencyKey, `transition-order:${id}`, input, async (client) => {
+    const queue = await lockKitchenQueue(client, id);
     const row = await lockOrder(client, id);
     expectVersion(row.version, input.expectedVersion);
     const before = row.status as OrderStatus;
-    if (['preparando','listo','entregado'].includes(input.status)) {
+    if (input.status==='en_reparto' && row.delivery_mode!=='delivery') throw new ApiError(409,'DELIVERY_REQUIRED','Sólo un pedido para delivery puede salir a reparto.');
+    if (['preparando','listo','en_reparto','entregado'].includes(input.status)) {
       const marketplace=(await client.query('SELECT acceptance_status,status FROM marketplace_orders WHERE order_id=$1 FOR SHARE',[id])).rows[0];
       if (marketplace && (marketplace.acceptance_status!=='accepted' || marketplace.status!=='imported'))
         throw new ApiError(409,'EXTERNAL_REVIEW_REQUIRED','El pedido externo cambió; revisa su estado antes de continuar cocina.');
     }
     if (!transitions[before].includes(input.status)) throw new ApiError(409, 'INVALID_TRANSITION', 'El cambio de estado no está permitido.');
     // Column names come exclusively from this fixed map, never from request input.
-    const timestamp = { preparando: 'preparing_at', listo: 'ready_at', entregado: 'delivered_at', cancelado: 'cancelled_at' }[input.status as 'preparando' | 'listo' | 'entregado' | 'cancelado'];
+    const timestamp = { preparando: 'preparing_at', listo: 'ready_at', en_reparto:'dispatched_at', entregado: 'delivered_at', cancelado: 'cancelled_at' }[input.status as 'preparando' | 'listo' | 'en_reparto' | 'entregado' | 'cancelado'];
     await client.query(`UPDATE orders SET status=$2,version=version+1,updated_at=now()${timestamp ? `,${timestamp}=now()` : ''} WHERE id=$1`, [id, input.status]);
     await history(client, id, before, input.status, actor, input.reason);
+    if (queue.simulated) await notifyOrderProgress(client, id);
     return getOrder(client, id);
   });
 }
@@ -192,7 +208,11 @@ export async function listOrders(pool: Pool, actor: Actor, filter: { status?: Or
   return transaction(pool, async (client) => {
     // A coherent list and detail snapshot, including lines, during concurrent edits.
     await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const result = await client.query('SELECT * FROM orders WHERE ($1::text[] IS NULL OR status=ANY($1)) ORDER BY created_at DESC,id LIMIT $2 OFFSET $3', [statuses, filter.limit, filter.offset]);
+    const includeQueue = !filter.status || filter.status === 'confirmado';
+    const orderSql = includeQueue
+      ? `SELECT o.*,q.position AS kitchen_position FROM orders o LEFT JOIN (${waitingQueueSql}) q ON q.id=o.id WHERE ($1::text[] IS NULL OR o.status=ANY($1)) ORDER BY o.created_at DESC,o.id LIMIT $2 OFFSET $3`
+      : `SELECT o.*,NULL::integer AS kitchen_position FROM orders o WHERE ($1::text[] IS NULL OR o.status=ANY($1)) ORDER BY o.created_at DESC,o.id LIMIT $2 OFFSET $3`;
+    const result = await client.query(orderSql, [statuses, filter.limit, filter.offset]);
     if (!result.rowCount) return [];
     const ids=result.rows.map((row:Row)=>row.id);
     const items=(await client.query('SELECT * FROM order_items WHERE order_id=ANY($1::uuid[]) ORDER BY order_id,id',[ids])).rows;

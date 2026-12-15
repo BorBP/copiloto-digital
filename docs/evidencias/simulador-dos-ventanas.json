@@ -1,0 +1,74 @@
+{
+  "kind": "two-desktop-simulator-copilot-test",
+  "startedAt": "2026-11-10T00:28:52.378Z",
+  "realProvidersContacted": false,
+  "dedicatedDatabase": "copiloto_simulador_demo",
+  "cases": [
+    {
+      "name": "Dos ventanas, login y aislamiento del renderer",
+      "status": "passed",
+      "elapsedMs": 1582
+    },
+    {
+      "name": "Cliente envía menú y recibe respuesta real del Copiloto",
+      "status": "passed",
+      "elapsedMs": 1285
+    },
+    {
+      "name": "Pedido genera un solo borrador y conserva precios del servidor",
+      "status": "passed",
+      "elapsedMs": 560
+    },
+    {
+      "name": "Atención confirma, cocina prepara y atención entrega desde UI",
+      "status": "passed",
+      "elapsedMs": 5017
+    },
+    {
+      "name": "Trabajador responde desde Copiloto y el cliente virtual la recibe",
+      "status": "passed",
+      "elapsedMs": 1534
+    },
+    {
+      "name": "ACK perdido y reintento conservan un único mensaje/pedido",
+      "status": "passed",
+      "elapsedMs": 687
+    },
+    {
+      "name": "Desconexión temporal preserva texto y permite recuperar el envío",
+      "status": "passed",
+      "elapsedMs": 541
+    },
+    {
+      "name": "Seis tipos no textuales llegan a revisión sin filtrar sugerencias",
+      "status": "passed",
+      "elapsedMs": 2958
+    },
+    {
+      "name": "Texto malicioso queda inerte, chats separados y sin sesiones persistidas",
+      "status": "passed",
+      "elapsedMs": 261
+    },
+    {
+      "name": "Reabrir conserva campaña y mensajes, exige nueva sesión",
+      "status": "passed",
+      "elapsedMs": 2491
+    }
+  ],
+  "screenshots": [
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/01-chat-conectado.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/02-copiloto-mensajes.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/03-cocina-listo.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/04-respuesta-humana.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/05-adjuntos-revision.png",
+    "tmp/simulator-e2e/a6aaa873-adf9-48bc-9cce-23940648845e/06-reinicio-conservado.png"
+  ],
+  "cleanup": {
+    "simulatorClosed": true,
+    "copilotClosed": true,
+    "proxyClosed": true,
+    "demoApiLeftRunning": true
+  },
+  "status": "passed",
+  "completedAt": "2026-11-10T00:29:12.577Z"
+}

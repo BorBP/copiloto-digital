@@ -1,14 +1,14 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
-  messageCreateSchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
+  messageCreateSchema, simulatedReplySchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
   orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, pilotRunSchema, type Role } from '@copiloto/contracts';
 import { createAuth, type Actor } from './auth.js';
 import { ApiError } from './errors.js';
 import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
 import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
 import { createConversation, listConversations, setConversationMode, createMessage, listMessages,
-  getSettings, updateSettings } from './conversations.js';
+  getSettings, updateSettings, replySimulated } from './conversations.js';
 import { getMetrics, markUsefulResponse } from './measurements.js';
 import { ChannelService, type ChannelOptions } from './channels/service.js';
 import { registerChannelRoutes } from './channels/routes.js';
@@ -170,6 +170,10 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
   app.post('/conversations/:id/messages', attention, async (request, reply) => {
     const result = await createMessage(pool(), idParam(request), parse(messageCreateSchema, request.body));
     return reply.code(result.replayed ? 200 : 201).header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+  app.post('/conversations/:id/reply-simulated', attention, async (request, reply) => {
+    const result = await replySimulated(pool(), request.actor!, idParam(request), parse(simulatedReplySchema, request.body));
+    return reply.code(result.replayed ? 200 : 201).header('Idempotent-Replayed', String(result.replayed)).send(result);
   });
   app.post('/conversations/:id/messages/:messageId/useful-response', attention, async (request) =>
     markUsefulResponse(pool(), request.actor!, idParam(request), idParam(request, 'messageId'), parse(usefulResponseSchema, request.body)));

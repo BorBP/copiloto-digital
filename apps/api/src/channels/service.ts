@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { orderDraftSchema, normalizedInboundSchema, type NormalizedInbound, type AssistantOutput, type Product } from '@copiloto/contracts';
+import { orderDraftSchema, normalizedInboundSchema, assistantOutputSchema, type NormalizedInbound, type AssistantOutput, type Product } from '@copiloto/contracts';
 import type { Actor } from '../auth.js';
 import { fingerprint, transaction } from '../database.js';
 import { ApiError, notFound } from '../errors.js';
@@ -177,10 +177,12 @@ export class ChannelService {
         output = validateAssistantOutput({ intent: 'order', items: input.order.items, deliveryMode: input.order.deliveryMode,
           deliveryAddress: input.order.deliveryAddress ?? null, missingFields: [], requiresHuman: false,
           reason: '', replyDraft: 'Pedido estructurado pendiente de revisión humana.' }, catalog, input.text);
-      } else if (inspectSafety(input.text)) {
-        output = humanOutput(inspectSafety(input.text)!);
+      } else if (inspectSafety(input.text,catalog)) {
+        output = humanOutput(inspectSafety(input.text,catalog)!);
       } else {
-        const providerInput = { text: input.text, catalog, estimatedMinutes: snapshot.settings.estimated_minutes as number | null };
+        const context=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
+        const pendingOrder=context?.success ? context.data : null;
+        const providerInput = { text: input.text, catalog, estimatedMinutes: snapshot.settings.estimated_minutes as number | null, pendingOrder };
         const run = await this.reserveRun(id, providerInput); runId = run.id;
         if (!run.allowed) output = humanOutput('BUDGET_EXCEEDED');
         else {
@@ -191,7 +193,7 @@ export class ChannelService {
               this.provider.generate(providerInput, controller.signal),
               new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('ASSISTANT_TIMEOUT')); }, this.config.llmTimeoutMs); }),
             ]);
-            output = validateAssistantOutput(result.output, catalog, input.text);
+            output = validateAssistantOutput(result.output, catalog, input.text, snapshot.settings.estimated_minutes, pendingOrder);
             await this.pool.query(`UPDATE llm_runs SET status='completed',input_tokens=$2,output_tokens=$3,duration_ms=$4,finished_at=now() WHERE id=$1`,
               [runId, validUsage(result.inputTokens), validUsage(result.outputTokens), Date.now() - started]);
           } catch (error) {
@@ -212,8 +214,16 @@ export class ChannelService {
           if (runId) await client.query("UPDATE llm_runs SET status='cancelled',error_code='AUTOMATION_CHANGED' WHERE id=$1", [runId]);
           return;
         }
+        // Si el borrador provisional cambió mientras respondía el asistente, cancelar
+        // este evento igual que AUTOMATION_CHANGED sin derivar la conversación a humano.
+        if (output.intent === 'order' && (current.conversation.pending_order_version ?? 0) !== (snapshot.conversation.pending_order_version ?? 0)) {
+          await client.query("UPDATE channel_events SET status='cancelled',reason='CONVERSATION_CHANGED',lease_until=NULL,updated_at=now() WHERE id=$1", [id]);
+          if (runId) await client.query("UPDATE llm_runs SET status='cancelled',error_code='CONVERSATION_CHANGED' WHERE id=$1", [runId]);
+          return;
+        }
+        const pendingOrder=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
         const freshCatalog = await readCatalog(client, true);
-        if (!output.requiresHuman) output = validateAssistantOutput(output, freshCatalog, input.text);
+        if (!output.requiresHuman) output = validateAssistantOutput(output, freshCatalog, input.text, current.settings.estimated_minutes, pendingOrder?.success ? pendingOrder.data : null);
         let orderId: string | null = null;
         if (output.intent === 'order' && output.items.length && !output.missingFields.length && output.deliveryMode) {
           const draft = orderDraftSchema.parse({ channel: input.channel, conversationId: row.conversation_id,
@@ -239,6 +249,9 @@ export class ChannelService {
             const saved = await insertDraft(client, technicalActor, draft); orderId = saved.id;
           }
         }
+        const preserveCart=output.requiresHuman&&output.reason==='provider_requested_human'&&this.provider.name==='rules'&&pendingOrder?.success&&pendingOrder.data.items.length>0;
+        if(preserveCart)await client.query('UPDATE conversations SET pending_order_version=pending_order_version+1 WHERE id=$1',[row.conversation_id]);
+        else if(output.intent==='order' || output.requiresHuman)await client.query('UPDATE conversations SET pending_order=$2::jsonb,pending_order_at=CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END,pending_order_epoch=automation_epoch,pending_order_version=pending_order_version+1 WHERE id=$1',[row.conversation_id,output.reason==='collecting_order' && !output.requiresHuman ? JSON.stringify(output) : null]);
         if (output.requiresHuman) await client.query("UPDATE conversations SET mode='human',assigned_to=NULL,automation_epoch=automation_epoch+1,updated_at=now() WHERE id=$1", [row.conversation_id]);
         const suggested = input.mode === 'manual' || output.requiresHuman;
         await client.query(`INSERT INTO outbound_messages(event_id,conversation_id,channel,mode,recipient,body,status,operation_key,conversation_epoch,settings_version,catalog_hash)
@@ -295,7 +308,7 @@ export class ChannelService {
           body: row.body, operationKey: row.operation_key }, controller.signal),
         new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('DELIVERY_TIMEOUT')); }, 10000); })]);
         // A provider acceptance is 'sent', never inferred to be delivered/read.
-        const body = result.state === 'simulated' ? '[SIMULACIÓN · sin envío al proveedor] ' + row.body : row.body;
+        const body = row.body;
         const message = await client.query(`INSERT INTO messages(conversation_id,channel,external_message_id,direction,body)
           VALUES($1,$2,$3,'outbound',$4) RETURNING id`, [row.conversation_id, row.channel, 'outbound:' + id, body]);
         await client.query(`UPDATE outbound_messages SET status=$2,provider_message_id=$3,message_id=$4,updated_at=now() WHERE id=$1`,

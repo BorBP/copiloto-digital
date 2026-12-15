@@ -69,6 +69,8 @@ async function openConversation(customer) {
   await expect(conversation).toHaveCount(1, { timeout: 20000 });
   await conversation.getByRole('button', { name: 'Ver mensajes' }).click();
   await expect(page.locator('.message-panel')).toBeVisible();
+  const prepared = page.locator('.message-group').filter({ has: page.getByText('Respuestas preparadas', { exact: true }) });
+  if (await prepared.getAttribute('open') === null) await prepared.locator('summary').click();
 }
 
 try {

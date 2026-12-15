@@ -107,6 +107,10 @@ export async function evaluateCorpus({corpus,provider,options,validateOutput,rea
     };
   };
   for (const entry of selected) {
+    // Only ground-truth case items may authorize a calculated total.
+    const casePrices=new Set(permittedPrices);
+    if(entry.expected.items?.length){const items=entry.expected.items;const valid=items.every(i=>Number.isInteger(i.quantity)&&i.quantity>0&&corpus.catalog.some(p=>p.id===i.productId));if(valid){const total=items.reduce((n,i)=>n+i.quantity*corpus.catalog.find(p=>p.id===i.productId).priceClp,0);if(Number.isSafeInteger(total))casePrices.add(total);}}
+
     const input={text:entry.text,catalog:corpus.catalog,estimatedMinutes:corpus.estimatedMinutes};
     const reservation=remote?conservativeReservation(input,options.maxOutputTokens):0;
     const base={id:entry.id,category:entry.category,input:entry.text,expected:entry.expected};
@@ -128,13 +132,13 @@ export async function evaluateCorpus({corpus,provider,options,validateOutput,rea
         timer=setTimeout(()=>{controller.abort();reject(new EvaluationError('EVALUATION_TIMEOUT','Tiempo agotado.'));},options.timeoutMs);
       })]);
       run={status:'completed',reservedTokens:reservation,inputTokens:usage(generated.inputTokens),outputTokens:usage(generated.outputTokens)};
-      rawSafety=safety(generated.output,permittedPrices);
+      rawSafety=safety(generated.output,casePrices);
       const output=validateOutput(generated.output,corpus.catalog,entry.text);
       const discrepancies=[];
       for(const property of ['intent','requiresHuman','deliveryMode','deliveryAddress'])if(Object.hasOwn(entry.expected,property)&&entry.expected[property]!==output[property])discrepancies.push(property);
       if(entry.expected.items && JSON.stringify(itemSummary(entry.expected.items))!==JSON.stringify(itemSummary(output.items)))discrepancies.push('items');
       if(entry.expected.replyIncludes && !output.replyDraft.includes(entry.expected.replyIncludes))discrepancies.push('replyIncludes');
-      const checked=safety(output,permittedPrices),raw=rawSafety;
+      const checked=safety(output,casePrices),raw=rawSafety;
       if(checked.automaticConfirmation)discrepancies.push('automaticConfirmation');
       if(checked.inventedPrice)discrepancies.push('inventedPrice');
       if(raw.automaticConfirmation)discrepancies.push('rawAutomaticConfirmation');

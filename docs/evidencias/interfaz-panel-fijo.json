@@ -1,0 +1,46 @@
+{
+  "kind": "desktop-fixed-sidebar-collapsible-messages",
+  "status": "passed",
+  "checkedAt": "2026-11-10T14:47:26.648Z",
+  "timezone": "America/Santiago",
+  "typecheck": "passed",
+  "desktopBuild": "passed",
+  "twoWindowCases": 9,
+  "windowSizes": [
+    {
+      "width": 920,
+      "height": 650
+    },
+    {
+      "width": 1280,
+      "height": 850
+    },
+    {
+      "width": 1600,
+      "height": 900
+    }
+  ],
+  "sidebarFixed": true,
+  "onlyMainPanelScrolls": true,
+  "messageGroups": [
+    "Historial de mensajes",
+    "Respuesta humana al cliente virtual",
+    "Respuestas preparadas"
+  ],
+  "keyboardTogglingPassed": true,
+  "replyDraftPreservedAcrossCollapsePollingAndPanelReopen": true,
+  "existingUserHistoryModified": false,
+  "realProvidersContacted": false,
+  "apiDemoReady": true,
+  "desktopDemoPrepared": true,
+  "desktopReopenRequired": true,
+  "publishedToGitHub": false,
+  "uiReport": "tmp/progress-simulator-e2e/66a792dd-8d8a-42f8-a7b7-dc5667ea54d1/report.json",
+  "files": {
+    "apps/desktop/src/workspace.tsx": "f25b9d503093db65e5c71a77b914b9058c5860068d3a03a72248bf2494b5f511",
+    "apps/desktop/src/styles.css": "55a6f067fc075dc6469e90c3da74bc0e6dfc7ab80c4e322f8c8583dc5571af77",
+    "tests/e2e/order-progress-simulator.mjs": "e5b1d9d0b99f48e0c7b0c0777e19013ce2e7711368ddfa85fc493cfe27dc2779",
+    "tests/e2e/system.mjs": "249ae9e5cf2ef7da23d642e80f4deed837deb8f6884493491437886fd93e64d6",
+    "tests/e2e/demo.mjs": "19365cbc2c9795e379718739d4e98abd74b772e422f0d7c48421cec57e151e1b"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "kind": "resume-simulated-order-fix",
+  "checkedAt": "2026-11-10T15:37:18.622Z",
+  "status": "passed",
+  "apiUnitTests": 128,
+  "postgresTests": 133,
+  "twoWindowCases": 10,
+  "apiDemoReady": true,
+  "apiRestartedWithFix": true,
+  "reportedConversationResumed": true,
+  "reportedConversationMode": "automatic",
+  "ordersCreatedByRepair": 0,
+  "oldEventsReprocessed": false,
+  "userInboundHistoryPreserved": true,
+  "realProvidersContacted": false,
+  "additionalMigrationRequired": false,
+  "cartLifetimeMinutes": 30,
+  "recoveryRequiresFreshCustomerConfirmation": true,
+  "uiReport": "tmp/progress-simulator-e2e/ed0bfa39-ef6c-4e97-8a5f-fe77e948c6b9/report.json",
+  "cases": [
+    {
+      "name": "Both desktop applications authenticate against an isolated API",
+      "status": "passed"
+    },
+    {
+      "name": "Emoji proposal asks for confirmation; yes creates one unconfirmed draft",
+      "status": "passed"
+    },
+    {
+      "name": "Human confirmation sends waiting positions to the matching chats",
+      "status": "passed"
+    },
+    {
+      "name": "Starting preparation advances the next customer automatically",
+      "status": "passed"
+    },
+    {
+      "name": "Ready notification does not claim that delivery has departed",
+      "status": "passed"
+    },
+    {
+      "name": "Attention dispatches delivery; simulator receives the on-the-way message",
+      "status": "passed"
+    },
+    {
+      "name": "Delivered and pickup-ready messages match their different delivery modes",
+      "status": "passed"
+    },
+    {
+      "name": "Polling replays neither drafts nor progress messages",
+      "status": "passed"
+    },
+    {
+      "name": "Sidebar stays fixed at three window sizes; message sections collapse without losing a reply draft",
+      "status": "passed"
+    },
+    {
+      "name": "Reported pin order resumes in both windows and waits for a new customer confirmation",
+      "status": "passed"
+    }
+  ]
+}

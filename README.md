@@ -8,6 +8,51 @@ Aplicación de escritorio Windows para atención, pedidos y cocina, con API y Po
 
 Esta guía prepara **todo en un mismo PC nuevo**, con datos ficticios y sin credenciales externas. El instalador de Copiloto incluye sólo el escritorio: también necesita API y PostgreSQL activos. `127.0.0.1` identifica el PC donde se ejecuta cada componente.
 
+## Funcionalidades incluidas
+
+- Pedidos por conversación: cantidades, plurales, aclaraciones y contexto por cliente durante 30 minutos. Pregunta por información pendiente antes de crear el borrador.
+- Reactivación de chats simulados: recupera una propuesta reciente sin pedido creado, incorpora aclaraciones recibidas durante atención humana y solicita una confirmación nueva. No reprocesa eventos antiguos ni recupera pedidos vencidos o solicitudes que requieren revisión por seguridad.
+- Pedidos con emojis: propone los productos de la carta, consulta variantes ambiguas y espera **«sí, confirmo»** del cliente antes de crear el borrador. La confirmación de Atención para cocina sigue siendo independiente.
+- Cocina y delivery: confirmado → preparando → listo → en reparto → entregado. Atención registra la salida mediante **Enviar a reparto**; los retiros pasan de listo a entregado.
+- En la demostración, el cliente recibe automáticamente su puesto en la fila de espera y los avisos de preparación, pedido listo, salida y entrega. Las filas de pedidos simulados y operativos están separadas. No se comunica seguimiento GPS ni se certifica envío a WhatsApp real.
+- Escritorio con menú lateral fijo y desplazamiento en el panel derecho; historial, respuesta humana y respuestas preparadas en secciones desplegables. Plegar una sección conserva el borrador en edición durante la sesión.
+
+## Demostración conjunta con el simulador
+
+El simulador se publica por separado en [BorBP/simulador-whatsapp-copiloto](https://github.com/BorBP/simulador-whatsapp-copiloto), también privado. No forma parte del instalador ni de la base de datos de Copiloto. Para probar ambas aplicaciones, instalar primero las herramientas del apartado 1 y descargar los repositorios con **estos nombres de carpeta**:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\source" | Out-Null
+Set-Location "$env:USERPROFILE\source"
+git clone https://github.com/BorBP/copiloto-digital.git Copiloto_digital
+git clone https://github.com/BorBP/simulador-whatsapp-copiloto.git Simulador_WhatsApp
+Set-Location .\Copiloto_digital
+node scripts/prepare-local.mjs
+pnpm.cmd install --frozen-lockfile
+docker compose up -d --wait postgres
+pnpm.cmd build
+node scripts/demo-prepare.mjs
+Set-Location ..\Simulador_WhatsApp
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd build
+```
+
+La demo ya está integrada en `main`. Si los clones ya existen, actualizarlos conservando los archivos privados; no repetir `git clone` sobre ellos. La estructura queda así:
+
+```text
+source/
+  Copiloto_digital/
+  Simulador_WhatsApp/
+```
+
+Desde `Simulador_WhatsApp`, abrir **01-Iniciar-API.cmd**, **02-Abrir-Copiloto.cmd** y **03-Abrir-Simulador.cmd**, en ese orden. Mantener la terminal de API abierta; si ya está activa, no iniciar otra. La demostración usa API **3002**, base exclusiva `copiloto_simulador_demo` y el archivo privado `Copiloto_digital/.env.demo`. Las cuentas `demo_atencion`, `demo_cocina` y `demo_admin` se generan con claves aleatorias en ese archivo. Consultarlas sólo localmente e ingresar manualmente en cada ventana; no subir ni compartir `.env.demo`.
+
+Probar «2 🌭 y 1 🍟 y 3 🥤 para retiro», revisar la interpretación y responder «sí, confirmo». Con el catálogo ficticio inicial, el total es **11.700 CLP**. Atención confirma el borrador, Cocina inicia preparación y marca listo; en delivery, Atención registra reparto y entrega. Los avisos llegan al simulador sin escribir otro mensaje. La [guía completa de pruebas](docs/TESTEO_SIMULADOR.md) incluye reintentos, respuesta humana, pausas y límites de los adjuntos.
+
+Para actualizar esta demostración: cerrar las ventanas y la API, actualizar **ambos** clones con `git pull --ff-only`, instalar dependencias desde sus lockfiles, compilar Copiloto, ejecutar `node scripts/demo-prepare.mjs`, compilar el simulador y abrir de nuevo los tres accesos. Cada apertura de `02-Abrir-Copiloto.cmd` compila la interfaz actual; una ventana anterior conserva su copia hasta cerrarla. El procedimiento conserva pedidos, mensajes, cuentas y configuración privada.
+
+El modo habitual de Copiloto usa el puerto **3001** y se instala con los pasos siguientes. No mezclar ese escritorio con la API 3002 de la demostración. Los instaladores de versiones anteriores no se actualizan al hacer `git pull`: usar los accesos desde fuentes o generar un paquete nuevo con el origen de API correspondiente.
+
 ## 1. Instalar herramientas
 
 Usar Windows de 64 bits, procesador **x64**, con virtualización habilitada y recursos suficientes para Docker. El instalador actual de Copiloto es x64. Se recomienda Windows 11 actualizado para esta campaña.
@@ -40,15 +85,15 @@ La cuenta de GitHub del PC necesita acceso al repositorio privado. Git Credentia
 ```powershell
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\source" | Out-Null
 Set-Location "$env:USERPROFILE\source"
-git clone --branch main https://github.com/BorBP/copiloto-digital.git
-Set-Location .\copiloto-digital
+git clone --branch main https://github.com/BorBP/copiloto-digital.git Copiloto_digital
+Set-Location .\Copiloto_digital
 git branch --show-current
 git log -1 --oneline
 ```
 
 Debe mostrar `main`. Usar una carpeta local corta como la del ejemplo. Si el clon ya existe, seguir la sección de actualización y conservar `.env` y los datos. No volver a crear las ramas retiradas para instalar o probar.
 
-Todos los comandos siguientes se ejecutan en la **raíz `copiloto-digital`**, donde están `package.json` y `compose.yaml`.
+Todos los comandos siguientes se ejecutan en la **raíz `Copiloto_digital`**, donde están `package.json` y `compose.yaml`.
 
 ## 3. Preparar configuración y dependencias
 
@@ -78,7 +123,7 @@ docker compose ps
 pnpm.cmd db:migrate
 ```
 
-La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `007_marketplace_reconciliation.sql` para este candidato; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios.
+La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `009_order_progress.sql`; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios. La migración 008 añade el contexto temporal del pedido; la 009 incorpora el estado de reparto y el seguimiento de avisos simulados. Ambas conservan mensajes y pedidos existentes.
 
 ## 5. Cargar productos ficticios
 
@@ -116,7 +161,7 @@ pnpm.cmd --filter @copiloto/api start
 Abrir otra PowerShell y comprobar:
 
 ```powershell
-Set-Location "$env:USERPROFILE\source\copiloto-digital"
+Set-Location "$env:USERPROFILE\source\Copiloto_digital"
 Invoke-RestMethod 'http://127.0.0.1:3001/ready'
 ```
 
@@ -207,6 +252,8 @@ Reiniciar API y escritorio; si se usa instalador, instalar el paquete correspond
 | Falla descarga de Electron | Comprobar conexión/proxy y repetir instalación desde lockfile, conservando seguridad del equipo. |
 
 ## Canales y documentación
+
+Para la demostración con clientes virtuales usar la [guía conjunta del simulador](docs/TESTEO_SIMULADOR.md). El proyecto independiente está en la carpeta hermana `Simulador_WhatsApp`; el perfil del Copiloto utiliza API `127.0.0.1:3002`, base exclusiva y `.env.demo` privado, conservando el entorno habitual. Incluye conversación bidireccional y respuesta humana exclusivamente simulada.
 
 Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede probar pedidos, cocina, catálogo y simulaciones sin accesos externos. La recepción real requiere cuentas, local autorizado, backend HTTPS y mapping; consultar la [guía de conectores](docs/INTEGRACIONES_MARKETPLACES.md).
 

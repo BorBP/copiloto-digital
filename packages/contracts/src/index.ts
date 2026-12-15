@@ -7,7 +7,7 @@ export * from './pilot.js';
 export const channelSchema = z.enum(['whatsapp', 'pedidosya', 'uber_eats', 'manual']);
 export const orderStatusSchema = z.enum([
   'borrador', 'pendiente_revision', 'confirmado', 'preparando', 'listo',
-  'entregado', 'rechazado', 'cancelado',
+  'en_reparto', 'entregado', 'rechazado', 'cancelado',
 ]);
 export const deliveryModeSchema = z.enum(['retiro', 'delivery']);
 export const roleSchema = z.enum(['admin', 'atencion', 'cocina']);
@@ -104,6 +104,14 @@ export const messageCreateSchema = z.object({
   direction: z.enum(['inbound', 'outbound']).default('inbound'),
 }).strict();
 
+// A human reply in a synthetic WhatsApp conversation is a separate operation
+// from registering a message or dispatching a provider-backed response.
+export const simulatedReplySchema = z.object({
+  externalMessageId: z.string().regex(/^human-sim:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+    .transform(value => value.toLowerCase()),
+  body: z.string().trim().min(1).max(4000),
+}).strict();
+
 export const usefulResponseSchema = z.object({
   responseMessageId: uuidSchema,
 }).strict();
@@ -137,6 +145,7 @@ export type ConfirmOrder = z.infer<typeof confirmOrderSchema>;
 export type OrderTransition = z.infer<typeof orderTransitionSchema>;
 export type ConversationCreate = z.infer<typeof conversationCreateSchema>;
 export type MessageCreate = z.infer<typeof messageCreateSchema>;
+export type SimulatedReply = z.infer<typeof simulatedReplySchema>;
 export type UsefulResponse = z.infer<typeof usefulResponseSchema>;
 export type MetricsQuery = z.infer<typeof metricsQuerySchema>;
 export type AssistantSettingsUpdate = z.infer<typeof assistantSettingsSchema>;

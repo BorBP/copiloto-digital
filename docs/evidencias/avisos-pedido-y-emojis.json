@@ -1,0 +1,76 @@
+{
+  "kind": "local-order-progress-and-emoji-release",
+  "checkedAt": "2026-11-10T14:35:17.668Z",
+  "timezone": "America/Santiago",
+  "status": "passed",
+  "sourceCommit": "5511114e3a9b2b87788aaf281f32070899c940bc",
+  "sourceWorkingTreeDirty": true,
+  "publishedToGitHub": false,
+  "migration": "009_order_progress.sql",
+  "unitTests": {
+    "contracts": 25,
+    "api": 126,
+    "desktop": 22,
+    "total": 173
+  },
+  "postgresTests": 125,
+  "twoWindowCases": [
+    {
+      "name": "Both desktop applications authenticate against an isolated API",
+      "status": "passed"
+    },
+    {
+      "name": "Emoji proposal asks for confirmation; yes creates one unconfirmed draft",
+      "status": "passed"
+    },
+    {
+      "name": "Human confirmation sends waiting positions to the matching chats",
+      "status": "passed"
+    },
+    {
+      "name": "Starting preparation advances the next customer automatically",
+      "status": "passed"
+    },
+    {
+      "name": "Ready notification does not claim that delivery has departed",
+      "status": "passed"
+    },
+    {
+      "name": "Attention dispatches delivery; simulator receives the on-the-way message",
+      "status": "passed"
+    },
+    {
+      "name": "Delivered and pickup-ready messages match their different delivery modes",
+      "status": "passed"
+    },
+    {
+      "name": "Polling replays neither drafts nor progress messages",
+      "status": "passed"
+    }
+  ],
+  "uiReport": "tmp/progress-simulator-e2e/aa49f6ce-033e-4bf7-9875-3736df6cc362/report.json",
+  "apiDemoReady": true,
+  "apiDemoUrl": "http://127.0.0.1:3002",
+  "desktopDemoBuilt": true,
+  "desktopReopenRequiredForNewControls": true,
+  "simulatorPackageChangeRequired": false,
+  "existingUserHistoryPreserved": true,
+  "operationalDatabaseModified": false,
+  "realProvidersContacted": false,
+  "scope": "Local simulated WhatsApp order messages. Departure is recorded by attention/admin; no GPS or real provider delivery is claimed.",
+  "files": {
+    "db/migrations/009_order_progress.sql": "6ca9ea9ee3150de19735fa2a7468581b2ba10bcff36be054905758584afb7f0d",
+    "packages/contracts/src/index.ts": "ffc1720b4c2b71201277e8371389e5046bbbeec850aa994d1a841c8af0873e34",
+    "apps/api/src/orders.ts": "5cfbd203a47d45f91e0e36f46afd702b9f36a0ac77f25632898533353fb97412",
+    "apps/api/src/order-progress.ts": "8766b11fee6576851d55911913ebeb49dbbab187884fbc3e6c8fef9f102027fc",
+    "apps/api/src/channels/order-language.ts": "c27cf7d2af2d21d7a1b12c88b3442f98b48dcf6e47a3fd596beb3cc35d71a635",
+    "apps/api/src/channels/assistant.ts": "b2d79589d94e61b1b147f145e7a8b3a67ed592a63e5cbb88dc3135d45a57bd41",
+    "apps/desktop/src/presentation.ts": "0cbd0f1b1ad51331084469c7faae3ab2bd2e3128e33100ebb4332dab1f15e1dc",
+    "apps/desktop/src/workspace.tsx": "dc90b50c62c1f15d50f3b5383472849153b5d2c7f5fee387426ddffaf79a484f",
+    "apps/desktop/src/styles.css": "3b5eb2986aa98eaa84f32cee3aff9d379d736cd6fc13ac0d73835e730cf3fdc5",
+    "apps/api/integration/order-progress.test.ts": "c7cc651cf3e9c41edae472da1345d6cebbe9b41f8e70c4b5f69edc7383b4e599",
+    "apps/api/integration/order-language.test.ts": "7416a26a9a4fa167ff3e27d63f2d5a63dd5e5d3cd3f2dff1ed61ea24a5902343",
+    "apps/api/test/order-emoji.test.ts": "93463d6db93ca39e16092b0ba3d0ac77c85be3b07a64d4fed035cd3e32f5f4ac",
+    "tests/e2e/order-progress-simulator.mjs": "528009506246b048a4fa943a3a21fb644421edcfaea8040ade3724fdf3b9d43a"
+  }
+}

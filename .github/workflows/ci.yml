@@ -45,6 +45,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Validate isolated demonstration configuration
+        run: node --test scripts/demo-config.test.mjs
       - run: pnpm security:dependencies
       - run: pnpm db:migrate
       - run: pnpm db:seed

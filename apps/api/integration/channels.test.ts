@@ -191,7 +191,7 @@ test('channel inbox, assistant controls and outbox preserve PostgreSQL integrity
     assert.equal((await pool.query('SELECT status FROM orders WHERE id=$1', [sampleDraftId])).rows[0].status, 'borrador');
   });
 
-  await t.test('manual output stays suggested and simulated dispatch creates one clearly marked outbound message', async () => {
+  await t.test('manual output stays suggested and simulated dispatch keeps clean text and simulation metadata', async () => {
     const manual = await process(service, input({ mode: 'manual' }));
     const suggestion = await outbox(manual); assert.equal(suggestion.status, 'suggested');
     await assert.rejects(service.dispatch(suggestion.id), apiError(409, 'MANUAL_SUGGESTION'));
@@ -201,7 +201,7 @@ test('channel inbox, assistant controls and outbox preserve PostgreSQL integrity
     const sent = await service.dispatch(pending.id); assert.equal(sent.status, 'simulated');
     const replay = await service.dispatch(pending.id); assert.equal(replay.status, 'simulated'); assert.equal(replay.attempts, 1);
     const messages = await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND direction='outbound'", [simulated.conversationId]);
-    assert.equal(messages.rowCount, 1); assert.match(messages.rows[0].body, /SIMULACIÓN/);
+    assert.equal(messages.rowCount, 1); assert.equal(messages.rows[0].body, pending.body); assert.equal(sent.mode, 'simulated');
   });
 
   await t.test('takeover followed by resume invalidates an assistant result already in flight', async () => {

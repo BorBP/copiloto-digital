@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-10",
+  "kind": "natural-order-conversation-fix",
+  "status": "passed",
+  "apiTests": 115,
+  "postgresNodeReportedTests": 115,
+  "apiReady": true,
+  "schema": "008_conversation_order_context.sql",
+  "existingDemoHistoryPreserved": true,
+  "realProvidersContacted": false,
+  "cases": [
+    "Quantity-bearing orders take precedence over menu categories",
+    "Plural handrolls, papas and bebidas aliases mapped against catalog",
+    "350 and 350ml refinements replace the same beverage quantity",
+    "Unas papas requests a numeric portion quantity",
+    "Pending order survives service restart for 30 minutes",
+    "Separate customers and expired contexts do not share carts",
+    "Complete explicit request replaces unfinished cart",
+    "One draft and one dispatch after replay; human confirmation remains required"
+  ]
+}
