@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Api, ApiError, WriteQueue, type Write } from './api';
 import { pendingStore } from './recovery';
 import type {
@@ -893,6 +893,17 @@ function MarketplacePanel({
     return () => onDirtyChange(false);
   }, [reject, reconciliation, onDirtyChange]);
   useEffect(() => {
+    if (!reject && !reconciliation) return;
+    // Permite cerrar modales por teclado sin esperar un clic en el botón de salida.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || disabled) return;
+      if (reconciliation) setReconciliation(null);
+      else if (reject) setReject(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [reject, reconciliation, disabled]);
+  useEffect(() => {
     let active = true,
       loading = false;
     setCommands([]);
@@ -1360,6 +1371,15 @@ function CloseOrderDialog({
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const submitting = useRef(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !disabled && !submitting.current) closeRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [disabled]);
   return (
     <div className="modal-backdrop">
       <section
@@ -1440,6 +1460,15 @@ function HistoryDialog({
   const [rows, setRows] = useState<OrderHistory[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   useEffect(() => {
     let active = true;
     void api
@@ -1596,6 +1625,7 @@ function ConversationPanel({
   const [copyError, setCopyError] = useState('');
   const [copyNotice, setCopyNotice] = useState('');
   const [usefulSelections, setUsefulSelections] = useState<Record<string, string>>({});
+  const replyInputId = useId();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     panel.current?.scrollIntoView({ block: 'start' });
@@ -1814,9 +1844,10 @@ function ConversationPanel({
             {conversation.mode !== 'human' && (
               <p className="small-text">Toma la conversación para responder al cliente virtual.</p>
             )}
-            <label htmlFor={`human-reply-${conversation.id}`}>Respuesta simulada</label>
+            {/* useId evita colisiones de id entre conversaciones y mantiene la asociación estática del label */}
+            <label htmlFor={replyInputId}>Respuesta simulada</label>
             <textarea
-              id={`human-reply-${conversation.id}`}
+              id={replyInputId}
               maxLength={4000}
               rows={3}
               disabled={disabled || conversation.mode !== 'human'}
