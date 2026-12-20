@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { access, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import {seedSushiCatalog} from './demo-sushi-catalog.mjs';
 import { root, demoFile, demoDatabase, demoMarker, fixedEnvironment, Pool, parse, DemoError,
   readRootConfiguration, localDatabaseUrl, validateDemoConfiguration, childEnvironment, assertDemoMarker, reportFailure } from './demo-lib.mjs';
 
@@ -56,6 +57,7 @@ async function prepare() {
   let usersCreated = 0;
   try {
     await assertDemoMarker(pool);
+    await seedSushiCatalog(pool);
     for (const [prefix, role, displayName] of [['ATTENTION', 'atencion', 'Atención · Demo'], ['KITCHEN', 'cocina', 'Cocina · Demo'], ['ADMIN', 'admin', 'Administración · Demo']]) {
       const username = config[`DEMO_${prefix}_USERNAME`]; const password = config[`DEMO_${prefix}_PASSWORD`];
       const prior = await pool.query('SELECT password_hash,role,active FROM users WHERE username=$1', [username]);

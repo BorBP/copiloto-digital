@@ -13,9 +13,13 @@ Esta guía prepara **todo en un mismo PC nuevo**, con datos ficticios y sin cred
 - Pedidos por conversación: cantidades, plurales, aclaraciones y contexto por cliente durante 30 minutos. Pregunta por información pendiente antes de crear el borrador.
 - Reactivación de chats simulados: recupera una propuesta reciente sin pedido creado, incorpora aclaraciones recibidas durante atención humana y solicita una confirmación nueva. No reprocesa eventos antiguos ni recupera pedidos vencidos o solicitudes que requieren revisión por seguridad.
 - Pedidos con emojis: propone los productos de la carta, consulta variantes ambiguas y espera **«sí, confirmo»** del cliente antes de crear el borrador. La confirmación de Atención para cocina sigue siendo independiente.
-- Cocina y delivery: confirmado → preparando → listo → en reparto → entregado. Atención registra la salida mediante **Enviar a reparto**; los retiros pasan de listo a entregado.
-- En la demostración, el cliente recibe automáticamente su puesto en la fila de espera y los avisos de preparación, pedido listo, salida y entrega. Las filas de pedidos simulados y operativos están separadas. No se comunica seguimiento GPS ni se certifica envío a WhatsApp real.
+- [Alergias en pedidos](docs/ALERGIAS_PEDIDOS.md): pregunta antes de crear el borrador, excluye productos que coincidan con la alergia declarada y solicita confirmar el resumen recalculado. Atención revisa ingredientes y contaminación cruzada con cocina; la alerta se conserva en el pedido.
+- [Pedidos sin ingredientes](docs/PERSONALIZACION_PEDIDOS.md): responde a «sin tomate», «sin cebolla» o «sin queso crema», conserva las indicaciones por producto y pide confirmar el resumen. No cambia el precio del catálogo y pregunta a qué producto aplicarlas cuando hay ambigüedad.
+- Atención confirma el pedido y registra la recepción del dinero con **Pagado** en **Pedidos → Cobro y entrega**. Cocina puede iniciar la preparación después de esa confirmación. Atención registra la salida a reparto y la entrega. En retiros, el pedido pasa de Listo a Entregado.
+- Copiloto emite sonidos distintos para un pedido nuevo y una solicitud de atención humana. Cocina recibe el aviso de pedido cuando el pago habilita la preparación. El botón **Sonidos activos** permite silenciar las alertas. Si Windows ofrece una voz local en español, el sonido se acompaña con una frase breve.
+- En la demostración, el cliente recibe su puesto en la fila de espera al confirmar el pago y luego recibe los avisos de preparación, pedido listo, salida y entrega. Las filas de pedidos simulados y operativos se gestionan por separado.
 - Escritorio con menú lateral fijo y desplazamiento en el panel derecho; historial, respuesta humana y respuestas preparadas en secciones desplegables. Plegar una sección conserva el borrador en edición durante la sesión.
+- Catálogo para sushi: Administración crea y edita productos, categorías, composición, piezas y precio final. Permite archivar/restaurar y configurar promociones a precio fijo con vigencia opcional; cocina y atención mantienen el control de agotados.
 
 ## Demostración conjunta con el simulador
 
@@ -51,7 +55,7 @@ source/
 
 Desde `Simulador_WhatsApp`, abrir **01-Iniciar-API.cmd**, **02-Abrir-Copiloto.cmd** y **03-Abrir-Simulador.cmd**, en ese orden. Mantener la terminal de API abierta; si ya está activa, no iniciar otra. La demostración usa API **3002**, base exclusiva `copiloto_simulador_demo` y el archivo privado `Copiloto_digital/.env.demo`. Las cuentas `demo_atencion`, `demo_cocina` y `demo_admin` se generan con claves aleatorias en ese archivo. Consultarlas sólo localmente e ingresar manualmente en cada ventana; no subir ni compartir `.env.demo`.
 
-Probar «2 🌭 y 1 🍟 y 3 🥤 para retiro», revisar la interpretación y responder «sí, confirmo». Con el catálogo ficticio inicial, el total es **11.700 CLP**. Atención confirma el borrador, Cocina inicia preparación y marca listo; en delivery, Atención registra reparto y entrega. Los avisos llegan al simulador sin escribir otro mensaje. La [guía completa de pruebas](docs/TESTEO_SIMULADOR.md) incluye reintentos, respuesta humana, pausas y límites de los adjuntos.
+La demo incluye rolls, handrolls, nigiri, entradas y promociones de sushi. Probar «quiero 1 promo de 30 piezas para retiro»: la promoción clásica inicial cuesta **13.900 CLP**. También se puede enviar «1 🍱 para retiro», escoger la promoción ofrecida y confirmar la interpretación. Los precios son ficticios y Administración puede cambiarlos desde Catálogo. Atención confirma el borrador, Cocina inicia preparación y marca listo; en delivery, Atención registra reparto y entrega. Los avisos llegan al simulador sin escribir otro mensaje. La [guía completa de pruebas](docs/TESTEO_SIMULADOR.md) incluye reintentos, respuesta humana, pausas y límites de los adjuntos.
 
 Para actualizar esta demostración: cerrar las ventanas y la API, actualizar **ambos** clones con `git pull --ff-only`, instalar dependencias desde sus lockfiles, compilar Copiloto, ejecutar `node scripts/demo-prepare.mjs`, compilar el simulador y abrir de nuevo los tres accesos. Cada apertura de `02-Abrir-Copiloto.cmd` compila la interfaz actual; una ventana anterior conserva su copia hasta cerrarla. El procedimiento conserva pedidos, mensajes, cuentas y configuración privada.
 
@@ -127,7 +131,7 @@ docker compose ps
 pnpm.cmd db:migrate
 ```
 
-La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `009_order_progress.sql`; las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios. La migración 008 añade el contexto temporal del pedido; la 009 incorpora el estado de reparto y el seguimiento de avisos simulados. Ambas conservan mensajes y pedidos existentes.
+La base debe aparecer `healthy`. Las migraciones se aplican en orden hasta `012_order_payment_confirmation.sql`. Las ya aplicadas muestran `Sin cambios`. El volumen conserva los datos entre reinicios. La migración 012 registra la confirmación de recepción del dinero, su fecha y el usuario responsable. Los pedidos entregados antes de la actualización aparecen como **Sin registro de pago**.
 
 ## 5. Cargar productos ficticios
 
@@ -201,9 +205,9 @@ Ingresar como `atencion`, `cocina` o `admin`, usando la contraseña creada en el
 | Orden | Usuario | Acción | Resultado esperado |
 |---:|---|---|---|
 | 1 | Atención | Crear pedido de retiro y guardar borrador. | Se conserva; todavía no aparece en cocina. |
-| 2 | Atención | Editar cantidades, revisar importe y confirmar. | Total recalculado y pedido confirmado. |
+| 2 | Atención | Editar cantidades, revisar el importe, confirmar el pedido y pulsar **Pagado** al recibir el dinero. | Total recalculado y preparación habilitada. |
 | 3 | Cocina | Cerrar sesión anterior, ingresar como cocina, preparar y marcar listo. | Acciones limitadas al rol. |
-| 4 | Atención | Ingresar nuevamente y marcar entregado. | Estado final e historial conservados. |
+| 4 | Atención | Pulsar **Marcar entregado** cuando se entregue el pedido. | Estado final, confirmación de pago y responsable en el historial. |
 | 5 | Atención | Crear otro borrador y rechazarlo con motivo. | Rechazado con historial, sin preparación. |
 | 6 | Atención/admin | Agotar un producto y tratar de confirmar un borrador que lo contenga. | Confirmación bloqueada hasta resolver disponibilidad. |
 | 7 | Atención | Abrir formulario, detener API con `Ctrl+C` en su terminal y volver a iniciarla. | Desconexión visible, sin afirmar guardado; recuperación al regresar API. |
@@ -270,6 +274,7 @@ Los proveedores reales y LLM remoto están desactivados por defecto. El PC puede
 - [Revisión de seguridad, correcciones y pruebas de ataque](docs/SEGURIDAD_SISTEMA.md).
 - [Operación, respaldo y backend HTTPS](docs/OPERACION_CIERRE.md).
 - [API y permisos](docs/API_BORIS.md).
+- [Catálogo editable de sushi y promociones](docs/CATALOGO_SUSHI.md).
 - [Escritorio y otra dirección de API](apps/desktop/README.md).
 - [Plan de cierre de Boris](docs/PLAN_CIERRE_BORIS_DOS_TRAMOS.md).
 - [Pruebas integrales](docs/PRUEBA_INTEGRAL.md).

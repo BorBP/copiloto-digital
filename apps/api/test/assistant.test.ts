@@ -16,6 +16,7 @@ test('assistant schema rejects prices, statuses and unexpected model properties'
       (error: AssistantProviderError) => error.code === 'INVALID_ASSISTANT_OUTPUT');
   }
   assert.throws(() => validateAssistantOutput({ ...draft(), items: [{ ...draft().items[0], unitPriceClp: 1 }] }, catalog, 'pedido'));
+  assert.equal(validateAssistantOutput(draft({allergy:{status:'none',allergens:[],excludedProductIds:[],catalogVersion:''}}),catalog,'pedido').allergy,undefined,'The model cannot invent an allergy declaration.');
 });
 
 test('unknown products, unavailable products and ingredient notes require human review', () => {

@@ -132,12 +132,19 @@ test('ten simulated channel orders reach delivery only after human confirmation'
     status(kitchenAfter, 200); assert.equal(kitchenAfter.json().find((item: { id: string }) => item.id === orderId)?.status, 'confirmado');
     for (const next of ['preparando', 'listo', 'entregado'] as const) {
       const role = next === 'entregado' ? 'atencion' : 'cocina';
+      if (next === 'preparando') {
+        const payment = await app.inject({ method: 'POST', url: `/orders/${orderId}/payment`, headers: headers('atencion'),
+          payload: { expectedVersion: current.version, idempotencyKey: randomUUID() } });
+        status(payment, 200);
+        current = payment.json();
+        assert.equal(current.paymentConfirmation.confirmedBy, actorIds.atencion);
+      }
       const transition = await app.inject({ method: 'PATCH', url: `/orders/${orderId}/status`, headers: headers(role),
         payload: { status: next, expectedVersion: current.version, idempotencyKey: randomUUID() } });
       status(transition, 200); current = transition.json();
       assert.equal(current.status, next); assert.equal(current.totalClp, 6000); humanTransitions++;
     }
-    assert.equal(current.version, 5);
+    assert.equal(current.version, 6);
     const historyResponse = await app.inject({ method: 'GET', url: `/orders/${orderId}/history`, headers: headers('atencion') });
     status(historyResponse, 200);
     const history = historyResponse.json();
@@ -155,7 +162,7 @@ test('ten simulated channel orders reach delivery only after human confirmation'
     const outgoing = await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND external_message_id=$2", [event.conversationId,'outbound:'+outbox[0].id]);
     assert.equal(outgoing.rowCount, 1); assert.match(outgoing.rows[0].body, /borrador para revisión/); assert.doesNotMatch(outgoing.rows[0].body, /\[SIMULACIÓN/);
     const progress=await pool.query("SELECT body FROM messages WHERE conversation_id=$1 AND external_message_id LIKE 'outbound:order-status:%'",[event.conversationId]);
-    assert.equal(progress.rowCount,channel==='whatsapp'?4:0);
+    assert.equal(progress.rowCount,channel==='whatsapp'?5:0);
     assert.equal((await pool.query('SELECT count(*)::int AS count FROM orders WHERE idempotency_key=$1', [event.id])).rows[0].count, 1);
   }
 

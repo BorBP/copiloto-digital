@@ -2,11 +2,11 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { availabilityUpdateSchema, confirmOrderSchema, conversationCreateSchema, loginSchema,
   messageCreateSchema, simulatedReplySchema, orderDraftSchema, orderDraftUpdateSchema, orderStatusSchema,
-  orderTransitionSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, pilotRunSchema, type Role } from '@copiloto/contracts';
+  orderTransitionSchema, orderPaymentConfirmationSchema, productCreateSchema, productUpdateSchema, assistantSettingsSchema, usefulResponseSchema, metricsQuerySchema, pilotRunSchema, type Role } from '@copiloto/contracts';
 import { createAuth, type Actor } from './auth.js';
 import { ApiError } from './errors.js';
 import { createProduct, listProducts, updateAvailability, updateProduct } from './catalog.js';
-import { createOrder, updateDraft, confirmOrder, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
+import { createOrder, updateDraft, confirmOrder, confirmOrderPayment, listOrders, readOrder, orderHistory, transitionOrder } from './orders.js';
 import { createConversation, listConversations, setConversationMode, createMessage, listMessages,
   getSettings, updateSettings, replySimulated } from './conversations.js';
 import { getMetrics, markUsefulResponse } from './measurements.js';
@@ -130,7 +130,7 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
     return reply.code(204).send();
   });
   app.get('/products', all, async () => listProducts(pool()));
-  app.post('/products', admin, async (request, reply) => reply.code(201).send(await createProduct(pool(), parse(productCreateSchema, request.body))));
+  app.post('/products', admin, async (request, reply) => reply.code(201).send(await createProduct(pool(), parse(productCreateSchema, request.body),request.actor!)));
   app.patch('/products/:id', admin, async (request) => updateProduct(pool(), idParam(request), parse(productUpdateSchema, request.body)));
   app.patch('/products/:id/availability', all, async (request) => updateAvailability(pool(), idParam(request), parse(availabilityUpdateSchema, request.body)));
 
@@ -148,6 +148,10 @@ export function registerRoutes(app: FastifyInstance, database?: Pool, channelOpt
   app.patch('/orders/:id', attention, async (request) => updateDraft(pool(), request.actor!, idParam(request), parse(orderDraftUpdateSchema, request.body)));
   app.post('/orders/:id/confirm', attention, async (request, reply) => {
     const result = await confirmOrder(pool(), request.actor!, idParam(request), parse(confirmOrderSchema, request.body));
+    return reply.header('Idempotent-Replayed', String(result.replayed)).send(result.data);
+  });
+  app.post('/orders/:id/payment', { preHandler: permit('atencion') }, async (request, reply) => {
+    const result = await confirmOrderPayment(pool(), request.actor!, idParam(request), parse(orderPaymentConfirmationSchema, request.body));
     return reply.header('Idempotent-Replayed', String(result.replayed)).send(result.data);
   });
   app.patch('/orders/:id/status', all, async (request, reply) => {

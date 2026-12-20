@@ -1,4 +1,4 @@
-import type { Channel, OrderStatus, Product, Role } from '@copiloto/contracts';
+import type { Channel, OrderStatus, Product, Role, AllergyContext } from '@copiloto/contracts';
 
 export type { Channel, OrderStatus, Product, Role };
 export interface User { id: string; username: string; displayName: string; role: Role }
@@ -9,11 +9,13 @@ export interface Order {
   deliveryMode: 'retiro' | 'delivery'; deliveryAddress: string | null; notes: string;
   totalClp: number; version: number; createdAt: string; confirmedAt: string | null;
   estimatedMinutes: number | null;
+  paymentConfirmation?: { confirmedAt: string; confirmedBy: string; confirmedByName: string } | null;
   kitchenPosition?: number | null;
+  allergy?:AllergyContext|null;
   dispatchedAt?: string | null;
   marketplace?: { id: string; storeId: string; externalOrderId: string; externalStatus: string; acceptanceStatus: string;
     currency: string; moneyScale: number; totalAmount: number; financialMismatch: boolean; reviewRequired: boolean };
-  items: { productId: string; productName: string; unitPriceClp: number; quantity: number; notes: string }[];
+  items: { productId: string; productName: string; unitPriceClp: number; quantity: number; notes: string;description?:string;pieces?:number|null }[];
 }
 export interface Conversation {
   id: string; channel: Channel; externalCustomerId: string; mode: 'automatic' | 'human';

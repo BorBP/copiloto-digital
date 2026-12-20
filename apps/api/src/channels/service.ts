@@ -8,6 +8,8 @@ import { getOrder, insertDraft } from '../orders.js';
 import { createRulesProvider, createOpenAIProvider, inspectSafety, validateAssistantOutput, type AssistantProvider } from './assistant.js';
 import { createTransport, ChannelAdapterError, type ChannelTransport } from './adapters.js';
 import { readChannelConfig, type ChannelConfig } from './config.js';
+import {readProducts} from '../catalog-data.js';
+import {allergyOrder} from './allergies.js';
 
 type Row = Record<string, any>;
 export interface ChannelOptions { config?: ChannelConfig; provider?: AssistantProvider; transport?: ChannelTransport }
@@ -26,12 +28,9 @@ const outboundSelect = `SELECT o.*, r.status AS receipt_status FROM outbound_mes
   (SELECT status FROM channel_receipts WHERE channel=o.channel AND provider_message_id=o.provider_message_id
    ORDER BY CASE status WHEN 'read' THEN 4 WHEN 'delivered' THEN 3 WHEN 'failed' THEN 2 ELSE 1 END DESC LIMIT 1) r ON o.mode='live'`;
 async function readCatalog(client: Pool | PoolClient, lock = false): Promise<Product[]> {
-  const result = await client.query(`SELECT id,sku,name,price_clp AS "priceClp",available,version,updated_at AS "updatedAt"
-    FROM products ORDER BY id LIMIT 101 ${lock ? 'FOR SHARE' : ''}`);
-  if (result.rowCount! > 100) throw new Error('CATALOG_LIMIT');
-  return result.rows as Product[];
+  return readProducts(client,true,lock);
 }
-const catalogHash = (products: Product[]) => fingerprint(products.map(({ id, name, priceClp, available, version }) => ({ id, name, priceClp, available, version })));
+const catalogHash = (products: Product[]) => fingerprint(products.map(({ id, name, priceClp, available, version,saleStatus }) => ({ id, name, priceClp, available, version,saleStatus })));
 
 async function gate(client: PoolClient, conversationId: string) {
   // Every dispatch, finalization and handover takes settings before conversation.
@@ -172,16 +171,18 @@ export class ChannelService {
       }
       const input = row.payload as NormalizedInbound;
       const catalog = await readCatalog(this.pool);
+      const context=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
+      const pendingOrder=context?.success ? context.data : null;
+      const allergyOutput=!input.order?allergyOrder(input.text,catalog,pendingOrder,snapshot.settings.estimated_minutes):null;
       let output: AssistantOutput;
-      if (input.order) {
+      if(allergyOutput)output=allergyOutput;
+      else if (input.order) {
         output = validateAssistantOutput({ intent: 'order', items: input.order.items, deliveryMode: input.order.deliveryMode,
           deliveryAddress: input.order.deliveryAddress ?? null, missingFields: [], requiresHuman: false,
           reason: '', replyDraft: 'Pedido estructurado pendiente de revisión humana.' }, catalog, input.text);
       } else if (inspectSafety(input.text,catalog)) {
         output = humanOutput(inspectSafety(input.text,catalog)!);
       } else {
-        const context=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
-        const pendingOrder=context?.success ? context.data : null;
         const providerInput = { text: input.text, catalog, estimatedMinutes: snapshot.settings.estimated_minutes as number | null, pendingOrder };
         const run = await this.reserveRun(id, providerInput); runId = run.id;
         if (!run.allowed) output = humanOutput('BUDGET_EXCEEDED');
@@ -217,9 +218,11 @@ export class ChannelService {
         if(output.intent==='order' && (current.conversation.pending_order_version??0)!==(snapshot.conversation.pending_order_version??0))throw new Error('CONVERSATION_CHANGED');
         const pendingOrder=snapshot.conversation.pending_order_at && new Date(snapshot.conversation.pending_order_at).getTime()>Date.now()-30*60*1000 && String(snapshot.conversation.pending_order_epoch)===String(snapshot.conversation.automation_epoch) ? assistantOutputSchema.safeParse(snapshot.conversation.pending_order) : null;
         const freshCatalog = await readCatalog(client, true);
-        if (!output.requiresHuman) output = validateAssistantOutput(output, freshCatalog, input.text, current.settings.estimated_minutes, pendingOrder?.success ? pendingOrder.data : null);
+        if (!output.requiresHuman) output = (!input.order?allergyOrder(input.text,freshCatalog,pendingOrder?.success?pendingOrder.data:null,current.settings.estimated_minutes):null) ?? validateAssistantOutput(output, freshCatalog, input.text, current.settings.estimated_minutes, pendingOrder?.success ? pendingOrder.data : null);
+        if(!input.order&&output.intent==='order'&&!output.requiresHuman&&!output.allergy)
+          output=allergyOrder('',freshCatalog,output,current.settings.estimated_minutes)??humanOutput('ALLERGY_WORKFLOW_REQUIRED');
         let orderId: string | null = null;
-        if (output.intent === 'order' && output.items.length && !output.missingFields.length && output.deliveryMode) {
+        if (!output.requiresHuman && output.intent === 'order' && output.items.length && !output.missingFields.length && output.deliveryMode) {
           const draft = orderDraftSchema.parse({ channel: input.channel, conversationId: row.conversation_id,
             ...(input.order ? { externalOrderId: input.mode === 'live' ? input.order.externalOrderId : input.mode + ':' + fingerprint(input.order.externalOrderId) } : {}),
             idempotencyKey: id, deliveryMode: output.deliveryMode,
@@ -240,7 +243,7 @@ export class ChannelService {
             }
           }
           if (!orderId) {
-            const saved = await insertDraft(client, technicalActor, draft); orderId = saved.id;
+            const saved = await insertDraft(client, technicalActor, draft,output.allergy?.status==='declared'?output.allergy:undefined); orderId = saved.id;
           }
         }
         const preserveCart=output.requiresHuman&&output.reason==='provider_requested_human'&&this.provider.name==='rules'&&pendingOrder?.success&&pendingOrder.data.items.length>0;

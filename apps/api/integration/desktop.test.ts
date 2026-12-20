@@ -139,6 +139,10 @@ test('desktop Api and WriteQueue complete the human-confirmed kitchen workflow o
   await assert.rejects(kitchen.request(`/orders/${draft.id}/confirm`, 'POST', {
     expectedVersion: edited.version, idempotencyKey: randomUUID(),
   }), forbidden);
+  const paymentPath = `/orders/${draft.id}/payment`;
+  await assert.rejects(kitchen.request(paymentPath, 'POST', { expectedVersion: edited.version, idempotencyKey: randomUUID() }), forbidden);
+  await assert.rejects(attention.request(paymentPath, 'POST', { expectedVersion: edited.version, idempotencyKey: randomUUID() }),
+    (error: unknown) => error instanceof ApiError && error.code === 'ORDER_NOT_READY_FOR_PAYMENT');
 
   const confirmed = await queue.run<SavedOrder>(attention, {
     path: `/orders/${draft.id}/confirm`, method: 'POST',
@@ -154,8 +158,23 @@ test('desktop Api and WriteQueue complete the human-confirmed kitchen workflow o
 
   const preparingStatus = nextStatus(confirmed, 'cocina');
   assert.equal(preparingStatus, 'preparando');
-  const preparing = await kitchen.request<SavedOrder>(`/orders/${draft.id}/status`, 'PATCH', {
+  const paymentInput = { expectedVersion: confirmed.version, idempotencyKey: randomUUID() };
+  await assert.rejects(kitchen.request(paymentPath, 'POST', paymentInput), forbidden);
+  await assert.rejects(kitchen.request(`/orders/${draft.id}/status`, 'PATCH', {
     status: preparingStatus, expectedVersion: confirmed.version, idempotencyKey: randomUUID(),
+  }), (error: unknown) => error instanceof ApiError && error.code === 'PAYMENT_CONFIRMATION_REQUIRED');
+  const [paid, retry] = await Promise.all([
+    attention.request<SavedOrder>(paymentPath, 'POST', paymentInput),
+    attention.request<SavedOrder>(paymentPath, 'POST', { ...paymentInput, idempotencyKey: randomUUID() }),
+  ]);
+  assert.equal(paid.status, 'confirmado');
+  assert.equal(paid.version, confirmed.version + 1);
+  assert.ok(paid.paymentConfirmation?.confirmedAt);
+  assert.equal(paid.paymentConfirmation.confirmedBy, actors.atencion);
+  assert.deepEqual(retry.paymentConfirmation, paid.paymentConfirmation);
+  assert.deepEqual((await attention.request<SavedOrder>(paymentPath, 'POST', paymentInput)).paymentConfirmation, paid.paymentConfirmation);
+  const preparing = await kitchen.request<SavedOrder>(`/orders/${draft.id}/status`, 'PATCH', {
+    status: preparingStatus, expectedVersion: paid.version, idempotencyKey: randomUUID(),
   });
   assert.equal(preparing.status, 'preparando');
   assert.ok(preparing.preparingAt);
@@ -180,7 +199,8 @@ test('desktop Api and WriteQueue complete the human-confirmed kitchen workflow o
   });
   assert.equal(delivered.status, 'entregado');
   assert.ok(delivered.deliveredAt);
-  assert.equal(delivered.version, 6);
+  assert.equal(delivered.version, 7);
+  assert.deepEqual(delivered.paymentConfirmation, paid.paymentConfirmation);
   assert.equal(nextStatus(delivered, 'atencion'), null);
   const history = await attention.request<{ toStatus: string; actorId: string }[]>(`/orders/${draft.id}/history`);
   assert.deepEqual(history.map((change) => change.toStatus), ['borrador', 'confirmado', 'preparando', 'listo', 'entregado']);
@@ -189,7 +209,7 @@ test('desktop Api and WriteQueue complete the human-confirmed kitchen workflow o
   const stored = await pool.query('SELECT status,total_clp,version FROM orders WHERE id=$1', [draft.id]);
   assert.equal(stored.rows[0].status, 'entregado');
   assert.equal(Number(stored.rows[0].total_clp), 5250);
-  assert.equal(stored.rows[0].version, 6);
+  assert.equal(stored.rows[0].version, 7);
 });
 
 function forbidden(error: unknown): boolean {

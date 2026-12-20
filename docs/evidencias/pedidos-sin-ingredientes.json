@@ -1,0 +1,91 @@
+{
+  "kind": "automatic-ingredient-omissions",
+  "status": "passed",
+  "checkedAt": "2026-11-10T19:54:12.316Z",
+  "totalUnitTests": 196,
+  "apiUnitTests": 149,
+  "postgresTests": 147,
+  "twoWindowCases": 14,
+  "finalFocusedAllergyAndOmissionTests": 19,
+  "typecheck": "passed",
+  "apiBuild": "passed",
+  "demoApiReady": true,
+  "questionOrder": "Allergy declaration before customer confirmation",
+  "testedExample": "quiero un completo sin tomate para retiro",
+  "examplePriceClp": 2800,
+  "originalProductRetained": true,
+  "kitchenLineNotes": "Sin tomate",
+  "allergyStillSeparate": true,
+  "ambiguousTargetAsksClarification": true,
+  "noNewMigration": true,
+  "userCatalogChanged": false,
+  "userHistoryModified": false,
+  "realProvidersContacted": false,
+  "limitations": "Only known ingredient exclusions in pending carts; additions, recipe substitutions and unclear per-unit differences remain with staff. Products must exist and be available.",
+  "cases": [
+    {
+      "name": "Both desktop applications authenticate against an isolated API",
+      "status": "passed"
+    },
+    {
+      "name": "Emoji proposal asks for confirmation; yes creates one unconfirmed draft",
+      "status": "passed"
+    },
+    {
+      "name": "Human confirmation sends waiting positions to the matching chats",
+      "status": "passed"
+    },
+    {
+      "name": "Starting preparation advances the next customer automatically",
+      "status": "passed"
+    },
+    {
+      "name": "Ready notification does not claim that delivery has departed",
+      "status": "passed"
+    },
+    {
+      "name": "Attention dispatches delivery; simulator receives the on-the-way message",
+      "status": "passed"
+    },
+    {
+      "name": "Delivered and pickup-ready messages match their different delivery modes",
+      "status": "passed"
+    },
+    {
+      "name": "Polling replays neither drafts nor progress messages",
+      "status": "passed"
+    },
+    {
+      "name": "Sidebar stays fixed at three window sizes; message sections collapse without losing a reply draft",
+      "status": "passed"
+    },
+    {
+      "name": "Attention tabs isolate panels, support keyboard navigation and preserve an unsaved order",
+      "status": "passed"
+    },
+    {
+      "name": "Reported pin order resumes in both windows and waits for a new customer confirmation",
+      "status": "passed"
+    },
+    {
+      "name": "Admin edits sushi catalog, creates and schedules offers, and the chat orders the current promotion",
+      "status": "passed"
+    },
+    {
+      "name": "Allergy question excludes affected sushi and staff must acknowledge before kitchen",
+      "status": "passed"
+    },
+    {
+      "name": "A complete without tomato is answered automatically and its instruction reaches kitchen",
+      "status": "passed"
+    }
+  ],
+  "files": {
+    "apps/api/src/channels/omissions.ts": "8ac1c4f5afeaca7bfe5bdf7c49a638ff11ea525478315f82485c9fc4bfb38794",
+    "apps/api/src/channels/allergies.ts": "c059d031d5caa0d2d51888ae3c95308e80faa1e650aa8f7620e06c86f96daede",
+    "apps/api/src/channels/order-language.ts": "f502064f9e04209bdcbad403b338fea4ac97336c0a47ac8b7f47a70864cd5a2e",
+    "apps/api/test/omissions.test.ts": "7787da17388fb0f42f6482c6a23fcf5adc77d2a62aece564aa4a04b23f285f43",
+    "apps/api/integration/allergies.test.ts": "b4fa1e7544f9ed8b986d03994adb5bc22c7913e1c1bf48061bcfc8ec68fafd91",
+    "tests/e2e/order-progress-simulator.mjs": "89b59fac474e2a78a343c06f5cf3f4112369dbe027ec57861fbe5c8b6de159d3"
+  }
+}

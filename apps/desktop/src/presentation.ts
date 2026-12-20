@@ -19,7 +19,7 @@ export function providerMoney(amount: number | null, scale: number | null, curre
     typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return 'Importe pendiente de consulta';
   return new Intl.NumberFormat('es-CL', { style: 'currency', currency }).format(amount / scale);
 }
-export function nextStatus(order: Pick<Order, 'status'> & Partial<Pick<Order,'deliveryMode'>>, role: Role): OrderStatus | null {
+export function nextStatus(order: Pick<Order, 'status'> & Partial<Pick<Order,'deliveryMode'>>, role: Role): 'preparando' | 'listo' | 'en_reparto' | 'entregado' | null {
   if (order.status === 'confirmado') return 'preparando';
   if (order.status === 'preparando') return 'listo';
   if (order.status === 'listo' && role !== 'cocina') return order.deliveryMode==='delivery'?'en_reparto':'entregado';

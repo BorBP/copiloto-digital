@@ -54,6 +54,7 @@ function mentionedProducts(text: string, catalog: Product[]): Product[] {
 }
 
 function catalogAnswer(text: string, catalog: Product[], estimatedMinutes: number | null = null): string | null {
+  catalog=catalog.filter(p=>p.active!==false&&!['scheduled','expired','archived'].includes(p.saleStatus??''));
   const value = normalize(text);
   if (isOrderRequest(text,catalog)) return null;
   const mentioned = mentionedProducts(value, catalog);
@@ -68,16 +69,19 @@ function catalogAnswer(text: string, catalog: Product[], estimatedMinutes: numbe
   if (!mentioned.length && !/\b\d+\b/.test(value) && /(?:hacen|tienen|hay|como funciona|puedo pedir).*(?:delivery|despacho|domicilio)|(?:delivery|retiro|para llevar)[?!. ]*$/.test(value))
     return 'Puedes solicitar retiro en el local o delivery.\n\nPara delivery, incluye tu dirección completa. El equipo confirmará cobertura, costo y disponibilidad antes de aceptar el pedido.';
   const recommendation = /recomiend|recomendacion|que (?:me sugieres|puedo comer)/.test(value);
-  const faq = recommendation || /\b(?:precio|precios|cuanto|cuesta|cuestan|vale|valen|carta|menu|catalogo|disponible|disponibles|disponibilidad|tienen|hay|venden|opciones|agotad\w*|bebidas|handrolls|completos)\b/.test(value);
-  if (!faq || !catalog.length) return null;
+  const promotions=/\b(?:promos?|promociones?|ofertas?)\b/.test(value);
+  const faq = promotions||recommendation || /\b(?:precio|precios|cuanto|cuesta|cuestan|vale|valen|carta|menu|catalogo|disponible|disponibles|disponibilidad|tienen|hay|venden|opciones|agotad\w*|bebidas|handrolls|completos|sushi|rolls?|nigiris?|sashimi|gyozas?)\b/.test(value);
+  if(!faq)return null;
+  if(!catalog.length)return 'Por ahora no hay productos o promociones disponibles en la carta. El equipo puede ayudarte a revisar las opciones del local.';
   const general = /\b(?:carta|menu|catalogo|opciones|precios|productos)\b|que.*(?:tienen|venden)|que hay/.test(value);
-  const category = /\bbebidas?\b/.test(value) ? /bebida|agua|jugo|gaseosa/ : /\bhandrolls?\b/.test(value) ? /handroll/ : /\bcompletos?\b/.test(value) ? /completo/ : null;
-  if (!mentioned.length && !general && !category && !recommendation) return null;
-  let selected = mentioned.length ? mentioned : category ? catalog.filter(p=>category.test(normalize(p.name))) : catalog;
+  const category = /\bbebidas?\b/.test(value) ? /bebida|agua|jugo|gaseosa/ : /\bhandrolls?\b/.test(value) ? /handroll/ : /\bcompletos?\b/.test(value) ? /completo/ : /\b(?:sushi|rolls?)\b/.test(value)?/roll|sushi|nigiri|sashimi/:/\bgyozas?\b/.test(value)?/gyoza/:null;
+  if (!mentioned.length && !general && !category && !recommendation&&!promotions) return null;
+  let selected = mentioned.length ? mentioned : promotions?catalog.filter(p=>p.isPromotion):category ? catalog.filter(p=>category.test(normalize(p.name))) : catalog;
+  if(promotions&&!selected.length)return 'Por ahora no hay promociones disponibles. Puedes consultar nuestra carta de sushi.';
   if (recommendation) selected = selected.filter(p=>p.available).slice(0,3);
   if (!selected.length) return 'Por ahora no encuentro opciones disponibles en esa categoría. Puedes consultar la carta completa o pedir ayuda al equipo.';
   const available=selected.filter(p=>p.available), unavailable=selected.filter(p=>!p.available);
-  const line=(p:Product)=>'• '+displayName(p.name)+' — '+money(p.priceClp);
+  const line=(p:Product)=>'• '+displayName(p.name)+(p.isPromotion?' · Promoción':'')+' — '+money(p.priceClp)+(p.description?'\n  '+p.description.slice(0,280):'');
   const blocks=[recommendation?'Estas son algunas opciones disponibles:':mentioned.length?'Esto es lo que tenemos registrado:':'Nuestra carta'];
   if(available.length) blocks.push(available.slice(0,15).map(line).join('\n'));
   if(unavailable.length) blocks.push('Por ahora agotado:\n'+unavailable.slice(0,15).map(p=>'• '+displayName(p.name)).join('\n'));
@@ -95,6 +99,8 @@ export function validateAssistantOutput(raw: unknown, catalog: Product[], text: 
   const safety = inspectSafety(text,catalog);
   if (safety) return handoff(safety);
   const output = needsEmojiInterpretation(text,pendingOrder)?collectOrder(text,catalog,pendingOrder):parsed.data;
+  // Allergy state comes only from the deterministic server workflow.
+  delete output.allergy;
   if (output.items.some((item) => !catalog.some((product) => product.id.toLowerCase() === item.productId))) return handoff('unknown_product');
   if (output.items.some((item) => item.notes.trim())) return handoff('special_request');
   if (output.items.some((item) => !catalog.find((product) => product.id.toLowerCase() === item.productId)?.available)) return handoff('product_unavailable');

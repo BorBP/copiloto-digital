@@ -1,0 +1,32 @@
+{
+  "kind": "editable-sushi-catalog",
+  "checkedAt": "2026-11-10T18:49:08.163Z",
+  "status": "passed",
+  "apiUnitTests": 130,
+  "postgresTests": 141,
+  "twoWindowCases": 11,
+  "simulatorTests": 6,
+  "typecheck": "passed",
+  "build": "passed",
+  "migration": "010_sushi_catalog.sql",
+  "demoCatalogApplied": true,
+  "newFictitiousProducts": 8,
+  "legacyFictitiousProductsArchived": 3,
+  "ordersAndMessagesDeleted": false,
+  "bothApplicationsRelaunched": true,
+  "apiDemoReady": true,
+  "realProvidersContacted": false,
+  "pricing": "fixed final CLP per product or promotion",
+  "stock": "explicit availability per product or combo; no ingredient inventory",
+  "uiReport": "tmp/progress-simulator-e2e/ae2d7553-3640-409a-9fc7-d70c40f5eb74/report.json",
+  "files": {
+    "db/migrations/010_sushi_catalog.sql": "8c65a6b6f8be956194ef46ac671cfef44cb4b8038eb698d55343dd3bf2ee04b3",
+    "apps/api/src/catalog.ts": "e04ec97d4821ba1f55cfc7a12a8ccd763200822ce4b92ce1bdf523bee8501717",
+    "apps/api/src/catalog-data.ts": "161065b73002231ba5567b52d2665ccd518ae27bd41ac9c18dbd0463467d3d95",
+    "apps/api/src/orders.ts": "4029d94e2a6c4e36d493265c503c06ec23d09c9159778af7c96bb8dc4b05998c",
+    "apps/desktop/src/catalog-panel.tsx": "069ca85ab19e99cab68626d06b867d66e822b5ab565aeb09724ca9a7b7119e0a",
+    "apps/desktop/src/workspace.tsx": "376d745b81ef11cd88e44763abad0d2079775e4521552f07491ee8792514ea84",
+    "apps/api/integration/catalog-promotions.test.ts": "09bc0026ecae8553da930ac191dfd52db704032453fb891367c7f6f77da4b395",
+    "scripts/demo-sushi-catalog.mjs": "ff1bdb55ca34dd08a6a7ca310cbb4f7cf5ffc91158cc3c7ade5f363fb59e27ea"
+  }
+}

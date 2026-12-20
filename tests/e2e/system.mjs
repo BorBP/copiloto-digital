@@ -124,8 +124,10 @@ try {
     await page.getByRole('button', { name: 'Guardar cambios y recalcular' }).click();
     await expect(card(mainReference)).toContainText('10.000');
     await card(mainReference).getByRole('button', { name: /Confirmar pedido/ }).click();
-    await expect(card(mainReference)).toHaveCount(0);
+    await expect(card(mainReference)).toContainText('Pago pendiente');
     assert.equal((await orderByReference(mainReference)).confirmedBy, system.users.atencion.id);
+    await card(mainReference).getByRole('button', { name: 'Pagado', exact: true }).click();
+    await expect.poll(async () => (await orderByReference(mainReference)).paymentConfirmation?.confirmedBy).toBe(system.users.atencion.id);
   });
   await step('S05', 'Cocina recibe solo confirmados, prepara y marca listo sin permiso de entrega', async () => {
     await logout(); await login('cocina');
@@ -136,13 +138,19 @@ try {
     await card(mainReference).getByRole('button', { name: 'Marcar listo' }).click();
     await expect(card(mainReference)).toContainText('Listo');
     await expect(card(mainReference).getByRole('button', { name: 'Marcar entregado' })).toHaveCount(0);
+    await expect(card(mainReference).getByRole('button', { name: 'Pagado', exact: true })).toHaveCount(0);
+    await expect(card(mainReference)).toContainText('Pago confirmado');
     await shot('03-cocina-listo');
   });
   await step('S06', 'Atención entrega con historial y precios persistidos', async () => {
-    await logout(); await login('atencion'); await view('Cocina');
+    await logout(); await login('atencion'); await view('Atención');
+    await page.getByRole('tab', { name: /Pedidos/ }).click();
+    await expect(card(mainReference)).toContainText('Pago confirmado');
     await card(mainReference).getByRole('button', { name: 'Marcar entregado' }).click();
+    await view('Cocina');
     await expect(card(mainReference)).toContainText('Entregado');
     const saved = await orderByReference(mainReference); assert.equal(saved.status, 'entregado'); assert.equal(saved.totalClp, 10000);
+    assert.equal(saved.paymentConfirmation.confirmedBy, system.users.atencion.id);
     const history = await system.request('GET', `/orders/${mainId}/history`, undefined, adminToken);
     assert.deepEqual(history.map(row => row.toStatus), ['borrador', 'confirmado', 'preparando', 'listo', 'entregado']);
     await shot('04-entregado');

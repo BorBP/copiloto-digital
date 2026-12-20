@@ -2,6 +2,12 @@ import type {AssistantOutput,Product} from '@copiloto/contracts';
 const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const esc=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const clean=(s:string)=>s.replace(/\s*\((?:demo|simulacion|simulación|prueba)\)/gi,'').trim();
+function insertQuantity(value:string,pattern:string,quantity:number,name:string){
+  let folded='',offset=0;const offsets:{start:number;end:number}[]=[];
+  for(const character of value){const text=character.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();for(let i=0;i<text.length;i++)offsets.push({start:offset,end:offset+character.length});folded+=text;offset+=character.length;}
+  const match=new RegExp('(?:'+pattern.replace(/ /g,'\\s+')+')','u').exec(folded);if(!match)return value;
+  return value.slice(0,offsets[match.index].start)+quantity+' '+clean(name)+value.slice(offsets[match.index+match[0].length-1].end);
+}
 const quantities:Record<string,number>={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
 const amount='[0-9]{1,3}|unos|unas|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez';
 const deliveryClarification=/^(?:solo era para referenciar el pedido a|lo quiero(?: para)?|el pedido es(?: para)?|es(?: para)?|prefiero|quiero(?: para)?|era(?: para)?)\s+(retiro|delivery|a domicilio|para llevar)[.!? ]*$/;
@@ -22,13 +28,24 @@ function orderText(text:string,catalog:Product[],pending?:AssistantOutput|null){
 }
 function names(p:Product,catalog:Product[]){
   const n=norm(clean(p.name));const patterns=[esc(n)];
+  const base=n.replace(/ \d+ (?:piezas?|unidades?)$/,'');
+  if(base!==n&&catalog.filter(other=>norm(clean(other.name)).replace(/ \d+ (?:piezas?|unidades?)$/,'')===base).length===1){patterns.push(esc(base));if(base.startsWith('roll '))patterns.push('rolls? '+esc(base.slice(5)));}
+  if(n.startsWith('roll '))patterns.push('rolls? '+esc(n.slice(5)));
+  if(base==='roll vegetariano')patterns.push('rolls? vegetarian[oa]s?(?: '+p.pieces+' piezas)?');
+  if(p.isPromotion&&p.pieces&&catalog.filter(other=>other.isPromotion&&other.pieces===p.pieces).length===1)
+    patterns.push('(?:promos?|promocion(?:es)?|combos?) (?:de )?'+p.pieces+'(?: ?piezas)?');
   if(n.startsWith('handroll de '))patterns.push('handrolls? de '+esc(n.slice(12)));
   if(n==='handroll vegetariano')patterns.push('handrolls? vegetarian[oa]s?');
   if(n.startsWith('completo '))patterns.push('completos? '+n.slice(9).split(' ').map(w=>esc(w)+'s?').join(' '));
+  if(n.startsWith('completo ')&&catalog.filter(other=>norm(clean(other.name)).startsWith('completo ')).length===1)patterns.push('completos?');
   if(n==='papas fritas'&&catalog.filter(p=>norm(clean(p.name)).startsWith('papas')).length===1)patterns.push('(?:porciones? de )?papas(?: fritas)?');
   const beverage=/^bebida ([0-9]+) ml$/.exec(n);
   if(beverage){patterns.push('bebidas? (?:de )?'+beverage[1]+'(?: ?ml)?');if(catalog.filter(p=>/^bebida\b/.test(norm(clean(p.name)))).length===1)patterns.push('bebidas?');}
   return patterns.sort((a,b)=>b.length-a.length).join('|');
+}
+export function productMentions(text:string,catalog:Product[]){
+  const value=norm(clean(text));
+  return catalog.flatMap(product=>[...value.matchAll(new RegExp('(?:^|[^\\p{L}\\p{N}])('+names(product,catalog)+')(?=$|[^\\p{L}\\p{N}])','gu'))].map(match=>({productId:product.id,index:match.index+match[0].length-match[1].length,end:match.index+match[0].length}))).sort((a,b)=>a.index-b.index||b.end-a.end);
 }
 export function isOrderRequest(text:string,catalog:Product[]){
   const value=orderText(text,catalog);
@@ -98,10 +115,10 @@ function collectTextOrder(text:string,catalog:Product[],pending?:AssistantOutput
 
 const emojiFamilies:Record<string,RegExp>={
   '🌭':/^completo\b/,'🍟':/^papas fritas$/,'🥤':/^bebida\b/,'💧':/^agua\b/,
-  '🍣':/^(?:handroll|sushi|maki|nigiri)\b/,'🍔':/^hamburguesa\b/,'🍕':/^pizza\b/,
+  '🍣':/^(?:roll|handroll|sushi|maki|nigiri)\b/,'🍱':/^(?:promo|combo|tabla)\b/,'🍔':/^hamburguesa\b/,'🍕':/^pizza\b/,
   '🥪':/^sandwich\b/,'🥟':/^empanada\b/,'🌯':/^(?:burrito|wrap)\b/,
 };
-const decorative=/[👍👌😊🙂😋🤤🙏❤👋✅]|\uFE0F/gu;
+const decorative=/[👍👌😊🙂😋🤤🙏❤👋✅🥢]|\uFE0F/gu;
 export function needsEmojiInterpretation(text:string,pending?:AssistantOutput|null){
   if(/\b(?:menu|carta|catalogo|precio|precios|cuanto cuesta|cuanto vale|disponibilidad)\b/.test(norm(text)))return false;
   return /\p{Extended_Pictographic}|[0-9]\uFE0F?\u20E3/u.test(text)||!!pending?.missingFields.some(f=>f==='emojiConfirmation'||f==='resumeConfirmation'||f.startsWith('emojiChoice:'));
@@ -155,7 +172,7 @@ export function collectOrder(text:string,catalog:Product[],pending?:AssistantOut
     const options=familyProducts(String.fromCodePoint(parseInt(code,16)));
     const selected=(options.length?options:catalog).filter(p=>new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+names(p,catalog)+')(?=$|[^\\p{L}\\p{N}])','u').test(norm(value)));
     if(selected.length===1&&(choices.size===1||options.length>0)){
-      if(!new RegExp('\\b(?:'+amount+')\\s').test(norm(value)))value=value.replace(new RegExp('(?:'+names(selected[0],catalog)+')','iu'),quantity+' '+clean(selected[0].name));
+      if(!new RegExp('(?:^|[^\\p{L}\\p{N}])(?:'+amount+')\\s+(?:'+names(selected[0],catalog)+')(?=$|[^\\p{L}\\p{N}])','u').test(norm(value)))value=insertQuantity(value,names(selected[0],catalog),quantity,selected[0].name);
       choices.delete(code);
       resolvedChoice=true;
     }

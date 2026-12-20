@@ -1,0 +1,91 @@
+{
+  "kind": "allergy-question-and-product-exclusion",
+  "status": "passed",
+  "checkedAt": "2026-11-10T19:36:49.659Z",
+  "apiUnitTests": 141,
+  "totalUnitTests": 188,
+  "postgresTests": 146,
+  "twoWindowCases": 13,
+  "typecheck": "passed",
+  "build": "passed",
+  "modelCannotInventDeclaration": true,
+  "questionBeforeConversationalDraft": true,
+  "wholeProductExclusion": true,
+  "emptyOrderPrevented": true,
+  "customerConfirmationRequiredAfterExclusion": true,
+  "allergyReviewRequiredBeforeKitchen": true,
+  "allergySurvivesDraftEdits": true,
+  "liveCatalogRechecked": true,
+  "allergyWarningVisibleInKitchen": true,
+  "migration": "011_order_allergies.sql",
+  "demoMigrationApplied": true,
+  "apiDemoReady": true,
+  "userHistoryModified": false,
+  "realProvidersContacted": false,
+  "scope": "Conversational text orders; structured marketplace and manual order intake retain their existing staff review.",
+  "limitations": "Exclusion uses declared allergens and recorded name/composition. Unmatched products are not certified allergen-free; staff must review ingredients and cross-contact.",
+  "cases": [
+    {
+      "name": "Both desktop applications authenticate against an isolated API",
+      "status": "passed"
+    },
+    {
+      "name": "Emoji proposal asks for confirmation; yes creates one unconfirmed draft",
+      "status": "passed"
+    },
+    {
+      "name": "Human confirmation sends waiting positions to the matching chats",
+      "status": "passed"
+    },
+    {
+      "name": "Starting preparation advances the next customer automatically",
+      "status": "passed"
+    },
+    {
+      "name": "Ready notification does not claim that delivery has departed",
+      "status": "passed"
+    },
+    {
+      "name": "Attention dispatches delivery; simulator receives the on-the-way message",
+      "status": "passed"
+    },
+    {
+      "name": "Delivered and pickup-ready messages match their different delivery modes",
+      "status": "passed"
+    },
+    {
+      "name": "Polling replays neither drafts nor progress messages",
+      "status": "passed"
+    },
+    {
+      "name": "Sidebar stays fixed at three window sizes; message sections collapse without losing a reply draft",
+      "status": "passed"
+    },
+    {
+      "name": "Attention tabs isolate panels, support keyboard navigation and preserve an unsaved order",
+      "status": "passed"
+    },
+    {
+      "name": "Reported pin order resumes in both windows and waits for a new customer confirmation",
+      "status": "passed"
+    },
+    {
+      "name": "Admin edits sushi catalog, creates and schedules offers, and the chat orders the current promotion",
+      "status": "passed"
+    },
+    {
+      "name": "Allergy question excludes affected sushi and staff must acknowledge before kitchen",
+      "status": "passed"
+    }
+  ],
+  "files": {
+    "db/migrations/011_order_allergies.sql": "6406d205470a72d3d252a4d90e20c0b966196bae4ce3bb4c1263c4902bb1401f",
+    "apps/api/src/channels/allergies.ts": "2eecf3c7bb35de9e09d47ad80ed20861de702dcbb2ddf4f3f3c84fba09f6d333",
+    "apps/api/src/channels/service.ts": "23a7df9e7b1d0ecede9d9d9029a121571872bc0360b099497940f01ae7d45f63",
+    "apps/api/src/orders.ts": "aa62049bd4fe86919e1cb70f07800d6db1e6c7822363565019a5e14ced2427cf",
+    "apps/desktop/src/catalog-panel.tsx": "5616fb739f1a419d9189158932aeb5f20f8b32993f460a31d21827769a2e78c8",
+    "apps/desktop/src/workspace.tsx": "3abfc85304dfa00946be477f859c3ef01d5398238f78232abc0d228c996a5466",
+    "apps/api/integration/allergies.test.ts": "d9188cbfee6d3ae5c15c40d1d9f82709324e499817deb7237c3fae99f0c12468",
+    "tests/e2e/order-progress-simulator.mjs": "b90ecd28f72e0b7bd1be44bd89812f89039ecbb66c7a32ab89b1d20283206dbb"
+  }
+}

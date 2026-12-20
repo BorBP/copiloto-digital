@@ -29,6 +29,13 @@ export const normalizedInboundSchema = z.object({
 }).strict();
 
 // The model may propose a draft, never prices, totals, SQL or confirmation state.
+export const allergyContextSchema = z.object({
+  status: z.enum(['unknown','none','declared']),
+  allergens: z.array(z.string().trim().min(1).max(80)).max(20),
+  excludedProductIds: z.array(canonicalUuid).max(100),
+  catalogVersion: z.string().max(100).default(''),
+}).strict();
+export type AllergyContext = z.infer<typeof allergyContextSchema>;
 export const assistantOutputSchema = z.object({
   intent: z.enum(['faq', 'order', 'human', 'unknown']),
   items: z.array(channelOrderItemSchema).max(100),
@@ -38,6 +45,7 @@ export const assistantOutputSchema = z.object({
   requiresHuman: z.boolean(),
   reason: z.string().trim().max(1000),
   replyDraft: z.string().trim().max(4000),
+  allergy: allergyContextSchema.optional(),
 }).strict();
 
 export type NormalizedInbound = z.infer<typeof normalizedInboundSchema>;

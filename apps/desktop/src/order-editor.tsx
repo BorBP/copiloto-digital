@@ -47,7 +47,7 @@ export function OrderEditor({ order, products, conversations, disabled, onSave, 
     {mode === 'delivery' && <label>Dirección<input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} required /></label>}</div>
     <div className="editor-items">{items.map((item, index) => <div className="editor-line" key={index}>
       <label>Producto {index + 1}<select required value={item.productId} onChange={(e) => update(index, { productId: e.target.value })}>
-        <option value="">Seleccionar producto</option>{products.map((p) => <option key={p.id} value={p.id} disabled={!p.available && p.id !== item.productId}>{p.name} · {money(p.priceClp)}{p.available ? '' : ' · Agotado'}</option>)}</select></label>
+        <option value="">Seleccionar producto</option>{products.filter(p=>p.active!==false||p.id===item.productId).map((p) => <option key={p.id} value={p.id} disabled={!p.available && p.id !== item.productId}>{p.name} · {money(p.priceClp)}{p.available ? '' : ' · No disponible'}</option>)}</select></label>
       <label>Cantidad {index + 1}<input type="number" min={1} max={100} step={1} required value={item.quantity || ''} onChange={(e) => update(index, { quantity: Number(e.target.value) })} /></label>
       <label>Observaciones {index + 1}<input value={item.notes} maxLength={500} placeholder="Ej. sin tomate" onChange={(e) => update(index, { notes: e.target.value })} /></label>
       <button type="button" aria-label={`Quitar producto ${index + 1}`} disabled={items.length === 1} onClick={() => setItems((rows) => rows.filter((_, i) => i !== index))}>Quitar</button>

@@ -5,6 +5,10 @@ import type { Channel, ChannelEvent, Conversation, MarketplaceCommand, Marketpla
 import { age, canCloseOrder, channels, editable, kitchenStatuses, money, nextStatus, providerMoney, shortId, statuses } from './presentation';
 import { OrderEditor } from './order-editor';
 import { MetricsPanel } from './metrics-panel';
+import {CatalogPanel} from './catalog-panel';
+import { AttentionTabs, type AttentionTab } from './attention-tabs';
+import { paymentEligibleOrderStatuses } from '@copiloto/contracts';
+import { useOperationalAlerts } from './operational-alerts';
 
 type View = 'atencion' | 'cocina' | 'catalogo' | 'metricas';
 const navigation: { id: View; title: string; mark: string }[] = [
@@ -17,6 +21,7 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   api: Api; user: User; expired: boolean; onUnauthorized: () => void; onLogout: () => Promise<void>;
 }) {
   const [view, setView] = useState<View>(user.role === 'cocina' ? 'cocina' : 'atencion');
+  const [attentionTab, setAttentionTab] = useState<AttentionTab>('pedidos');
   const [data, setData] = useState<Snapshot>(empty);
   const [connected, setConnected] = useState(false);
   const [updated, setUpdated] = useState<string | null>(null);
@@ -36,6 +41,7 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   const [historyOrder, setHistoryOrder] = useState<Order | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   const [marketplaceDirty, setMarketplaceDirty] = useState(false);
+  const [catalogDirty,setCatalogDirty]=useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const replyDirty = Object.values(replyDrafts).some(value => value.length > 0);
   const reading = useRef<number | null>(null);
@@ -43,6 +49,7 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   const sessionError = useRef(onUnauthorized);
   sessionError.current = onUnauthorized;
   const attention = user.role !== 'cocina';
+  const sounds = useOperationalAlerts(data, connected && !expired, user.role);
   const describe = (cause: unknown) => cause instanceof ApiError
     ? `${cause.message}${cause.status === 409 ? ' Actualiza y revisa los datos antes de volver a guardar; si estabas editando, cierra y abre el borrador para cargar su versión actual.' : ''}${cause.requestId ? ` Referencia: ${cause.requestId}` : ''}`
     : cause instanceof Error ? cause.message : 'No se pudo completar la operación.';
@@ -76,7 +83,7 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
   }, [refresh, expired]);
 
   useEffect(() => {
-    const state = { dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty, pending: !!queue.current.pending, running: busy };
+    const state = { dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty || catalogDirty, pending: !!queue.current.pending, running: busy };
     window.copiloto?.setCloseState(state);
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!state.dirty && !state.pending && !state.running) return;
@@ -84,13 +91,13 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
     };
     window.addEventListener('beforeunload', beforeUnload);
     return () => { window.removeEventListener('beforeunload', beforeUnload); window.copiloto?.setCloseState({ dirty: false, pending: false, running: false }); };
-  }, [busy, editing, closingOrder, marketplaceDirty, replyDirty]);
+  }, [busy, editing, closingOrder, marketplaceDirty, replyDirty,catalogDirty]);
 
   async function write(request?: Write, onSaved?: (result: unknown) => void): Promise<boolean> {
     if (queue.current.running || expired) return false;
     generation.current++;
     setBusy(true); setError(''); setNotice('');
-    window.copiloto?.setCloseState({ dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty, pending: true, running: true });
+    window.copiloto?.setCloseState({ dirty: editing !== undefined || closingOrder !== null || marketplaceDirty || replyDirty || catalogDirty, pending: true, running: true });
     const target = request ?? queue.current.pending;
     try {
       const result = await queue.current.run(api, request);
@@ -116,76 +123,126 @@ export function Workspace({ api, user, expired, onUnauthorized, onLogout }: {
 
   const disabled = busy || !!queue.current.pending || !!queue.current.recoveryError || !connected || expired;
   const pending = data.orders.filter(editable);
-  const filteredOrders = pending.filter((order) => filter === 'all' || order.channel === filter);
+  const matchesChannel = (order: Order) => filter === 'all' || order.channel === filter;
+  const filteredOrders = pending.filter(matchesChannel);
+  const finalizingOrders = data.orders.filter(order => matchesChannel(order) &&
+    paymentEligibleOrderStatuses.includes(order.status) && (order.status !== 'preparando' || !order.paymentConfirmation));
+  const closedOrders = data.orders.filter(order => ['entregado', 'rechazado', 'cancelado'].includes(order.status) && matchesChannel(order));
   const filteredConversations = data.conversations.filter((item) => filter === 'all' || item.channel === filter);
   const failedEvents = data.channelEvents.filter(event => ['failed', 'human_required'].includes(event.status) && (filter === 'all' || event.channel === filter));
-  const transition = (order: Order) => {
-    const status = nextStatus(order, user.role);
-    if (status) void write({ path: `/orders/${order.id}/status`, method: 'PATCH', body: { status, expectedVersion: order.version, idempotencyKey: crypto.randomUUID() } });
+  const confirmPayment = (order: Order) => {
+    void write({ path: `/orders/${order.id}/payment`, method: 'POST',
+      body: { expectedVersion: order.version, idempotencyKey: crypto.randomUUID() } });
   };
+  const orderActions = (order: Order, station: 'atencion' | 'cocina') => <OrderProgressActions order={order} role={user.role} disabled={disabled} station={station}
+    onPayment={station === 'atencion' && user.role === 'atencion' ? () => confirmPayment(order) : undefined}
+    onTransition={status => void write({ path: `/orders/${order.id}/status`, method: 'PATCH',
+      body: { status, expectedVersion: order.version, idempotencyKey: crypto.randomUUID() } })} />;
   const activeConversation = data.conversations.find((item) => item.id === conversation?.id) ?? conversation;
 
   return <div className="app-shell">
     <aside className="sidebar"><div className="brand"><span className="brand-icon" aria-hidden="true">C</span><span>Copiloto<span className="brand-subtitle">DIGITAL</span></span></div>
       <p className="sidebar-label">ESPACIO DE TRABAJO</p><nav aria-label="Navegación principal">{navigation.filter((item) => attention || !['atencion', 'metricas'].includes(item.id)).map((item) => <button key={item.id} className={`nav-item ${view === item.id ? 'active' : ''}`} aria-current={view === item.id ? 'page' : undefined} onClick={() => setView(item.id)}><span className="nav-mark" aria-hidden="true">{item.mark}</span>{item.title}</button>)}</nav>
       <div className="sidebar-footer"><strong>{user.displayName}</strong><span className="sidebar-footer-note">{user.role === 'admin' ? 'Administración' : user.role === 'cocina' ? 'Cocina' : 'Atención'}</span>
-        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined || marketplaceDirty || replyDirty} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
+        <button className="logout" disabled={busy || !!queue.current.pending || editing !== undefined || marketplaceDirty || replyDirty || catalogDirty} onClick={async () => { setBusy(true); try { await onLogout(); } catch (cause) { setError(describe(cause)); setBusy(false); } }}>Cerrar sesión</button>
       </div>
     </aside>
-    <main className="main-content" tabIndex={0} aria-label="Contenido de Copiloto Digital"><header className="page-header"><div><p className="eyebrow">OPERACIÓN DEL LOCAL</p><h1>{navigation.find((item) => item.id === view)?.title}</h1><p className="page-intro">Cada pedido revisado. Cada paso a la vista.</p></div>
-      <div className="connection"><span className={`badge ${connected ? 'badge-success' : 'badge-warning'}`} role="status">{connected ? 'Conectado' : 'Sin conexión · datos sin actualizar'}</span><span className="small-text">{updated ? `Última lectura ${updated}` : 'Esperando al servidor'}</span><button disabled={refreshing || busy} onClick={() => void refresh()}>{refreshing ? 'Actualizando…' : 'Actualizar'}</button></div></header>
+    <main className={`main-content ${view === 'atencion' ? 'attention-main' : ''}`} tabIndex={0} aria-label="Contenido de Copiloto Digital"><header className="page-header"><div><p className="eyebrow">OPERACIÓN DEL LOCAL</p><h1>{navigation.find((item) => item.id === view)?.title}</h1><p className="page-intro">Cada pedido revisado. Cada paso a la vista.</p></div>
+      <div className="connection"><span className={`badge ${connected ? 'badge-success' : 'badge-warning'}`} role="status">{connected ? 'Conectado' : 'Sin conexión · datos sin actualizar'}</span><span className="small-text">{updated ? `Última lectura ${updated}` : 'Esperando al servidor'}</span><div className="card-actions"><button type="button" aria-pressed={!sounds.muted} onClick={sounds.toggle}>{sounds.muted ? 'Sonidos silenciados' : 'Sonidos activos'}</button><button disabled={refreshing || busy} onClick={() => void refresh()}>{refreshing ? 'Actualizando…' : 'Actualizar'}</button></div></div></header>
       {error && <div className="error-message notification" role="alert">{error}</div>}
       {notice && <div className="success-message notification" role="status">{notice}</div>}
       {queue.current.recoveryError && <div className="pending-notice" role="alert">{queue.current.recoveryError}</div>}
       {queue.current.pending && !busy && <div className="pending-notice" role="alert"><strong>Hay una operación sin resolver.</strong><p>La solicitud se conserva para este usuario y servidor, incluso si reinicias la aplicación. No crees otro pedido. Reintenta la misma solicitud para comprobar el resultado; revisa cualquier conflicto.</p><button className="primary" disabled={expired} onClick={() => void write()}>Reintentar operación</button></div>}
       {!connected && <div className="demo-notice" role="status">Comprueba que la API y PostgreSQL estén activos. Conservamos lo que estabas escribiendo; los cambios requieren respuesta del servidor.</div>}
 
-      {view === 'atencion' && <>
-        <div className="summary-grid"><Summary value={String(pending.length)} label="Pedidos por revisar" /><Summary value={String(data.orders.filter((o) => ['confirmado', 'preparando'].includes(o.status)).length)} label="Pedidos en cocina" /><Summary value={String(data.conversations.filter((c) => c.mode === 'human').length)} label="Conversaciones en modo humano" /></div>
-        <div className="toolbar"><label>Filtrar por canal<select value={filter} onChange={(e) => setFilter(e.target.value as Channel | 'all')}><option value="all">Todos los canales</option>{Object.entries(channels).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label><button className="primary" disabled={disabled || editing !== undefined} onClick={() => { setEditing(null); setError(''); setNotice(''); }}>+ Nuevo pedido</button></div>
-      </>}
-      {editing !== undefined && <div hidden={view !== 'atencion'}><OrderEditor key={editing?.id ?? 'new'} order={editing} products={data.products} conversations={data.conversations} disabled={disabled}
+      {attention && <div className="attention-workspace" hidden={view !== 'atencion'}>
+        <AttentionTabs selected={attentionTab} onSelect={setAttentionTab} counts={{ pedidos: filteredOrders.length, conversaciones: filteredConversations.length, revisiones: failedEvents.length }} />
+        <div className="toolbar attention-toolbar"><label>Filtrar por canal<select value={filter} onChange={(e) => setFilter(e.target.value as Channel | 'all')}><option value="all">Todos los canales</option>{Object.entries(channels).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label><button className="primary" disabled={disabled || editing !== undefined} onClick={() => { setAttentionTab('pedidos'); setEditing(null); setError(''); setNotice(''); }}>+ Nuevo pedido</button></div>
+        <div className="attention-tabpanel" role="tabpanel" id="attention-panel-pedidos" aria-labelledby="attention-tab-pedidos" tabIndex={0} hidden={attentionTab !== 'pedidos'}>
+        <div className="summary-grid"><Summary value={String(pending.length)} label="Pedidos por revisar" /><Summary value={String(data.orders.filter(o => o.status === 'preparando' || (o.status === 'confirmado' && o.paymentConfirmation)).length)} label="Pedidos en cocina" /><Summary value={String(data.conversations.filter((c) => c.mode === 'human').length)} label="Conversaciones en modo humano" /></div>
+      {editing !== undefined && <div><OrderEditor key={editing?.id ?? 'new'} order={editing} products={data.products} conversations={data.conversations} disabled={disabled}
         onClose={() => setEditing(undefined)} onSave={(body) => write({ path: editing ? `/orders/${editing.id}` : '/orders', method: editing ? 'PATCH' : 'POST', body })} /></div>}
-      {view === 'atencion' && <>
-        <MarketplacePanel api={api} admin={user.role === 'admin'} disabled={disabled} pendingWrite={queue.current.pending} retryDisabled={busy || expired || !!queue.current.recoveryError} filter={filter} onWrite={write} onUnauthorized={onUnauthorized} onDirtyChange={setMarketplaceDirty} />
         <section className="panel review-panel"><div className="section-header"><div><h2>Revisión de pedidos</h2><p>El total guardado se confirma con una acción del personal.</p></div><span className="muted-label">{filteredOrders.length} pendientes</span></div>
           <div className="review-grid">{filteredOrders.map((order) => <OrderCard key={order.id} order={order}>
+            {order.allergy&&<label className="review-acknowledgement"><input type="checkbox" checked={!!reviewed[`allergy:${order.id}:${order.version}`]} onChange={event=>setReviewed(value=>({...value,[`allergy:${order.id}:${order.version}`]:event.target.checked}))}/> Revisé con cocina la alergia declarada, los ingredientes y la contaminación cruzada</label>}
             {order.marketplace && <label className="review-acknowledgement"><input type="checkbox" checked={!!reviewed[`${order.id}:${order.version}`]} onChange={event => setReviewed(value => ({ ...value, [`${order.id}:${order.version}`]: event.target.checked }))} /> Revisé los productos y el importe original de la plataforma</label>}
-            <div className="card-actions"><button disabled={disabled || editing !== undefined} onClick={() => setEditing(order)}>Editar borrador</button><button className="primary" disabled={disabled || editing !== undefined || (!!order.marketplace && (!reviewed[`${order.id}:${order.version}`] || order.marketplace.acceptanceStatus !== 'accepted')) || order.items.some((item) => !data.products.find((p) => p.id === item.productId)?.available)} onClick={() => void write({ path: `/orders/${order.id}/confirm`, method: 'POST', body: { expectedVersion: order.version, idempotencyKey: crypto.randomUUID(), ...(order.marketplace ? { externalReviewAcknowledged: true } : {}) } })}>Confirmar pedido · {money(order.totalClp)}</button>
+            <div className="card-actions"><button disabled={disabled || editing !== undefined} onClick={() => setEditing(order)}>Editar borrador</button><button className="primary" disabled={disabled || editing !== undefined || (!!order.marketplace && (!reviewed[`${order.id}:${order.version}`] || order.marketplace.acceptanceStatus !== 'accepted')) || (!!order.allergy&&!reviewed[`allergy:${order.id}:${order.version}`]) || order.items.some((item) => !data.products.find((p) => p.id === item.productId)?.available)} onClick={() => void write({ path: `/orders/${order.id}/confirm`, method: 'POST', body: { expectedVersion: order.version, idempotencyKey: crypto.randomUUID(), ...(order.marketplace ? { externalReviewAcknowledged: true } : {}), ...(order.allergy?{allergyReviewAcknowledged:true}:{}) } })}>Confirmar pedido · {money(order.totalClp)}</button>
               <button disabled={disabled || editing !== undefined} onClick={() => setClosingOrder({ order, target: 'rechazado' })}>Rechazar pedido</button><button disabled={disabled || editing !== undefined} onClick={() => setClosingOrder({ order, target: 'cancelado' })}>Cancelar pedido</button><button onClick={() => setHistoryOrder(order)}>Ver historial</button></div>
             {order.items.some((item) => !data.products.find((p) => p.id === item.productId)?.available) && <p className="error-message">Contiene productos agotados. Edita el borrador antes de confirmar.</p>}
           </OrderCard>)}{!filteredOrders.length && <p className="empty-state">No hay pedidos pendientes en este canal.</p>}</div></section>
+        {view === 'atencion' && attentionTab === 'pedidos' && <section className="panel payment-panel" aria-labelledby="order-close-title">
+          <div className="section-header"><div><h2 id="order-close-title">Cobro y entrega</h2><p>Atención confirma el pago antes de que Cocina pueda iniciar la preparación.</p></div></div>
+          <div className="review-grid">
+            {finalizingOrders.map(order => <OrderCard key={order.id} order={order}>
+              {orderActions(order, 'atencion')}
+              <div className="card-actions"><button onClick={() => setHistoryOrder(order)}>Ver historial</button></div>
+            </OrderCard>)}
+            {!finalizingOrders.length && <p className="empty-state">No hay pedidos por cobrar o entregar en este canal.</p>}
+          </div>
+        </section>}
+        </div>
+        <div className="attention-tabpanel" role="tabpanel" id="attention-panel-plataformas" aria-labelledby="attention-tab-plataformas" tabIndex={0} hidden={attentionTab !== 'plataformas'}>
+        <MarketplacePanel api={api} admin={user.role === 'admin'} disabled={disabled} pendingWrite={queue.current.pending} retryDisabled={busy || expired || !!queue.current.recoveryError} filter={filter} onWrite={write} onUnauthorized={onUnauthorized} onDirtyChange={setMarketplaceDirty} />
+        </div>
+        <div className="attention-tabpanel" role="tabpanel" id="attention-panel-revisiones" aria-labelledby="attention-tab-revisiones" tabIndex={0} hidden={attentionTab !== 'revisiones'}>
         <section className="panel inbox-alerts"><div className="section-header"><div><h2>Entradas que requieren revisión</h2><p>Los mensajes permanecen guardados aunque falle su procesamiento.</p></div><span className="count">{failedEvents.length}</span></div>
-          {failedEvents.map(event => <article className="conversation" key={event.id}><div className="conversation-body"><h3>{channels[event.channel]} · {event.status === 'failed' ? 'Procesamiento fallido' : 'Revisión humana'}</h3><p>{event.reason || 'Revisa la conversación.'} · Intentos: {event.attempts}</p></div><div className="card-actions"><button onClick={() => setConversation(data.conversations.find(conversation => conversation.id === event.conversationId) ?? null)}>Ver conversación</button>{event.status === 'failed' && <button disabled={disabled} onClick={() => void write({ path: `/channels/events/${event.id}/retry`, method: 'POST', body: {} })}>Derivar a revisión</button>}</div></article>)}
+          {failedEvents.map(event => <article className="conversation" key={event.id}><div className="conversation-body"><h3>{channels[event.channel]} · {event.status === 'failed' ? 'Procesamiento fallido' : 'Revisión humana'}</h3><p>{event.reason || 'Revisa la conversación.'} · Intentos: {event.attempts}</p></div><div className="card-actions"><button disabled={!event.conversationId} onClick={() => { setConversation(data.conversations.find(conversation => conversation.id === event.conversationId) ?? null); setAttentionTab('conversaciones'); }}>Ver conversación</button>{event.status === 'failed' && <button disabled={disabled} onClick={() => void write({ path: `/channels/events/${event.id}/retry`, method: 'POST', body: {} })}>Derivar a revisión</button>}</div></article>)}
           {!failedEvents.length && <p className="empty-state">No hay entradas con fallos o revisión humana en este canal.</p>}
         </section>
-        <section className="panel"><div className="section-header"><div><h2>Bandeja de atención</h2><p>Los mensajes se muestran cuando un canal o simulador los registra en la API.</p></div></div>
+        </div>
+        <div className="attention-tabpanel attention-conversations" role="tabpanel" id="attention-panel-conversaciones" aria-labelledby="attention-tab-conversaciones" hidden={attentionTab !== 'conversaciones'}>
+        <section className="panel attention-inbox" tabIndex={0} aria-label="Lista de conversaciones"><div className="section-header"><div><h2>Bandeja de atención</h2><p>Selecciona un cliente para ver sus mensajes.</p></div></div>
           <div className="conversation-list">{filteredConversations.map((item) => <article key={item.id} className="conversation"><div className="conversation-body"><div className="conversation-title"><h3>{item.externalCustomerId}</h3><span className="channel-label">{channels[item.channel]}</span><span className="badge badge-warning">{item.mode === 'human' ? 'Atención humana' : 'Modo automático'}</span></div><p>Actualizada hace {age(item.updatedAt)}</p></div><button aria-expanded={conversation?.id === item.id} aria-controls={`conversation-messages-${item.id}`} onClick={() => setConversation(item)}>Ver mensajes</button></article>)}{!filteredConversations.length && <p className="empty-state">No hay conversaciones en este canal.</p>}</div>
         </section>
-        {activeConversation && <ConversationPanel key={activeConversation.id} api={api} conversation={activeConversation} disabled={disabled} onClose={() => setConversation(null)} onWrite={write} onUnauthorized={onUnauthorized}
-          replyDraft={replyDrafts[activeConversation.id] ?? ''} onReplyDraft={value => setReplyDrafts(current => ({ ...current, [activeConversation.id]: value }))} />}
-      </>}
+        <div className="attention-chat" tabIndex={0} role="region" aria-label="Mensajes de la conversación">{activeConversation ? <ConversationPanel key={activeConversation.id} api={api} conversation={activeConversation} disabled={disabled} onClose={() => setConversation(null)} onWrite={write} onUnauthorized={onUnauthorized}
+          replyDraft={replyDrafts[activeConversation.id] ?? ''} onReplyDraft={value => setReplyDrafts(current => ({ ...current, [activeConversation.id]: value }))} /> : <div className="panel empty-state">Selecciona una conversación de la bandeja para ver el historial y responder al cliente.</div>}</div>
+        </div>
+        <div className="attention-tabpanel" role="tabpanel" id="attention-panel-historial" aria-labelledby="attention-tab-historial" tabIndex={0} hidden={attentionTab !== 'historial'}>
+          <section className="panel closed-orders">
+            <div className="section-header"><div><h2>Pedidos finalizados</h2><p>Consulta las entregas, los rechazos y las cancelaciones.</p></div></div>
+            {view === 'atencion' && attentionTab === 'historial' && <div className="review-grid">
+              {closedOrders.map(order => <OrderCard key={order.id} order={order}>
+                <button onClick={() => setHistoryOrder(order)}>Ver historial</button>
+              </OrderCard>)}
+              {!closedOrders.length && <p className="empty-state">No hay pedidos finalizados en este canal.</p>}
+            </div>}
+          </section>
+        </div>
+      </div>}
 
       {view === 'cocina' && <section aria-labelledby="kitchen-title"><div className="section-header"><div><h2 id="kitchen-title">Tablero de pedidos</h2><p>Solo pedidos confirmados. Los borradores permanecen en atención.</p></div></div>
         <div className="kitchen-grid">{kitchenStatuses.map((status) => {
-          const orders = data.orders.filter((o) => o.status === status).sort((a, b) => (a.confirmedAt ?? a.createdAt).localeCompare(b.confirmedAt ?? b.createdAt));
+          const orders = data.orders.filter(order => order.status === status).sort((a, b) => {
+            if (status === 'confirmado') {
+              const pendingPayment = Number(!a.paymentConfirmation) - Number(!b.paymentConfirmation);
+              if (pendingPayment) return pendingPayment;
+              const paymentTime = (a.paymentConfirmation?.confirmedAt ?? '').localeCompare(b.paymentConfirmation?.confirmedAt ?? '');
+              if (paymentTime) return paymentTime;
+            }
+            return (a.confirmedAt ?? a.createdAt).localeCompare(b.confirmedAt ?? b.createdAt) || a.id.localeCompare(b.id);
+          });
           return <section className="kitchen-column" key={status} aria-label={statuses[status]}><div className="column-heading"><h3>{statuses[status]}</h3><span className="count">{orders.length}</span></div>
-            {orders.map((order) => <OrderCard key={order.id} order={order}>{nextStatus(order, user.role) && <button className="primary" disabled={disabled} onClick={() => transition(order)}>{order.status === 'confirmado' ? 'Iniciar preparación' : order.status === 'preparando' ? 'Marcar listo' : nextStatus(order,user.role)==='en_reparto' ? 'Enviar a reparto' : 'Marcar entregado'}</button>}{attention && <div className="card-actions">{canCloseOrder(order, user.role, 'cancelado') && <button disabled={disabled} onClick={() => setClosingOrder({ order, target: 'cancelado' })}>Cancelar pedido</button>}<button onClick={() => setHistoryOrder(order)}>Ver historial</button></div>}</OrderCard>)}
+            {orders.map((order) => <OrderCard key={order.id} order={order}>
+              {orderActions(order, 'cocina')}
+              {attention && <div className="card-actions">
+                {canCloseOrder(order, user.role, 'cancelado') && <button disabled={disabled} onClick={() => setClosingOrder({ order, target: 'cancelado' })}>Cancelar pedido</button>}
+                <button onClick={() => setHistoryOrder(order)}>Ver historial</button>
+              </div>}
+            </OrderCard>)}
             {!orders.length && <p className="empty-state">Sin pedidos</p>}
           </section>;
         })}</div>
       </section>}
 
-      {view === 'catalogo' && <><section className="panel"><div className="section-header"><div><h2>Productos del local</h2><p>La disponibilidad se guarda para todo el equipo.</p></div><span className="muted-label">{data.products.length} productos</span></div><div className="table-container"><table><caption className="visually-hidden">Catálogo y disponibilidad actual</caption><thead><tr><th>Producto</th><th>Precio</th><th>Disponibilidad</th><th>Acción</th></tr></thead><tbody>{data.products.map((product) => <tr key={product.id}><td><strong>{product.name}</strong><span className="product-id">{product.sku}</span></td><td>{money(product.priceClp)}</td><td><span className={`badge ${product.available ? 'badge-success' : 'badge-neutral'}`}>{product.available ? 'Disponible' : 'Agotado'}</span></td><td><button disabled={disabled} aria-label={`${product.available ? 'Marcar agotado' : 'Marcar disponible'}: ${product.name}`} onClick={() => void write({ path: `/products/${product.id}/availability`, method: 'PATCH', body: { available: !product.available, expectedVersion: product.version } })}>{product.available ? 'Marcar agotado' : 'Marcar disponible'}</button></td></tr>)}</tbody></table>{!data.products.length && <p className="empty-state">El catálogo está vacío.</p>}</div></section>
+      <div hidden={view!=='catalogo'}><CatalogPanel products={data.products} role={user.role} disabled={disabled} onWrite={write} onDirtyChange={setCatalogDirty}/>
         {data.settings && attention && <section className="panel assistant-panel"><div className="section-header"><div><h2>Asistente</h2><p>{data.settings.assistantPaused ? 'Pausa global activada' : 'Pausa global desactivada'} · {data.settings.estimatedMinutes === null ? 'Sin tiempo de entrega estimado' : `Estimación global: ${data.settings.estimatedMinutes} min`}</p><p>Estos controles guardan el modo de operación. El envío a canales depende de la integración correspondiente.</p></div><button disabled={disabled} onClick={() => void write({ path: '/settings/assistant', method: 'PATCH', body: { assistantPaused: !data.settings!.assistantPaused, expectedVersion: data.settings!.version } })}>{data.settings.assistantPaused ? 'Reactivar asistente' : 'Pausar asistente'}</button></div></section>}
-      </>}
+      </div>
       {view === 'metricas' && attention && <MetricsPanel api={api} disabled={expired || !connected} onUnauthorized={onUnauthorized} />}
-      {attention && view !== 'metricas' && data.orders.some(order => ['rechazado', 'cancelado'].includes(order.status)) && <section className="panel closed-orders"><div className="section-header"><div><h2>Pedidos rechazados y cancelados</h2><p>Se conservan los motivos y responsables en su historial.</p></div></div><div className="review-grid">{data.orders.filter(order => ['rechazado', 'cancelado'].includes(order.status) && (filter === 'all' || order.channel === filter)).map(order => <OrderCard key={order.id} order={order}><button onClick={() => setHistoryOrder(order)}>Ver historial</button></OrderCard>)}</div></section>}
       {closingOrder && <CloseOrderDialog order={closingOrder.order} target={closingOrder.target} disabled={disabled} onClose={() => setClosingOrder(null)} onSubmit={async reason => {
         const success = await write({ path: `/orders/${closingOrder.order.id}/status`, method: 'PATCH', body: { status: closingOrder.target, reason, expectedVersion: closingOrder.order.version, idempotencyKey: crypto.randomUUID() } });
         if (success) setClosingOrder(null);
       }} />}
-      {historyOrder && <HistoryDialog api={api} order={historyOrder} onUnauthorized={onUnauthorized} onClose={() => setHistoryOrder(null)} />}
+      {historyOrder && <HistoryDialog api={api} order={data.orders.find(order => order.id === historyOrder.id) ?? historyOrder} onUnauthorized={onUnauthorized} onClose={() => setHistoryOrder(null)} />}
     </main>
   </div>;
 }
@@ -352,6 +409,7 @@ function HistoryDialog({ api, order, onUnauthorized, onClose }: {
   }, [api, order.id, onUnauthorized]);
   return <div className="modal-backdrop"><section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="order-history-title"><div className="section-header"><h2 id="order-history-title">Historial #{shortId(order.id)}</h2><button onClick={onClose}>Cerrar historial</button></div>
     {loading && <p>Cargando historial…</p>}{error && <p className="error-message" role="alert">{error}</p>}
+    {order.paymentConfirmation && <p><strong>Pago confirmado</strong> · {order.paymentConfirmation.confirmedByName} · {new Date(order.paymentConfirmation.confirmedAt).toLocaleString('es-CL')}</p>}
     <ol className="history-list">{rows.map(row => <li key={row.id}><strong>{row.fromStatus ? `${statuses[row.fromStatus]} → ` : ''}{statuses[row.toStatus]}</strong><p>{new Date(row.createdAt).toLocaleString('es-CL')} · Responsable #{shortId(row.actorId)}</p>{row.reason && <p>Motivo: {row.reason}</p>}</li>)}</ol>
   </section></div>;
 }
@@ -360,14 +418,37 @@ function Summary({ value, label }: { value: string; label: string }) {
   return <div className="summary-card"><strong>{value}</strong><span>{label}</span></div>;
 }
 
+function OrderProgressActions({ order, role, disabled, station, onPayment, onTransition }: {
+  order: Order; role: User['role']; disabled: boolean; station: 'atencion' | 'cocina'; onPayment?: () => void;
+  onTransition: (status: Order['status']) => void;
+}) {
+  const following = nextStatus(order, role);
+  const next = station === 'atencion' && (following === 'preparando' || following === 'listo') ? null : following;
+  const canRecordPayment = paymentEligibleOrderStatuses.includes(order.status) && !order.paymentConfirmation && !!onPayment;
+  if (!next && !canRecordPayment) return null;
+  const labels = { preparando: 'Iniciar preparación', listo: 'Marcar listo', en_reparto: 'Enviar a reparto', entregado: 'Marcar entregado' };
+  return <div className="card-actions">
+    {canRecordPayment && <button className="primary" disabled={disabled} onClick={onPayment}>Pagado</button>}
+    {next && <button className={canRecordPayment ? undefined : 'primary'}
+      disabled={disabled || ((next === 'preparando' || next === 'entregado') && !order.paymentConfirmation)}
+      onClick={() => onTransition(next)}>{labels[next]}</button>}
+  </div>;
+}
+
 function OrderCard({ order, children }: { order: Order; children?: React.ReactNode }) {
   return <article className="order-card"><div className="order-top"><strong title={order.id}>#{shortId(order.id)}</strong><span className="small-text">Hace {age(order.confirmedAt ?? order.createdAt)}</span></div>
-    <div className="conversation-title"><span className="channel-label">{channels[order.channel]}</span><span className="badge badge-neutral">{statuses[order.status]}</span></div>
+    <div className="conversation-title"><span className="channel-label">{channels[order.channel]}</span><span className="badge badge-neutral">{statuses[order.status]}</span>
+      {order.paymentConfirmation ? <span className="badge badge-success">Pago confirmado</span>
+        : paymentEligibleOrderStatuses.includes(order.status) ? <span className="badge badge-warning">Pago pendiente</span>
+        : order.status === 'entregado' && <span className="badge badge-neutral">Sin registro de pago</span>}
+    </div>
+    {order.paymentConfirmation && <p className="order-note">{order.paymentConfirmation.confirmedByName} · {new Date(order.paymentConfirmation.confirmedAt).toLocaleString('es-CL')}</p>}
     {order.externalOrderId && <p>Referencia: {order.externalOrderId}</p>}
     {order.status==='confirmado' && order.kitchenPosition!=null && <p className="order-note"><strong>Puesto {order.kitchenPosition} en la fila de espera de cocina</strong></p>}
-    <ul className="order-lines">{order.items.map((item, index) => <li key={index}><strong>{item.quantity} × {item.productName}</strong><span>{money(item.unitPriceClp * item.quantity)}</span>{item.notes && <p className="order-note">{item.notes}</p>}</li>)}</ul>
+    <ul className="order-lines">{order.items.map((item, index) => <li key={index}><strong>{item.quantity} × {item.productName}</strong><span>{money(item.unitPriceClp * item.quantity)}</span>{item.description&&<p className="order-note">{item.description}</p>}{item.notes && <p className="order-note">{item.notes}</p>}</li>)}</ul>
     <p className="order-note"><strong>{order.deliveryMode === 'retiro' ? 'Retiro en local' : 'Delivery'}</strong>{order.deliveryAddress && ` · ${order.deliveryAddress}`}</p>
     {order.notes && <p className="order-note">{order.notes}</p>}
+    {order.allergy&&<div className="pending-notice allergy-alert" role="note"><strong>Alergia declarada: {order.allergy.allergens.join(', ')}</strong><p>Requiere revisión de ingredientes y contaminación cruzada con cocina. Se excluyeron {order.allergy.excludedProductIds.length} productos de la propuesta original.</p></div>}
     <p className="order-total">Total guardado <strong>{money(order.totalClp)}</strong></p>
     {order.marketplace && <div className="external-order"><p><strong>Importe original: {providerMoney(order.marketplace.totalAmount, order.marketplace.moneyScale, order.marketplace.currency)}</strong></p><p>Estado externo: {order.marketplace.externalStatus} · Aceptación: {order.marketplace.acceptanceStatus}</p>{order.marketplace.financialMismatch && <p className="error-message">El importe externo difiere del catálogo local. Revisa la información antes de confirmar; no se cambia el monto cobrado.</p>}</div>}
     {order.estimatedMinutes !== null && <p>Estimación informada: {order.estimatedMinutes} min</p>}

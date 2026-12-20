@@ -1,5 +1,5 @@
 import { assistantSettingsSchema, availabilityUpdateSchema, confirmOrderSchema, orderDraftSchema,
-  orderDraftUpdateSchema, orderTransitionSchema, usefulResponseSchema, marketplaceReconciliationSchema, simulatedReplySchema } from '@copiloto/contracts';
+  orderDraftUpdateSchema, orderTransitionSchema, orderPaymentConfirmationSchema, usefulResponseSchema, marketplaceReconciliationSchema, simulatedReplySchema,productCreateSchema,productUpdateSchema } from '@copiloto/contracts';
 import type { Write } from './api';
 
 export interface StorageLike { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
@@ -18,8 +18,11 @@ export function isRecoverableWrite(value: unknown): value is Write {
   if (path === '/orders' && method === 'POST') schema = orderDraftSchema;
   else if (match(path) && method === 'PATCH') schema = orderDraftUpdateSchema;
   else if (match(path, '/confirm') && method === 'POST') schema = confirmOrderSchema;
+  else if (match(path, '/payment') && method === 'POST') schema = orderPaymentConfirmationSchema;
   else if (match(path, '/status') && method === 'PATCH') schema = orderTransitionSchema;
   else if (new RegExp(`^/products/${uuid}/availability$`, 'i').test(path) && method === 'PATCH') schema = availabilityUpdateSchema;
+  else if(path==='/products'&&method==='POST')schema=productCreateSchema;
+  else if(new RegExp(`^/products/${uuid}$`,'i').test(path)&&method==='PATCH')schema=productUpdateSchema;
   else if (path === '/settings/assistant' && method === 'PATCH') schema = assistantSettingsSchema;
   else if (new RegExp(`^/conversations/${uuid}/messages/${uuid}/useful-response$`, 'i').test(path) && method === 'POST') schema = usefulResponseSchema;
   else if (new RegExp(`^/conversations/${uuid}/reply-simulated$`, 'i').test(path) && method === 'POST') schema = simulatedReplySchema;

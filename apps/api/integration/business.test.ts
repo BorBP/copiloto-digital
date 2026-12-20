@@ -302,9 +302,15 @@ test('business API preserves PostgreSQL integrity and human confirmation', {
       payload: { status: 'listo', expectedVersion: confirmed.version, idempotencyKey: operationKey() },
     });
     assert.ok([409, 422].includes(skip.statusCode), `Invalid transition accepted: ${skip.body}`);
+    const denied = await app.inject({ method: 'POST', url: `/orders/${order.id}/payment`, headers: headers('admin'),
+      payload: { expectedVersion: confirmed.version, idempotencyKey: operationKey() } });
+    expectStatus(denied, 403);
+    const paid = await app.inject({ method: 'POST', url: `/orders/${order.id}/payment`, headers: headers('atencion'),
+      payload: { expectedVersion: confirmed.version, idempotencyKey: operationKey() } });
+    expectStatus(paid, 200);
     const prepare = await app.inject({
       method: 'PATCH', url: `/orders/${order.id}/status`, headers: headers('cocina'),
-      payload: { status: 'preparando', expectedVersion: confirmed.version, idempotencyKey: operationKey() },
+      payload: { status: 'preparando', expectedVersion: paid.json<OrderDto>().version, idempotencyKey: operationKey() },
     });
     expectStatus(prepare, 200);
     assert.equal(prepare.json<OrderDto>().status, 'preparando');

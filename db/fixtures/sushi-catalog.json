@@ -1,0 +1,10 @@
+[
+  {"sku":"DEMO-ROLL-SALMON","name":"Roll de salmón 10 piezas","priceClp":5900,"category":"rolls","pieces":10,"description":"Salmón, palta y queso crema; envuelto en sésamo.","isPromotion":false},
+  {"sku":"DEMO-ROLL-POLLO","name":"Roll de pollo furai 10 piezas","priceClp":5500,"category":"rolls","pieces":10,"description":"Pollo, queso crema y cebollín; cobertura crujiente.","isPromotion":false},
+  {"sku":"DEMO-ROLL-VEG","name":"Roll vegetariano 10 piezas","priceClp":4900,"category":"rolls","pieces":10,"description":"Palta, pepino y zanahoria; envuelto en sésamo.","isPromotion":false},
+  {"sku":"DEMO-NIGIRI-SALMON","name":"Nigiri de salmón 2 piezas","priceClp":3200,"category":"nigiri_sashimi","pieces":2,"description":"Dos bocados de arroz cubiertos con salmón.","isPromotion":false},
+  {"sku":"DEMO-GYOZAS","name":"Gyozas de pollo 5 unidades","priceClp":3500,"category":"entradas","pieces":5,"description":"Cinco gyozas de pollo.","isPromotion":false},
+  {"sku":"DEMO-PROMO-30","name":"Promo clásica 30 piezas","priceClp":13900,"category":"combos","pieces":30,"description":"10 piezas de salmón, 10 de pollo furai y 10 vegetarianas.","isPromotion":true},
+  {"sku":"DEMO-PROMO-20","name":"Promo pareja 20 piezas","priceClp":11900,"category":"combos","pieces":20,"description":"10 piezas de salmón y 10 de pollo furai, más 2 bebidas de 350 ml.","isPromotion":true},
+  {"sku":"DEMO-PROMO-50","name":"Promo familiar 50 piezas","priceClp":21900,"category":"combos","pieces":50,"description":"20 piezas de salmón, 20 de pollo furai y 10 vegetarianas.","isPromotion":true}
+]

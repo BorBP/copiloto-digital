@@ -4,7 +4,17 @@
 
 Campaña prevista: **10 de noviembre de 2026**, America/Santiago. Responsable: Boris. Todos los contactos, mensajes y pedidos de esta campaña son ficticios. El simulador de escritorio vive en la carpeta hermana `Simulador_WhatsApp`; el backend usado por ambas ventanas pertenece al proyecto `Copiloto_digital`.
 
+## Navegación de Atención
+
+**Flujo actual de pedidos:** antes de crear un nuevo pedido conversacional, el cliente declara si tiene alergias o intolerancias. Copiloto excluye coincidencias del catálogo, recalcula y solicita confirmar el pedido corregido. También registra [exclusiones sencillas](PERSONALIZACION_PEDIDOS.md), como «sin tomate», como indicaciones por producto. Atención revisa ingredientes y contaminación cruzada cuando hay alergias antes de enviarlo a cocina. Consultar [Alergias en pedidos](ALERGIAS_PEDIDOS.md). Las campañas anteriores documentadas más abajo corresponden al comportamiento previo; la regresión actual reúne 14 recorridos con ambas ventanas.
+
+Atención se divide en pestañas superiores: **Pedidos**, **Conversaciones**, **Plataformas**, **Revisiones** e **Historial**. La cabecera, las pestañas y el filtro permanecen visibles; cada sección tiene su propio desplazamiento. Los pedidos rechazados y cancelados están en Historial. En Conversaciones, la bandeja de clientes y los mensajes se desplazan por separado. En ventanas estrechas se apilan ambos paneles.
+
+Cambiar de pestaña o visitar otra sección conserva el pedido y la respuesta que se estén editando. Las flechas izquierda/derecha, Inicio y Fin permiten seleccionar pestañas con el teclado. La regresión actual verifica **12 recorridos** con ambas aplicaciones, incluidos tres tamaños de ventana, conservación de borradores y scroll independiente. [Evidencia de pestañas de Atención](evidencias/pestanas-atencion.json).
+
 ## Perfil de demostración
+
+La carta actual de demostración está enfocada en sushi: rolls, handrolls, entradas y promociones de 20, 30 y 50 piezas. La [guía de catálogo](CATALOGO_SUSHI.md) explica cómo editarla y administrarla. Los ejemplos anteriores con completos y las cifras de sus pedidos se conservan como evidencia histórica; los productos originales ajenos a sushi se archivan sin borrar sus pedidos.
 
 | Componente | Perfil |
 |---|---|
@@ -70,7 +80,7 @@ Abrir el simulador desde su carpeta. El paquete histórico del Copiloto que apun
 
 1. Elegir uno de los tres clientes ficticios del simulador y enviar «menú». El mensaje aparece en la conversación de Copiloto y la respuesta automática despachada vuelve al chat correcto.
 2. Enviar «Quiero 2 Completo italiano (demo) para retiro». Revisar un borrador de **5.600 CLP**, con precios calculados por Copiloto. Todavía no debe aparecer en cocina.
-3. Atención confirma el pedido desde Copiloto. El cliente recibe su puesto en la fila de espera de cocina. Ingresar como `demo_cocina`, preparar y marcar listo: cada cambio genera su aviso. Atención vuelve a ingresar; en retiro marca entregado, y en delivery usa **Enviar a reparto** antes de **Marcar entregado**.
+3. Atención confirma el pedido. Al recibir el dinero, pulsa **Pagado** desde **Atención → Pedidos → Cobro y entrega**. Entonces el cliente recibe su puesto en la fila y Cocina puede iniciar la preparación. Cuando Cocina marque listo, Atención registra **Enviar a reparto** para delivery y luego **Marcar entregado**.
 4. Seleccionar otro cliente y comprobar que sus mensajes, respuestas y pedidos no se mezclan.
 5. Enviar un fixture de imagen/audio/documento/sticker/ubicación/contacto. Mientras el conector no tenga contrato multimedia, se conserva un aviso que requiere revisión humana: la tarjeta local no demuestra OCR, transcripción ni lectura automática de archivos.
 6. Tomar una conversación o pausar el asistente. Una respuesta privada sugerida no debe aparecer como entregada al cliente. Reactivar no debe revivir una respuesta obsoleta.
@@ -89,9 +99,9 @@ Un fallo anterior puede haber dejado el chat en modo humano: corregir el texto p
 
 ## Avisos de avance y pedidos con emojis
 
-Los cambios de estado generan mensajes locales automáticamente para el chat WhatsApp simulado vinculado al pedido: confirmado y puesto en la fila de espera, en preparación, listo para retirar o esperando repartidor, en reparto y entregado. Cancelaciones y rechazos también generan un aviso. La posición corresponde a los pedidos **confirmados que aún no comenzaron a prepararse**, ordenados por fecha de confirmación y por ID para desempatar. Al iniciar preparación o cancelar un pedido, se actualiza la posición de los siguientes clientes; los pedidos simulados y operativos tienen filas separadas. La posición se muestra también en la tarjeta de cocina. No se deduce un tiempo de llegada de esa posición.
+Los cambios de estado generan mensajes locales para el chat vinculado al pedido: confirmado y pendiente de pago, pago confirmado y puesto en la fila, en preparación, listo para retirar o esperando repartidor, en reparto y entregado. Cancelaciones y rechazos también generan un aviso. La posición corresponde a los pedidos **confirmados y pagados que aún no comenzaron a prepararse**, en orden de confirmación de pago. Los pedidos simulados y operativos tienen filas separadas, y la posición también aparece en la tarjeta de Cocina.
 
-**Listo** no significa que el repartidor salió. Atención o Administración debe pulsar **Enviar a reparto** para registrar esa salida, y **Marcar entregado** cuando termine. Cocina sólo puede iniciar preparación y marcar listo. El estado de reparto tiene fecha e historial; un retiro no puede entrar a reparto. Se conserva la transición directa de listo a entregado de clientes API anteriores, pero el escritorio actualizado ofrece el paso intermedio para delivery.
+**Enviar a reparto** registra la salida del repartidor. Un pedido para retiro pasa de Listo a Entregado. Solo el rol Atención puede registrar el pago. El historial muestra quién confirmó la recepción y cuándo. En Cocina, **Iniciar preparación** permanece deshabilitado mientras el pago esté pendiente.
 
 Cada aviso y su registro se guardan en la misma transacción del cambio de pedido: si falla el mensaje, no se confirma el cambio; repetir la misma operación no duplica los avisos. El simulador recibe estos mensajes en su actualización habitual, incluso sin escribir un nuevo mensaje. No necesita activar el worker ni modificar su instalador. Pausa global y conversaciones en modo humano suprimen los avisos automáticos. Reactivar no reproduce una cola de estados antiguos; un cambio posterior puede comunicar el estado actual. Este mecanismo sólo entrega mensajes en conversaciones exclusivamente **simuladas**; no acredita envíos reales a Meta ni seguimiento GPS.
 

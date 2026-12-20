@@ -36,15 +36,16 @@ async function check() {
       assert.equal(state.llm.externalConfigured, false);
       assert.ok(state.channels.every(channel => !channel.receptionConfigured && !channel.sendingConfigured));
     });
+    let sampleProduct;
     await step('Catálogo sintético listo', async () => {
       const products = await request('GET', '/products?limit=100&offset=0');
-      assert.ok(products.some(p => p.name.replace(/\s*\(demo\)/gi,'') === 'Completo italiano' && p.available));
+      sampleProduct=products.find(p=>p.available&&p.sku==='DEMO-HR-POLLO')??products.find(p=>p.available&&!p.isPromotion);assert.ok(sampleProduct);
     });
     if (!checkOnly) {
       const unique = randomUUID();
       const payload = { channel: 'whatsapp', mode: 'simulated', externalEventId: 'demo-readiness-' + unique,
         externalCustomerId: 'demo-readiness-' + unique, occurredAt: new Date().toISOString(),
-        text: 'Quiero 2 Completo italiano para retiro' };
+        text: 'Quiero 2 '+sampleProduct.name+' para retiro. No tengo alergias' };
       let accepted, processed, output;
       await step('Entrada simulada persistida y reintento idempotente', async () => {
         accepted = await request('POST', '/channels/simulate', payload);
@@ -55,7 +56,7 @@ async function check() {
         processed = await request('POST', '/channels/events/' + accepted.event.id + '/process', {});
         assert.equal(processed.status, 'completed'); assert.ok(processed.orderId);
         const order = await request('GET', '/orders/' + processed.orderId);
-        assert.equal(order.status, 'borrador'); assert.equal(order.confirmedBy, null); assert.equal(order.totalClp, 5600);
+        assert.equal(order.status, 'borrador'); assert.equal(order.confirmedBy, null); assert.equal(order.totalClp, 2*sampleProduct.priceClp);
         output = (await request('GET', '/conversations/' + processed.conversationId + '/outbound?limit=100&offset=0')).filter(item => item.eventId === processed.id);
         assert.equal(output.length, 1); assert.equal(output[0].status, 'pending'); assert.equal(output[0].mode, 'simulated');
       });

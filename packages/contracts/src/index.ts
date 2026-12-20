@@ -11,6 +11,14 @@ export const orderStatusSchema = z.enum([
 ]);
 export const deliveryModeSchema = z.enum(['retiro', 'delivery']);
 export const roleSchema = z.enum(['admin', 'atencion', 'cocina']);
+export const productCategorySchema=z.enum(['rolls','handrolls','nigiri_sashimi','combos','entradas','bebidas','salsas','postres','otros']);
+export type ProductCategory=z.infer<typeof productCategorySchema>;
+const promotionDate=z.iso.datetime({offset:true}).refine(value=>Number.isFinite(Date.parse(value)),'Fecha no válida').nullable();
+const catalogFields={category:productCategorySchema,description:z.string().trim().max(2000),pieces:z.number().int().min(1).max(2000).nullable(),active:z.boolean(),isPromotion:z.boolean(),promotionStartsAt:promotionDate,promotionEndsAt:promotionDate};
+function validPromotion(value:{isPromotion?:boolean;promotionStartsAt?:string|null;promotionEndsAt?:string|null}){
+  return !(value.isPromotion===false&&(value.promotionStartsAt||value.promotionEndsAt))&&
+    !(value.promotionStartsAt&&value.promotionEndsAt&&Date.parse(value.promotionStartsAt)>=Date.parse(value.promotionEndsAt));
+}
 
 const expectedVersionSchema = z.number().int().positive();
 const estimatedMinutesSchema = z.number().int().min(0).max(1440);
@@ -23,11 +31,16 @@ export const loginSchema = z.object({
 }).strict();
 
 export const productCreateSchema = z.object({
+  idempotencyKey:uuidSchema.optional(),
   sku: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(200),
   priceClp: z.number().int().min(0).max(2147483647),
   available: z.boolean().default(true),
-}).strict();
+  category:catalogFields.category.default('otros'),description:catalogFields.description.default(''),pieces:catalogFields.pieces.default(null),
+  active:catalogFields.active.default(true),isPromotion:catalogFields.isPromotion.default(false),
+  promotionStartsAt:catalogFields.promotionStartsAt.default(null),promotionEndsAt:catalogFields.promotionEndsAt.default(null),
+  allergens:z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+}).strict().refine(validPromotion,{message:'Revisa la vigencia de la promoción.'}).refine(value=>!value.isPromotion||(value.description.length>=3&&value.pieces!==null),{message:'Una promoción debe indicar su composición y número de piezas.'});
 
 export const availabilityUpdateSchema = z.object({
   available: z.boolean(),
@@ -38,9 +51,11 @@ export const productUpdateSchema = z.object({
   expectedVersion: expectedVersionSchema,
   name: z.string().trim().min(1).max(200).optional(),
   priceClp: z.number().int().min(0).max(2147483647).optional(),
-}).strict().refine((value) => value.name !== undefined || value.priceClp !== undefined, {
-  message: 'Indica el nombre o precio que deseas modificar.',
-});
+  category:catalogFields.category.optional(),description:catalogFields.description.optional(),pieces:catalogFields.pieces.optional(),
+  active:catalogFields.active.optional(),isPromotion:catalogFields.isPromotion.optional(),
+  promotionStartsAt:catalogFields.promotionStartsAt.optional(),promotionEndsAt:catalogFields.promotionEndsAt.optional(),
+  allergens:z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+}).strict().refine(value=>Object.keys(value).some(key=>key!=='expectedVersion'),{message:'Indica los campos que deseas modificar.'}).refine(validPromotion,{message:'Revisa la vigencia de la promoción.'});
 
 export const draftItemSchema = z.object({
   productId: uuidSchema,
@@ -83,7 +98,15 @@ export const confirmOrderSchema = z.object({
   idempotencyKey: uuidSchema,
   estimatedMinutes: estimatedMinutesSchema.nullable().optional(),
   externalReviewAcknowledged: z.boolean().optional(),
+  allergyReviewAcknowledged: z.boolean().optional(),
 }).strict();
+
+export const orderPaymentConfirmationSchema = z.object({
+  expectedVersion: expectedVersionSchema,
+  idempotencyKey: uuidSchema,
+}).strict();
+
+export const paymentEligibleOrderStatuses: readonly OrderStatus[] = ['confirmado', 'preparando', 'listo', 'en_reparto'];
 
 export const orderTransitionSchema = z.object({
   // Confirmation has a dedicated human-authorized endpoint.
@@ -142,6 +165,7 @@ export type ProductUpdate = z.infer<typeof productUpdateSchema>;
 export type AvailabilityUpdate = z.infer<typeof availabilityUpdateSchema>;
 export type OrderDraftUpdate = z.infer<typeof orderDraftUpdateSchema>;
 export type ConfirmOrder = z.infer<typeof confirmOrderSchema>;
+export type OrderPaymentConfirmation = z.infer<typeof orderPaymentConfirmationSchema>;
 export type OrderTransition = z.infer<typeof orderTransitionSchema>;
 export type ConversationCreate = z.infer<typeof conversationCreateSchema>;
 export type MessageCreate = z.infer<typeof messageCreateSchema>;
@@ -158,6 +182,10 @@ export interface Product {
   available: boolean;
   version: number;
   updatedAt: string;
+  category?:ProductCategory;description?:string;pieces?:number|null;active?:boolean;isPromotion?:boolean;
+  promotionStartsAt?:string|null;promotionEndsAt?:string|null;stockAvailable?:boolean;
+  saleStatus?:'available'|'unavailable'|'scheduled'|'expired'|'archived';
+  allergens?:string[];
 }
 
 export const apiErrorSchema = z.object({

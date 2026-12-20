@@ -5,7 +5,7 @@ import {readdir,readFile} from 'node:fs/promises';
 import pg from 'pg';
 import {ChannelService} from '../src/channels/service.js';
 import {readChannelConfig} from '../src/channels/config.js';
-import {confirmOrder,transitionOrder,createOrder,getOrder} from '../src/orders.js';
+import {confirmOrder,confirmOrderPayment,transitionOrder,createOrder,getOrder} from '../src/orders.js';
 import {setConversationMode} from '../src/conversations.js';
 import type {Actor} from '../src/auth.js';
 
@@ -24,10 +24,11 @@ test('local order progress reaches the right customer atomically without provide
     for(const actor of [attention,kitchen])await pool.query('INSERT INTO users(id,username,display_name,role,password_hash) VALUES($1,$2,$3,$4,$5)',[actor.id,actor.username,actor.displayName,actor.role,'x'.repeat(64)]);
     const service=new ChannelService(pool,{config:readChannelConfig({})});
     const incoming=async(mode='retiro')=>{
-      const saved=await service.ingest({channel:'whatsapp',mode:'simulated',externalEventId:randomUUID(),externalCustomerId:randomUUID(),occurredAt:new Date().toISOString(),text:'Quiero 1 completo italiano para '+mode});
+      const saved=await service.ingest({channel:'whatsapp',mode:'simulated',externalEventId:randomUUID(),externalCustomerId:randomUUID(),occurredAt:new Date().toISOString(),text:'Quiero 1 completo italiano para '+mode+'. No tengo alergias'});
       const event=await service.process(saved.event.id);assert.ok(event.orderId);return getOrder(pool!,event.orderId!);
     };
     const confirm=async(order:Awaited<ReturnType<typeof getOrder>>)=> (await confirmOrder(pool!,attention,order.id,{idempotencyKey:randomUUID(),expectedVersion:order.version})).data;
+    const pay=async(order:Awaited<ReturnType<typeof getOrder>>)=> (await confirmOrderPayment(pool!,attention,order.id,{idempotencyKey:randomUUID(),expectedVersion:order.version})).data;
     const move=async(id:string,status:'preparando'|'listo'|'en_reparto'|'entregado'|'cancelado',actor=attention)=>{
       const order=await getOrder(pool!,id);return(await transitionOrder(pool!,actor,id,{idempotencyKey:randomUUID(),expectedVersion:order.version,status,reason:status==='cancelado'?'Prueba cancelación':''})).data;
     };
@@ -35,13 +36,16 @@ test('local order progress reaches the right customer atomically without provide
     let first=await incoming('delivery a Calle Ficticia 123'),second=await incoming();
     await t.test('confirmation and FIFO rank exclude operational orders and replay does not repeat notices',async()=>{
       const manual=(await createOrder(pool!,attention,{channel:'manual',idempotencyKey:randomUUID(),deliveryMode:'retiro',items:[{productId:'10000000-0000-4000-8000-000000000007',quantity:1,notes:''}],notes:''})).data;
-      await confirm(manual);first=await confirm(first);second=await confirm(second);
+      await pay(await confirm(manual));first=await confirm(first);second=await confirm(second);
+      assert.equal(first.kitchenPosition,null);assert.equal(second.kitchenPosition,null);
+      assert.match((await notices(first.conversationId!)).at(-1).body,/pendiente de pago/);
+      first=await pay(first);second=await pay(second);
       assert.equal(first.kitchenPosition,1);assert.equal(second.kitchenPosition,2);
       assert.match((await notices(second.conversationId!)).at(-1).body,/puesto 2/);
       const input={idempotencyKey:randomUUID(),expectedVersion:first.version,status:'preparando' as const,reason:''};
       first=(await transitionOrder(pool!,kitchen,first.id,input)).data;
       assert.equal((await transitionOrder(pool!,kitchen,first.id,input)).replayed,true);
-      assert.equal((await notices(first.conversationId!)).length,2);
+      assert.equal((await notices(first.conversationId!)).length,3);
       assert.equal((await getOrder(pool!,second.id)).kitchenPosition,1);
       assert.match((await notices(second.conversationId!)).at(-1).body,/puesto 1/);
       assert.ok((await notices(first.conversationId!)).every(r=>r.body.includes(first.id.slice(0,8).toUpperCase())));
@@ -72,17 +76,17 @@ test('local order progress reaches the right customer atomically without provide
       assert.deepEqual((await pool!.query('SELECT to_status FROM order_status_history WHERE order_id=$1 ORDER BY created_at,id',[first.id])).rows.map(r=>r.to_status),['borrador','confirmado','preparando','listo','en_reparto','entregado']);
     });
     await t.test('human takeover and global pause suppress automatic updates without stale replay',async()=>{
-      let human=await incoming();await setConversationMode(pool!,attention,human.conversationId!,'human');human=await confirm(human);
+      let human=await incoming();await setConversationMode(pool!,attention,human.conversationId!,'human');human=await pay(await confirm(human));
       assert.equal((await notices(human.conversationId!)).length,0);
       await setConversationMode(pool!,attention,human.conversationId!,'automatic');await move(human.id,'preparando',kitchen);
       assert.equal((await notices(human.conversationId!)).length,1);assert.match((await notices(human.conversationId!))[0].body,/preparando/);
-      let paused=await incoming();await pool!.query('UPDATE app_settings SET assistant_paused=true WHERE id=1');paused=await confirm(paused);await move(paused.id,'preparando',kitchen);
+      let paused=await incoming();await pool!.query('UPDATE app_settings SET assistant_paused=true WHERE id=1');paused=await pay(await confirm(paused));await move(paused.id,'preparando',kitchen);
       assert.equal((await notices(paused.conversationId!)).length,0);
       await pool!.query('UPDATE app_settings SET assistant_paused=false WHERE id=1');await move(paused.id,'listo',kitchen);
       assert.equal((await notices(paused.conversationId!)).length,1);assert.match((await notices(paused.conversationId!))[0].body,/listo/);
     });
     await t.test('cancellation advances the next waiting customer and concurrent confirmations have distinct ranks',async()=>{
-      const a=await incoming(),b=await incoming();await Promise.all([confirm(a),confirm(b)]);
+      const a=await incoming(),b=await incoming();await Promise.all([(async()=>pay(await confirm(a)))(),(async()=>pay(await confirm(b)))()]);
       const orders=await Promise.all([getOrder(pool!,a.id),getOrder(pool!,b.id)]);assert.deepEqual(orders.map(o=>o.kitchenPosition).sort(),[1,2]);
       const head=orders.find(o=>o.kitchenPosition===1)!,tail=orders.find(o=>o.kitchenPosition===2)!;
       await move(head.id,'cancelado');assert.match((await notices(head.conversationId!)).at(-1).body,/cancelado/);
@@ -98,7 +102,7 @@ test('local order progress reaches the right customer atomically without provide
           await pool!.query('UPDATE channel_events SET conversation_id=$1,message_id=$2 WHERE id=$3',[order.conversationId,message.id,saved.event.id]);
           assert.equal((await pool!.query('SELECT count(DISTINCT mode)::integer AS n FROM channel_events WHERE conversation_id=$1',[order.conversationId])).rows[0].n,2);
         }
-        order=await confirm(order);assert.equal((await notices(order.conversationId!)).length,0);
+        order=await pay(await confirm(order));assert.equal((await notices(order.conversationId!)).length,0);
       }
     });
   }finally{

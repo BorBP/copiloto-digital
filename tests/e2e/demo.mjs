@@ -120,7 +120,9 @@ try {
   await chapter('04', 'Confirmación humana para cocina', 'El personal revisa el pedido y confirma. No se acepta una venta externa ni se cobra al cliente en este paso.', 105, async () => {
     await expect(card(reference).getByRole('button', { name: /Confirmar pedido/ })).toBeEnabled(); await pause(5);
     await card(reference).getByRole('button', { name: /Confirmar pedido/ }).click();
-    await expect(card(reference)).toHaveCount(0); assert.equal((await storedOrder(reference)).confirmedBy, system.users.atencion.id);
+    await expect(card(reference)).toContainText('Pago pendiente'); assert.equal((await storedOrder(reference)).confirmedBy, system.users.atencion.id);
+    await card(reference).getByRole('button', { name: 'Pagado', exact: true }).click();
+    await expect.poll(async () => (await storedOrder(reference)).paymentConfirmation?.confirmedBy).toBe(system.users.atencion.id);
     await logout(); await login('cocina'); await expect(card(reference)).toContainText('Confirmado');
   });
   await chapter('05', 'Cocina prepara y marca listo', 'Cocina no tiene Atención ni entrega. Confirmado → En preparación → Listo conserva responsables e historial.', 145, async () => {
@@ -131,7 +133,9 @@ try {
     await expect(card(reference).getByRole('button', { name: 'Marcar entregado' })).toHaveCount(0);
   });
   await chapter('06', 'Atención entrega y consulta historial', 'Entrega interna registrada por atención. Este estado no certifica un callback comercial de una plataforma.', 165, async () => {
-    await logout(); await login('atencion'); await view('Cocina'); await card(reference).getByRole('button', { name: 'Marcar entregado', exact: true }).click();
+    await logout(); await login('atencion'); await view('Cocina');
+    await expect(card(reference)).toContainText('Pago confirmado');
+    await card(reference).getByRole('button', { name: 'Marcar entregado', exact: true }).click();
     await expect(card(reference)).toContainText('Entregado'); await pause(3);
     await card(reference).getByRole('button', { name: 'Ver historial', exact: true }).click(); await expect(page.getByRole('dialog')).toContainText('Entregado');
     await pause(4); await page.getByRole('button', { name: 'Cerrar historial', exact: true }).click();

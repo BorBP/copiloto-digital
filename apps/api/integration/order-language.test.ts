@@ -14,7 +14,7 @@ test('natural WhatsApp orders survive clarification, restart and replay without 
       // A new service instance demonstrates that context is in PostgreSQL.
       service=new ChannelService(pool!,{config});
       await incoming('3 bebidas de 350');const third=await incoming('3 bebidas de 350 ml');assert.equal(third.event.orderId,null);
-      const final=await incoming('una porcion para retiro');assert.ok(final.event.orderId);
+      const final=await incoming('una porcion para retiro. No tengo alergias');assert.ok(final.event.orderId);
       const rows=await pool!.query('SELECT quantity,product_id FROM order_items WHERE order_id=$1',[final.event.orderId]);assert.equal(rows.rowCount,3);assert.equal(rows.rows.find(r=>r.product_id.endsWith('000000000005')).quantity,3);
       const order=(await pool!.query('SELECT status,total_clp FROM orders WHERE id=$1',[final.event.orderId])).rows[0];assert.equal(order.status,'borrador');assert.equal(Number(order.total_clp),13100);
       await service.process(final.event.id);await service.dispatch(final.output.id);await service.dispatch(final.output.id);
@@ -22,7 +22,7 @@ test('natural WhatsApp orders survive clarification, restart and replay without 
       assert.equal((await pool!.query('SELECT pending_order FROM conversations WHERE id=$1',[final.event.conversationId])).rows[0].pending_order,null);
     });
     await t.test('a second customer supplies delivery data without inheriting the first cart',async()=>{
-      const client=randomUUID();await incoming('3 bebidas de 350 ml',client);const missing=await incoming('delivery',client);assert.match(missing.output.body,/dirección completa/);const final=await incoming('delivery a Calle Ficticia 123',client);assert.ok(final.event.orderId);assert.equal((await pool!.query('SELECT count(*)::int AS n FROM order_items WHERE order_id=$1',[final.event.orderId])).rows[0].n,1);
+      const client=randomUUID();await incoming('3 bebidas de 350 ml',client);const missing=await incoming('delivery',client);assert.match(missing.output.body,/dirección completa/);const final=await incoming('delivery a Calle Ficticia 123. No tengo alergias',client);assert.ok(final.event.orderId);assert.equal((await pool!.query('SELECT count(*)::int AS n FROM order_items WHERE order_id=$1',[final.event.orderId])).rows[0].n,1);
     });
     await t.test('reported typo/vegetarian/ellipsis order stays automatic and completes after clarification',async()=>{
       const client=randomUUID();
@@ -31,12 +31,12 @@ test('natural WhatsApp orders survive clarification, restart and replay without 
       assert.equal((await pool!.query('SELECT mode FROM conversations WHERE id=$1',[first.event.conversationId])).rows[0].mode,'automatic');
       assert.match(first.output.body,/porciones de Papas fritas quieres en total/);
       const repeated=await incoming('quiero do hanrroll vegetarianos, 2 de pollo, 3 completos italianos y 7 bebidas, ademas cada orden con su porcion de papas para delivery',client);assert.equal(repeated.event.orderId,null);
-      const final=await incoming('7 papas para delivery a Calle Ficticia 123',client);assert.ok(final.event.orderId);assert.equal(final.event.status,'completed');
+      const final=await incoming('7 papas para delivery a Calle Ficticia 123. No tengo alergias',client);assert.ok(final.event.orderId);assert.equal(final.event.status,'completed');
       const order=(await pool!.query('SELECT status,total_clp FROM orders WHERE id=$1',[final.event.orderId])).rows[0];assert.equal(order.status,'borrador');assert.equal(Number(order.total_clp),47900);
       await service.process(final.event.id);assert.equal((await pool!.query('SELECT count(*)::int AS n FROM orders WHERE conversation_id=$1',[first.event.conversationId])).rows[0].n,1);
     });
     await t.test('emoji proposal survives restart, waits for customer confirmation and creates only one draft',async()=>{
-      const client=randomUUID();const proposal=await incoming('2 🌭 y 1 🍟 y 3 🥤 para retiro',client);
+      const client=randomUUID();const proposal=await incoming('2 🌭 y 1 🍟 y 3 🥤 para retiro. No tengo alergias',client);
       assert.equal(proposal.event.status,'completed');assert.equal(proposal.event.orderId,null);assert.match(proposal.output.body,/sí, confirmo/);
       assert.equal((await pool!.query('SELECT count(*)::integer AS n FROM orders WHERE conversation_id=$1',[proposal.event.conversationId])).rows[0].n,0);
       service=new ChannelService(pool!,{config});const menu=await incoming('menú',client);assert.equal(menu.event.orderId,null);assert.match(menu.output.body,/Nuestra carta/);

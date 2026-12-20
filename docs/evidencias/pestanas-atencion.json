@@ -1,0 +1,86 @@
+{
+  "kind": "attention-tabs-and-independent-scroll",
+  "status": "passed",
+  "checkedAt": "2026-11-10T19:08:02.317Z",
+  "twoWindowCases": 12,
+  "windowSizes": [
+    [
+      1280,
+      850
+    ],
+    [
+      920,
+      650
+    ],
+    [
+      1600,
+      900
+    ]
+  ],
+  "fixedSidebar": true,
+  "fixedTabs": true,
+  "independentConversationScroll": true,
+  "keyboardNavigation": true,
+  "orderDraftPreserved": true,
+  "replyDraftPreserved": true,
+  "userHistoryModified": false,
+  "realProvidersContacted": false,
+  "typecheck": "passed",
+  "build": "passed",
+  "cases": [
+    {
+      "name": "Both desktop applications authenticate against an isolated API",
+      "status": "passed"
+    },
+    {
+      "name": "Emoji proposal asks for confirmation; yes creates one unconfirmed draft",
+      "status": "passed"
+    },
+    {
+      "name": "Human confirmation sends waiting positions to the matching chats",
+      "status": "passed"
+    },
+    {
+      "name": "Starting preparation advances the next customer automatically",
+      "status": "passed"
+    },
+    {
+      "name": "Ready notification does not claim that delivery has departed",
+      "status": "passed"
+    },
+    {
+      "name": "Attention dispatches delivery; simulator receives the on-the-way message",
+      "status": "passed"
+    },
+    {
+      "name": "Delivered and pickup-ready messages match their different delivery modes",
+      "status": "passed"
+    },
+    {
+      "name": "Polling replays neither drafts nor progress messages",
+      "status": "passed"
+    },
+    {
+      "name": "Sidebar stays fixed at three window sizes; message sections collapse without losing a reply draft",
+      "status": "passed"
+    },
+    {
+      "name": "Attention tabs isolate panels, support keyboard navigation and preserve an unsaved order",
+      "status": "passed"
+    },
+    {
+      "name": "Reported pin order resumes in both windows and waits for a new customer confirmation",
+      "status": "passed"
+    },
+    {
+      "name": "Admin edits sushi catalog, creates and schedules offers, and the chat orders the current promotion",
+      "status": "passed"
+    }
+  ],
+  "files": {
+    "apps/desktop/src/attention-tabs.tsx": "a3ed2bc9f611680de631c5f58602846af664f1723364d605e743c3f97d7c7bbc",
+    "apps/desktop/src/workspace.tsx": "49832ff1ee76ec8c19d9b0b6dce78a2decd3ffcfe8e6a45d9261487050ed13fa",
+    "apps/desktop/src/styles.css": "6caffd1132b5732749dcf1a5a7954e36141a4579da164785b5945d983cd5f222",
+    "tests/e2e/order-progress-simulator.mjs": "2bbd843e2878d4025c665ca4efdb420efa5f8bd255ca0897b6e8936482a0f8da"
+  }
+}

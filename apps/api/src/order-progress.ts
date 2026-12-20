@@ -5,7 +5,8 @@ import type { PoolClient } from 'pg';
 const simulated = `(EXISTS(SELECT 1 FROM channel_events e WHERE e.conversation_id=o.conversation_id AND e.mode='simulated')
   AND NOT EXISTS(SELECT 1 FROM channel_events e WHERE e.conversation_id=o.conversation_id AND e.mode<>'simulated'))`;
 export const waitingQueueSql = `SELECT o.id,row_number() OVER (PARTITION BY ${simulated}
-  ORDER BY o.confirmed_at NULLS LAST,o.id)::integer AS position FROM orders o WHERE o.status='confirmado'`;
+  ORDER BY o.payment_confirmed_at,o.confirmed_at NULLS LAST,o.id)::integer AS position
+  FROM orders o WHERE o.status='confirmado' AND o.payment_confirmed_at IS NOT NULL`;
 
 // Always acquire settings -> queue -> order -> conversation. Every kitchen
 // transition uses this lock, so two transitions cannot publish conflicting ranks.
@@ -17,7 +18,9 @@ export async function lockKitchenQueue(client: PoolClient) {
 export function progressText(order: {id:string;status:string;delivery_mode:string}, position:number|null) {
   const title='Pedido #'+order.id.slice(0,8).toUpperCase()+'\n\n';
   const messages:Record<string,string>={
-    confirmado:`Tu pedido está confirmado. Ocupa el puesto ${position} en la fila de espera de cocina. Te avisaremos cuando comience su preparación.`,
+    confirmado:position === null
+      ? 'Tu pedido está confirmado y queda pendiente de pago. Entrará a la fila de cocina cuando Atención confirme la recepción del dinero.'
+      : `Tu pago está confirmado. Tu pedido ocupa el puesto ${position} en la fila de espera de cocina. Te avisaremos cuando comience su preparación.`,
     preparando:'Ya estamos preparando tu pedido en cocina. Te avisaremos cuando esté listo.',
     listo:order.delivery_mode==='delivery'?'Tu pedido está listo y espera su salida con el repartidor. Te avisaremos cuando vaya en camino.':'Tu pedido está listo para retirar en el local.',
     en_reparto:'Tu pedido salió con el repartidor y va en camino a tu dirección de entrega.',

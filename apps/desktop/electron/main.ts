@@ -20,6 +20,7 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      autoplayPolicy: 'no-user-gesture-required',
       preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
     },
   });
